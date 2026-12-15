@@ -19,7 +19,7 @@ Close the game first, because a running game locks the DLL. Then run:
 dotnet build -c Release
 ```
 This does two things:
-- Installs `ExtraPages.dll`, `icons\` and `loading\` into your game, so you can test right away.
+- Installs `ExtraPages.dll`, `icons\` and `assets\loading\` into your game, so you can test right away.
 - Creates **`dist\ExtraPages.zip`**, the file players download.
 
 ## Release
@@ -36,7 +36,7 @@ This does two things:
 | `TrainingCard.cs` / `RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
 | `VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
 | `icons/` | Ability icons: white PNGs, which the game tints. |
-| `loading/` | Loading screen images: one is picked at random per tip (`LoadingScreen.cs`, which also holds the tips). |
+| `assets/loading/` | Loading screen images: one is picked at random per tip (`LoadingScreen.cs`, which also holds the tips). |
 | `installer/` | The player installer: two `.bat` files that run `setup.ps1`. |
 
 The release zip contains the `.bat` files, plus a `files\` folder holding `setup.ps1`, BepInEx 6.0.0-be.793 (copied from your install, without the interop, cache, config and logs it generated) and the mod.

@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace ExtraPages;
 
-// Loading screen: a random PNG from plugins/ExtraPages/loading/ and a random tip from Tips, in place of the game's tips.
-// No PNGs in that folder: the game's own tip images stay. Images in the repo's loading/ ship with the mod; add your own to the folder.
+// Loading screen: a random PNG from plugins/ExtraPages/assets/loading/ and a random tip from Tips, in place of the game's tips.
+// No PNGs in that folder: the game's own tip images stay. Images in the repo's assets/loading/ ship with the mod; add your own to the folder.
 // The game fills the tip in steps (image arrives async), so a new pick is made per SetTips and reapplied after each step.
 [HarmonyPatch]
 static class LoadingScreenPatch
@@ -46,7 +46,7 @@ static class LoadingScreenPatch
     static void Load()
     {
         if (sprites != null) return;
-        var dir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "loading");
+        var dir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "loading");
         sprites = (Directory.Exists(dir) ? Directory.GetFiles(dir, "*.png") : new string[0]).Select(path =>
         {
             var tex = new Texture2D(2, 2);
