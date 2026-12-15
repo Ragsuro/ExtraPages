@@ -22,16 +22,12 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<Key> RevealKey;
     internal static ConfigEntry<float> Cooldown;
     internal static BepInEx.Logging.ManualLogSource Logger;
-    internal static ConfigEntry<bool> StandStillEnabled;
-    internal static ConfigEntry<float> StillSeconds;
 
     public override void Load()
     {
         Logger = Log;
         RevealKey = Config.Bind("General", "RevealKey", Key.Digit1, "Key to use Shinigami Eyes on the player you are looking at.");
         Cooldown = Config.Bind("General", "CooldownSeconds", 180f, "Seconds between uses.");
-        StandStillEnabled = Config.Bind("StandStillWin", "Enabled", true, "Joke rule: the first human to stand still wins for their team (host decides; private rooms and training only).");
-        StillSeconds = Config.Bind("StandStillWin", "Seconds", 10f, "How long a player must stand still to win.");
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
         harmony.PatchAll();
@@ -206,7 +202,6 @@ public class ShinigamiBehaviour : MonoBehaviour
     {
         TrainingCard.PollConfirm();
         TimelineTextPatch.Tick();
-        StandStillWin.Tick();
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 1f;
