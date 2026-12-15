@@ -36,7 +36,20 @@ static class LobbySize
             if (button == null) return;
             var log = $"Start button: interactable {button.interactable}, players {PlayerCount}, private {ShinigamiBehaviour.InPrivateRoom}";
             if (log != lastButtonLog) { Plugin.Logger.LogInfo(log); lastButtonLog = log; } // called often: log changes only
-            if (!button.interactable && Allowed && PhotonNetwork.IsMasterClient) button.interactable = true;
+            startButton = button.Pointer;
+            if (Allowed && PhotonNetwork.IsMasterClient) button.SetInteractable(true);
+        }
+    }
+
+    static IntPtr startButton;
+
+    // The game greys the start button out again through SetInteractable(false) (it flashed back to grey); keep it on.
+    [HarmonyPatch(typeof(OutGameButtonBase), nameof(OutGameButtonBase.SetInteractable))]
+    static class KeepStartButtonOn
+    {
+        static void Prefix(OutGameButtonBase __instance, ref bool isInteractable)
+        {
+            if (!isInteractable && __instance.Pointer == startButton && Allowed && PhotonNetwork.IsMasterClient) isInteractable = true;
         }
     }
 
