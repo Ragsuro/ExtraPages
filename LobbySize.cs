@@ -13,7 +13,6 @@ static class LobbySize
 {
     internal const int MinPlayers = 2;
     const int GameMinimum = 4;
-    static bool faking;
     static string lastButtonLog;
 
     static int PlayerCount => PhotonNetwork.CurrentRoom?.PlayerCount ?? 0;
@@ -58,17 +57,25 @@ static class LobbySize
     {
         static void Prefix()
         {
-            faking = Allowed && PlayerCount < GameMinimum;
-            Plugin.Logger.LogInfo($"Start clicked: players {PlayerCount}, private {ShinigamiBehaviour.InPrivateRoom}, count shown as 4: {faking}");
+            var players = PlayerCount;
+            var fake = Allowed && players < GameMinimum;
+            Plugin.Logger.LogInfo($"Start clicked: players {players}, private {ShinigamiBehaviour.InPrivateRoom}, count shown as 4: {fake}");
+            clickFrame = UnityEngine.Time.frameCount;
+            // shortcut: keeps the count faked for 2 s in case the check runs after the click returns; narrow once we know where it is.
+            if (fake) fakeUntil = UnityEngine.Time.realtimeSinceStartup + 2f;
         }
-
-        static void Finalizer() => faking = false;
     }
+
+    static int clickFrame;
+    static float fakeUntil;
+    static bool faking => UnityEngine.Time.realtimeSinceStartup < fakeUntil;
 
     [HarmonyPatch(typeof(RoomScene), nameof(RoomScene.ShowStartGameErrorPopup))]
     static class StartError
     {
-        static void Prefix(EWarningType warningType) => Plugin.Logger.LogInfo($"Game refused to start: {warningType}");
+        // Same frame as the click = the check is inside the click; later = it runs afterwards (or came back from a server).
+        static void Prefix(EWarningType warningType) =>
+            Plugin.Logger.LogInfo($"Game refused to start: {warningType} ({(int)warningType}), {UnityEngine.Time.frameCount - clickFrame} frames after the click, count faked then: {faking}");
     }
 
     [HarmonyPatch(typeof(PhotonRoom), nameof(PhotonRoom.GetPlayerCount))]
