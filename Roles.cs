@@ -28,6 +28,15 @@ static class Roles
         Abilities = { ShinigamiEyesAbility(cooldown: 0f, usesPerMatch: 1, shared: true) }, // one use for all Followers together
     });
 
+    // One Investigator per match carries a fake ID (see NaomiFakeIdPatch). No card: the host picks at random.
+    internal static readonly CustomRole Naomi = CustomRole.Add(new CustomRole
+    {
+        Name = "Naomi Misora",
+        BaseRole = EPlayerRoleDetail.Investigator,
+        NoCard = true,
+        Description = "One Investigator carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and her real ID comes back; after that it can be stolen normally.",
+    });
+
     static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()
     {
         SharedUses = shared,

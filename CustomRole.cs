@@ -26,7 +26,10 @@ class CustomRole
     // Set to change one of the game's own roles instead: every player of these roles has it. No card, no handing out, no renaming.
     public EPlayerRoleDetail[] Upgrades;
     internal bool IsUpgrade => Upgrades != null;
-    internal static IEnumerable<CustomRole> Cards => Active.Where(r => !r.IsUpgrade); // roles with a card
+    // No card: the host gives it to one random player of the base role each match (role selection doesn't apply).
+    public bool NoCard;
+    internal static IEnumerable<CustomRole> Cards => Active.Where(r => !r.IsUpgrade && !r.NoCard); // roles with a card
+    internal static IEnumerable<CustomRole> HandedOut => Active.Where(r => !r.IsUpgrade);         // one player per match
 
     internal BepInEx.Configuration.ConfigEntry<bool> Enabled; // bound in Plugin.Load
     internal static readonly List<CustomRole> All = new();
@@ -65,21 +68,35 @@ class CustomRole
     // Direct check for the local player, usable before RefreshAll has run (the intro plays right at match start).
     // Training has no Photon players: there you have the role whose card you picked.
     internal static CustomRole Local() => ShinigamiBehaviour.Offline
-        ? (TrainingCard.TrainingRole is { IsOn: true } r ? r : null)
-        : Cards.FirstOrDefault(r => r.RoomHolder() == (PhotonNetwork.LocalPlayer?.ActorNumber ?? -2));
+        ? (TrainingCard.TrainingRole is { IsOn: true } r ? r : HandedOut.FirstOrDefault(n => n.NoCard && ShinigamiBehaviour.Me != null && n.offlinePick == ShinigamiBehaviour.Me.ActorID))
+        : HandedOut.FirstOrDefault(r => r.RoomHolder() == (PhotonNetwork.LocalPlayer?.ActorNumber ?? -2));
 
     // Once a second during a match, from ShinigamiBehaviour.
     internal static void RefreshAll(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
     {
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient)
-            foreach (var role in Cards) role.AssignIfNeeded(players);
+            foreach (var role in HandedOut) role.AssignIfNeeded(players);
         foreach (var role in All)
             role.ActorId = !role.IsOn ? -1
-                : ShinigamiBehaviour.Offline ? (TrainingCard.TrainingRole == role && me != null ? me.ActorID : -1)
+                : ShinigamiBehaviour.Offline ? (TrainingCard.TrainingRole == role && me != null ? me.ActorID : role.NoCard ? role.PickOffline(players) : -1)
                 : role.RoomHolder();
     }
 
     internal static void ClearAll() { foreach (var r in All) r.ActorId = -1; }
+
+    // Training: a no-card role goes to a random player of its base role, dummies included, so it can be tested alone.
+    int offlinePick = -1;
+    int PickOffline(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    {
+        if (players.Any(p => p.ActorID == offlinePick && p.RoleDetail == BaseRole)) return offlinePick;
+        var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && All.All(r => r == this || r.ActorId != p.ActorID)).ToList();
+        offlinePick = pool.Count == 0 ? -1 : pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
+        if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).CharacterName} (training)");
+        return offlinePick;
+    }
+
+    // Between matches.
+    internal static void ResetMatch() { foreach (var r in All) r.offlinePick = -1; }
 
     // Host only: keep one player per role. With role selection on, only someone who picked the card can get it;
     // with random roles, any (human, living) player of the base role. A player never gets two mod roles.
@@ -89,11 +106,11 @@ class CustomRole
         if (players.Any(p => p.ActorID == current && p.RoleDetail == BaseRole)) return;
         var taken = All.Where(r => r != this).Select(r => r.RoomHolder()).ToHashSet();
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !p.isNPC && !p.IsDummy && !taken.Contains(p.ActorID)
-                                      && (!RoleSelectionOn || Wished(p.ActorID, this))).ToList();
+                                      && (NoCard || !RoleSelectionOn || Wished(p.ActorID, this))).ToList();
         if (pool.Count == 0) return;
 
         var pick = pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
-        Plugin.Logger.LogInfo($"{Name} goes to actor {pick} ({(RoleSelectionOn ? "picked the card" : $"random {BaseRole}")})");
+        Plugin.Logger.LogInfo($"{Name} goes to actor {pick} ({(!NoCard && RoleSelectionOn ? "picked the card" :$"random {BaseRole}")})");
         var props = new PhotonHashtable();
         Il2CppSystem.Object key = HolderKey;
         Il2CppSystem.Object value = pick.ToString(); // stored as a string: simplest to box across the IL2CPP boundary

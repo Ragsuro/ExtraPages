@@ -184,23 +184,6 @@ class Ability
         foreach (var i in images) Plugin.Logger.LogInfo($"Ability button '{Name}' icon layer '{i.name}': {i.sprite.name}");
         if (images.Length == 0 || !File.Exists(path)) { Plugin.Logger.LogWarning($"Ability icon not found: {path}"); return; }
 
-        // The circle: the biggest square-ish image that isn't an icon layer (the button's own rect also covers its label).
-        static float Size(Image i) { var s = i.rectTransform.TransformVector(i.rectTransform.rect.size); return Mathf.Abs(s.x * s.y); }
-        var circleImg = root.GetComponentsInChildren<Image>(true)
-            .Where(i => !images.Any(x => x.Pointer == i.Pointer) && i.rectTransform.rect.height > 0 &&
-                        Mathf.Abs(i.rectTransform.rect.width / i.rectTransform.rect.height - 1f) < 0.2f)
-            .OrderByDescending(Size).FirstOrDefault();
-        var circle = circleImg != null ? circleImg.rectTransform : null;
-        Plugin.Logger.LogInfo($"Ability button '{Name}' centers its icon on '{circleImg?.name ?? "nothing"}' ({circleImg?.sprite?.name})");
-        // shortcut: layout dump to pick the right circle; remove once the icon sits right.
-        if (circle != null)
-            foreach (var i in root.GetComponentsInChildren<Image>(true))
-            {
-                var r = i.rectTransform;
-                var off = circle.InverseTransformPoint(r.TransformPoint(r.rect.center)) - (Vector3)circle.rect.center;
-                Plugin.Logger.LogInfo($"  image '{i.name}' sprite {i.sprite?.name} parent '{r.parent?.name}' active {i.gameObject.activeInHierarchy} size {r.rect.width:0}x{r.rect.height:0} offset {off.x:0},{off.y:0}");
-            }
-
         var tex = new Texture2D(2, 2);
         ImageConversion.LoadImage(tex, File.ReadAllBytes(path));
         var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
@@ -210,10 +193,7 @@ class Ability
         {
             if (i.name.Contains("Frame")) { i.enabled = false; continue; }
             i.sprite = sprite;
-            i.preserveAspect = true;
-            // The game's art sits off-center in its slot on purpose; ours goes in the middle of the button's circle.
-            var rt = i.rectTransform;
-            if (circle != null) rt.position += circle.TransformPoint(circle.rect.center) - rt.TransformPoint(rt.rect.center);
+            i.preserveAspect = true; // shortcut: sits a bit off-center (the game's art slot is offset on purpose); two centering attempts missed.
         }
     }
 
