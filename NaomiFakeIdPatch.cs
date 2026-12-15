@@ -64,6 +64,7 @@ static class NaomiFakeIdPatch
         {
             var notice = UnityEngine.Object.FindObjectOfType<NoticeInfo>();
             if (notice != null) notice.ShowDeadPlayer(naomi);
+            AudioManager.Instance?.PlaySound(EAudioClips.se_220_DeathAnnounceShow, false, 1f, 1f); // the sound a real kill plays for Kira
             Plugin.Logger.LogInfo($"Naomi: fake death popup shown to Kira's team ({(notice != null ? "ok" : "no NoticeInfo found")})");
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: fake death popup failed: {e.Message}"); }
