@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -20,8 +20,10 @@ class Ability
     static readonly string IconDir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "icons");
 
     public string Name, IconFile;
-    public Func<Key> Key;
-    public Func<float> Cooldown;
+    public Key Key = Key.Digit1;  // default: players can change it in the settings file
+    public float Cooldown = 60f;  // seconds; set in Roles.cs only, so it's the same for every player on a version
+    internal BepInEx.Configuration.ConfigEntry<Key> KeySetting;          // bound in Plugin.Load
+    internal Key CurrentKey => KeySetting?.Value ?? Key;
     public Func<PlayerMovement, bool> CanUse;   // who gets the button (checked once a second)
     public Func<PlayerMovement, string> Use;    // the effect; returns a message, or null if nothing happened (no cooldown)
 
@@ -46,7 +48,7 @@ class Ability
             if (me == null || !a.CanUse(me)) { a.Remove(); continue; }
             if (a.root != null) continue;
             hud ??= UnityEngine.Object.FindObjectOfType<PlaySceneUI>();
-            if (hud != null) a.Create(hud, All.IndexOf(a));
+            if (hud != null) a.Create(hud, All.Count(b => b.root != null)); // next free slot left of Action
         }
     }
 
@@ -147,7 +149,7 @@ class Ability
         if (button != null) button.interactable = !cooling && me != null && !me.IsDead;
 
         var keyboard = Keyboard.current; var mouse = Mouse.current;
-        var pressed = keyboard != null && keyboard[Key()].wasPressedThisFrame;
+        var pressed = keyboard != null && keyboard[CurrentKey].wasPressedThisFrame;
         var clicked = mouse != null && mouse.leftButton.wasPressedThisFrame && root.activeInHierarchy &&
             RectTransformUtility.RectangleContainsScreenPoint(root.GetComponent<RectTransform>(), mouse.position.ReadValue(), root.GetComponentInParent<Canvas>()?.worldCamera);
         if (pressed || clicked) Trigger(me);
@@ -166,7 +168,7 @@ class Ability
         var msg = Use(me);
         if (msg == null) return;
         Show(msg);
-        readyAt = Time.time + Cooldown();
+        readyAt = Time.time + Cooldown;
     }
 }
 

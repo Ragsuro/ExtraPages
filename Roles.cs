@@ -1,0 +1,43 @@
+using Game;
+using UnityEngine.InputSystem;
+
+namespace ExtraPages;
+
+// The mod's roles. To add one: add an entry below (see CustomRole for what each field does).
+// It then gets its cards, its on/off setting, its handing-out and its name automatically.
+static class Roles
+{
+    static Roles() { } // forces the entries below to register before Plugin.Load reads CustomRole.All
+    internal static void Register() { }
+
+    internal static readonly CustomRole ShinigamiEyes = CustomRole.Add(new CustomRole
+    {
+        Name = "Shinigami Eyes",
+        BaseRole = EPlayerRoleDetail.Investigator,
+        IntroVerb = "You possess",
+        Description = "An Investigator with the eyes of a Shinigami. Look at a player and press the Eyes key to reveal their true role. Recharges after use.",
+        Abilities =
+        {
+            new Ability
+            {
+                Name = "Shinigami Eyes",
+                IconFile = "shinigami_eyes.png",
+                Key = Key.Digit1,
+                Cooldown = 10f,
+                Use = RevealGazedPlayer,
+            },
+        },
+    });
+
+    // Shows the true role of the player you're looking at above their head (see NameLabelPatch).
+    static string RevealGazedPlayer(PlayerMovement me)
+    {
+        var target = me.GetGazingPlayer();
+        if (target == null) { Ability.Show("Look at a player first."); return null; }
+        // shortcut: reads the role this client already holds for the target; if the game hides
+        // other players' roles from clients this shows the wrong role and the host must answer instead.
+        NameLabelPatch.Revealed.Add(target.ActorID);
+        if (target.nameUI != null) NameLabelPatch.Apply(target.nameUI);
+        return $"Eyes used on {target.CharacterName}.";
+    }
+}

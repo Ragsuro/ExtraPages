@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game;
+using Photon.Pun;
+using TMPro;
+using UI;
+using UnityEngine;
+using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
+
+namespace ExtraPages;
+
+// A mod role. The roles themselves are listed in Roles.cs; this class does everything they share:
+// - a card in the Training menu and in multiplayer role selection, cloned from the base role's card
+// - an on/off line in the [Roles] settings
+// - handing the role out (the host picks one player per match and shares it as a room property)
+// - showing its name instead of the base role's (name tag, intro text)
+// - giving its abilities to whoever has it
+// Underneath, the player plays the base role, so the game's own rules and networking are unchanged.
+class CustomRole
+{
+    public string Name, Description;
+    public EPlayerRoleDetail BaseRole;
+    public string IntroVerb = "You are";            // start-of-match intro: "<IntroVerb> <Name>"
+    public List<Ability> Abilities = new();         // shown to the player who has the role
+
+    internal BepInEx.Configuration.ConfigEntry<bool> Enabled; // bound in Plugin.Load
+    internal static readonly List<CustomRole> All = new();
+    internal bool IsOn => Enabled?.Value ?? true;
+    internal static IEnumerable<CustomRole> Active => All.Where(r => r.IsOn);
+
+    // Called by the entries in Roles.cs.
+    internal static CustomRole Add(CustomRole role)
+    {
+        All.Add(role);
+        foreach (var a in role.Abilities)
+        {
+            a.CanUse ??= me => !me.IsDead; // default: anyone alive who has the role
+            var extra = a.CanUse;
+            a.CanUse = me => role.Has(me) && extra(me);
+            Ability.All.Add(a);
+        }
+        return role;
+    }
+
+    // ---- Who has it this match ----
+    internal int ActorId = -1; // kept current once a second by RefreshAll
+    internal bool Has(PlayerMovement p) => p != null && ActorId >= 0 && p.ActorID == ActorId;
+    internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => r.Has(p));
+    string HolderKey => "mod_holder:" + Name; // room property: actor number of the player who has it
+
+    int RoomHolder()
+    {
+        if (!PhotonNetwork.InRoom) return -1;
+        Il2CppSystem.Object key = HolderKey;
+        var props = PhotonNetwork.CurrentRoom.CustomProperties;
+        return props.ContainsKey(key) && int.TryParse(props[key]?.ToString(), out var id) ? id : -1;
+    }
+
+    // Direct check for the local player, usable before RefreshAll has run (the intro plays right at match start).
+    // Training has no Photon players: there you have the role whose card you picked.
+    internal static CustomRole Local() => ShinigamiBehaviour.Offline
+        ? (TrainingCard.TrainingRole is { IsOn: true } r ? r : null)
+        : Active.FirstOrDefault(r => r.RoomHolder() == (PhotonNetwork.LocalPlayer?.ActorNumber ?? -2));
+
+    // Once a second during a match, from ShinigamiBehaviour.
+    internal static void RefreshAll(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
+    {
+        if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient)
+            foreach (var role in Active) role.AssignIfNeeded(players);
+        foreach (var role in All)
+            role.ActorId = !role.IsOn ? -1
+                : ShinigamiBehaviour.Offline ? (TrainingCard.TrainingRole == role && me != null ? me.ActorID : -1)
+                : role.RoomHolder();
+    }
+
+    internal static void ClearAll() { foreach (var r in All) r.ActorId = -1; }
+
+    // Host only: keep one player per role. With role selection on, only someone who picked the card can get it;
+    // with random roles, any (human, living) player of the base role. A player never gets two mod roles.
+    void AssignIfNeeded(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    {
+        var current = RoomHolder();
+        if (players.Any(p => p.ActorID == current && p.RoleDetail == BaseRole)) return;
+        var taken = All.Where(r => r != this).Select(r => r.RoomHolder()).ToHashSet();
+        var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !p.isNPC && !p.IsDummy && !taken.Contains(p.ActorID)
+                                      && (!RoleSelectionOn || Wished(p.ActorID, this))).ToList();
+        if (pool.Count == 0) return;
+
+        var pick = pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
+        Plugin.Logger.LogInfo($"{Name} goes to actor {pick} ({(RoleSelectionOn ? "picked the card" : $"random {BaseRole}")})");
+        var props = new PhotonHashtable();
+        Il2CppSystem.Object key = HolderKey;
+        Il2CppSystem.Object value = pick.ToString(); // stored as a string: simplest to box across the IL2CPP boundary
+        props[key] = value;
+        PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+    }
+
+    // ---- Name: the role's name in place of the base role's ----
+    // Swaps only the plain base-role name inside the game's colored text, so the team color survives.
+    internal string Rename(string colored)
+    {
+        var plain = RoleNameUtils.GetRoleNameByRoleDetail(BaseRole, true);
+        return string.IsNullOrEmpty(plain) || !colored.Contains(plain) ? Name : colored.Replace(plain, Name);
+    }
+
+    // ---- Multiplayer: which role each player picked in role selection (a Photon player property) ----
+    const string WishKey = "mod_role";
+
+    internal static void SetMyWish(CustomRole role)
+    {
+        if (!PhotonNetwork.InRoom || !ShinigamiBehaviour.InPrivateRoom) return;
+        var props = new PhotonHashtable();
+        Il2CppSystem.Object key = WishKey;
+        Il2CppSystem.Object value = role?.Name ?? "";
+        props[key] = value;
+        PhotonNetwork.LocalPlayer.SetCustomProperties(props, null, null);
+        Plugin.Logger.LogInfo($"Role selection: picked {role?.Name ?? "a normal role"}");
+    }
+
+    internal static bool Wished(int actorNumber, CustomRole role)
+    {
+        var player = PhotonNetwork.PlayerList.FirstOrDefault(p => p.ActorNumber == actorNumber);
+        if (player == null) return false;
+        Il2CppSystem.Object key = WishKey;
+        return player.CustomProperties.ContainsKey(key) && player.CustomProperties[key]?.ToString() == role.Name;
+    }
+
+    // "Select" mode: players pick roles, so a mod role goes only to someone who picked its card.
+    // "Skip" mode (random roles): it goes to a random player of its base role.
+    internal static bool RoleSelectionOn =>
+        InGameSettings.IsInstanced && InGameSettings.Instance.RoleSelectionMode == LunaOutGame.ERoleSelectionMode.Select;
+
+    // ---- Cards (shared by the Training menu and multiplayer role selection) ----
+
+    // Copies the base role's card and description panel, with this role's texts.
+    internal (SelectRoleButton card, SelectRoleDescription desc) CloneCard(SelectRolePairObject pair, Action<ButtonBase> onSelected)
+    {
+        var src = pair.Button;
+        var card = UnityEngine.Object.Instantiate(src.gameObject, src.transform.parent).GetComponent<SelectRoleButton>();
+        card.name = Name + " Card";
+        card.transform.SetSiblingIndex(src.transform.GetSiblingIndex() + 1);
+        card.Initialize(false);
+        card.Setup(new SelectRoleButtonData(src.AssignRoleData, false, 1));
+        // Instantiate copies only serialized fields; the runtime "can be clicked" flags must be set again.
+        card.SetInteractAll();
+        card.SetInteractable(true);
+        card.SetInteractByMenu(true);
+        card.SetNavigatable(true);
+        card.ChangeState(SelectRoleButtonState.Decidable);
+        card.interactable = true;
+        TrainingCard.StripLocalizers(card.gameObject); // or the game renames it back to the base role
+        card.SetEventOnSelectedCallback(onSelected);
+        if (card.roleNameText != null) card.roleNameText.text = Name;
+
+        SelectRoleDescription desc = null;
+        if (pair.Description != null)
+        {
+            desc = UnityEngine.Object.Instantiate(pair.Description.gameObject, pair.Description.transform.parent).GetComponent<SelectRoleDescription>();
+            desc.name = Name + " Description";
+            TrainingCard.StripLocalizers(desc.gameObject);
+            desc.gameObject.SetActive(false);
+            var plain = RoleNameUtils.GetRoleNameByRoleDetail(BaseRole, true);
+            var texts = desc.GetComponentsInChildren<TextMeshProUGUI>(true).ToArray();
+            foreach (var t in texts.Where(t => !string.IsNullOrEmpty(plain) && t.text.Contains(plain))) t.text = t.text.Replace(plain, Name);
+            var body = texts.OrderByDescending(t => t.text.Length).FirstOrDefault(); // longest text = the explanation
+            if (body != null && body.text.Length > 40) body.text = Description;
+        }
+        return (card, desc);
+    }
+
+    // Base role's card in a menu's card list (not the "random" card).
+    internal SelectRolePairObject FindBasePair(Il2CppSystem.Collections.Generic.List<SelectRolePairObject> pairs) =>
+        pairs.ToArray().FirstOrDefault(p => p.RoleType == BaseRole && !p.IsRandom);
+}

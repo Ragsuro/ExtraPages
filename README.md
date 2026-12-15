@@ -43,8 +43,8 @@ Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder.
 
 ## Settings (optional)
 After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folder with Notepad:
-- `RevealKey`: the Shinigami Eyes key (default `Digit1`).
-- `CooldownSeconds`: the recharge time (default `180`).
+- `[Shinigami Eyes]`: `Key`, the ability key (default `Digit1`). Every role with abilities has a section like this.
+- `[Roles]`: one line per mod role, e.g. `Shinigami Eyes = true`. Set a role to `false` to remove it from the Training menu and role selection. In multiplayer, the host's setting decides whether it's handed out.
 
 ---
 Want to work on the mod? See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -29,16 +29,44 @@ This does two things:
 ## Layout
 | Path | What it is |
 |---|---|
-| `Plugin.cs` | Entry point and settings; the Shinigami Eyes role. |
+| `Roles.cs` | **The list of roles.** Add new roles here. |
+| `CustomRole.cs` | Role framework: handing roles out, names, cards, and who picked what. |
 | `Ability.cs` | Ability framework: copies the game's HUD button, and handles the icon, key, click and cooldown. |
-| `TrainingCard.cs` | The Shinigami Eyes card in the Training menu. |
+| `Plugin.cs` | Entry point and settings; name tags and intro text; the per-frame loop. |
+| `TrainingCard.cs` / `RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
+| `VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
 | `icons/` | Ability icons: white PNGs, which the game tints. |
 | `installer/` | The player installer: two `.bat` files that run `setup.ps1`. |
 
 The release zip contains the `.bat` files, plus a `files\` folder holding `setup.ps1`, BepInEx 6.0.0-be.793 (copied from your install, without the interop, cache, config and logs it generated) and the mod.
 
-## Adding an ability
-Add an entry to `Ability.All`, following the Shinigami Eyes one in `Plugin.cs`. Give it a name, an icon file, a key, a cooldown, who can use it (`CanUse`), and what it does (`Use`, which returns a message, or `null` if nothing happened).
+## Adding a role
+Add an entry to `Roles.cs`, following Shinigami Eyes:
+
+```cs
+internal static readonly CustomRole Watari = CustomRole.Add(new CustomRole
+{
+    Name = "Watari",
+    BaseRole = EPlayerRoleDetail.Investigator,   // what the game treats the player as
+    Description = "...",                         // shown on the role card and in the settings file
+    IntroVerb = "You are",                       // intro reads "You are Watari" (optional)
+    Abilities =
+    {
+        new Ability { Name = "Warn", IconFile = "warn.png", Key = Key.Digit2, Cooldown = 120f, Use = me => ... },
+    },
+});
+```
+
+That's all. The role automatically gets:
+- a card in the Training menu and in multiplayer role selection (private rooms only),
+- an on/off line in the settings file,
+- handed out by the host each match: to a player who picked its card when role selection is on, or to a random player of the base role when it's off,
+- its name on the name tag and in the start-of-match intro,
+- its ability buttons, shown only to the player who has the role.
+
+**Abilities:** `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `icons/`. Each ability goes in the next free HUD slot to the left of Action.
+
+The effect itself is up to you. Info-only effects (like Shinigami Eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host and need networking code.
 
 ## Rules
 - Features run only offline (Training) or in private rooms (`ShinigamiBehaviour.InPrivateRoom`). Keep it that way.
