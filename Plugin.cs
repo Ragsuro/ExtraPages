@@ -30,7 +30,12 @@ public class Plugin : BasePlugin
         Cooldown = Config.Bind("General", "CooldownSeconds", 180f, "Seconds between uses.");
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
-        harmony.PatchAll();
+        // One patch class at a time, so a patch broken by a game update only loses that feature, not the whole mod.
+        foreach (var type in typeof(Plugin).Assembly.GetTypes().Where(t => t.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0))
+        {
+            try { harmony.CreateClassProcessor(type).Patch(); }
+            catch (System.Exception e) { Log.LogError($"Patch {type.Name} failed: {e.InnerException?.InnerException?.Message ?? e.Message}"); }
+        }
         foreach (var m in harmony.GetPatchedMethods()) Log.LogInfo($"Patched {m.DeclaringType?.Name}.{m.Name}");
         Log.LogInfo("Extra Pages loaded");
     }
@@ -167,7 +172,9 @@ public class ShinigamiBehaviour : MonoBehaviour
 
     // Offline (training) has no other humans, so the mod is always on there; you are the Shinigami if you picked its training card.
     internal static bool Offline => PhotonNetwork.OfflineMode || !PhotonNetwork.InRoom;
-    internal static bool InPrivateRoom => Offline || !PhotonNetwork.CurrentRoom.IsVisible;
+    // The game's own "Private" room setting (InGameSettings.AccessAuthority); a hidden Photon room also counts.
+    internal static bool InPrivateRoom => Offline || !PhotonNetwork.CurrentRoom.IsVisible ||
+        (InGameSettings.IsInstanced && InGameSettings.Instance.AccessAuthority == ERoomAccessAuthority.Private);
 
     // Direct check, usable before the once-a-second Refresh has run (cutscenes play right at match start).
     internal static bool LocalIsShinigami() =>

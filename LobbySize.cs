@@ -7,11 +7,14 @@ using Photon.Pun;
 namespace ExtraPages;
 
 // Private rooms can be made for, and started with, as few as 2 players (the game's minimum is 4).
-// The game's own checks live in native code, so we only see their results: these patches log what they
-// decide and overrule only a "can't start" in a private room with at least MinPlayers people in it.
+// The game's own "at least 4" check is compiled native code we can't edit, so while the host clicks Start
+// in a private room with 2-3 players, room player counts read as 4 to it.
 static class LobbySize
 {
     internal const int MinPlayers = 2;
+    const int GameMinimum = 4;
+    static bool faking;
+    static string lastButtonLog;
 
     static int PlayerCount => PhotonNetwork.CurrentRoom?.PlayerCount ?? 0;
     static bool Allowed => PhotonNetwork.InRoom && ShinigamiBehaviour.InPrivateRoom && PlayerCount >= MinPlayers;
@@ -23,27 +26,7 @@ static class LobbySize
         static void Postfix(ref int __result) => __result = Math.Min(__result, MinPlayers);
     }
 
-    // Starting the match.
-    [HarmonyPatch(typeof(NetworkManager), nameof(NetworkManager.CanStartGame))]
-    static class CanStart
-    {
-        static void Postfix(ref bool __result) => Decide(ref __result, "NetworkManager");
-    }
-
-    [HarmonyPatch(typeof(PhotonInterface), nameof(PhotonInterface.CanStartGame))]
-    static class CanStartPhoton
-    {
-        static void Postfix(ref bool __result) => Decide(ref __result, "PhotonInterface");
-    }
-
-    static void Decide(ref bool result, string who)
-    {
-        var allowed = !result && Allowed;
-        Plugin.Logger.LogInfo($"{who}.CanStartGame: game says {result}, players {PlayerCount}, private {ShinigamiBehaviour.InPrivateRoom}{(allowed ? " -> allowed by Extra Pages" : "")}");
-        if (allowed) result = true;
-    }
-
-    // The start button greys itself out below 4 players; re-enable it in private rooms.
+    // The start button greys itself out below 4 players; re-enable it for the host in private rooms.
     [HarmonyPatch(typeof(RoomSceneMainUI), nameof(RoomSceneMainUI.RefreshGameStartButton))]
     static class StartButton
     {
@@ -51,8 +34,45 @@ static class LobbySize
         {
             var button = __instance.StartGameButton;
             if (button == null) return;
-            Plugin.Logger.LogInfo($"Start button: interactable {button.interactable}, players {PlayerCount}, private {ShinigamiBehaviour.InPrivateRoom}");
+            var log = $"Start button: interactable {button.interactable}, players {PlayerCount}, private {ShinigamiBehaviour.InPrivateRoom}";
+            if (log != lastButtonLog) { Plugin.Logger.LogInfo(log); lastButtonLog = log; } // called often: log changes only
             if (!button.interactable && Allowed && PhotonNetwork.IsMasterClient) button.interactable = true;
         }
+    }
+
+    [HarmonyPatch(typeof(RoomScene), nameof(RoomScene.OnClickedStartGameButton))]
+    static class StartClick
+    {
+        static void Prefix()
+        {
+            faking = Allowed && PlayerCount < GameMinimum;
+            Plugin.Logger.LogInfo($"Start clicked: players {PlayerCount}, private {ShinigamiBehaviour.InPrivateRoom}, count shown as 4: {faking}");
+        }
+
+        static void Finalizer() => faking = false;
+    }
+
+    [HarmonyPatch(typeof(RoomScene), nameof(RoomScene.ShowStartGameErrorPopup))]
+    static class StartError
+    {
+        static void Prefix(EWarningType warningType) => Plugin.Logger.LogInfo($"Game refused to start: {warningType}");
+    }
+
+    [HarmonyPatch(typeof(PhotonRoom), nameof(PhotonRoom.GetPlayerCount))]
+    static class RoomCount
+    {
+        static void Postfix(ref int __result) { if (faking) __result = Math.Max(__result, GameMinimum); }
+    }
+
+    [HarmonyPatch(typeof(PhotonRoom), nameof(PhotonRoom.PlayerCount), MethodType.Getter)]
+    static class RoomCountProp
+    {
+        static void Postfix(ref int __result) { if (faking) __result = Math.Max(__result, GameMinimum); }
+    }
+
+    [HarmonyPatch(typeof(Photon.Realtime.Room), nameof(Photon.Realtime.Room.PlayerCount), MethodType.Getter)]
+    static class PhotonCount
+    {
+        static void Postfix(ref byte __result) { if (faking) __result = Math.Max(__result, (byte)GameMinimum); } // Photon stores it as a byte
     }
 }
