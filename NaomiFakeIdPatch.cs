@@ -1,3 +1,4 @@
+﻿using System.Linq;
 using Game;
 using HarmonyLib;
 using Photon.Pun;
@@ -5,11 +6,12 @@ using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
 
 namespace ExtraPages;
 
-// Naomi Misora's fake ID. The first ID taken from her is the fake: the first Death Note kill on her while her ID is out
-// is cancelled (no death, no message) and the game gives her ID back, so her real ID can now be taken and written.
+// Naomi Misora's fake ID. The first ID taken from her is the fake: the first time her name is written in the Death Note
+// while her ID is out, the entry is dropped before her death is scheduled (cancelling the final kill instead left her
+// stuck in the Death Note's control phase). The game gives her ID back, so her real ID can now be taken and written.
 // While the fake is out her ID counts as stolen, so the game itself stops anyone taking it again.
-// Every modded client runs the same check, so they all cancel the same kill.
-[HarmonyPatch(typeof(PlayerMovement), nameof(PlayerMovement.KillPlayer))]
+// Every client receives the written name (OnAddWrittenDeath) and runs the same check, so they all drop the same entry.
+[HarmonyPatch(typeof(GameStateManager), nameof(GameStateManager.OnAddWrittenDeath))]
 static class NaomiFakeIdPatch
 {
     const string UsedKey = "mod_naomi_fake_used"; // room property, set by the host once the fake has been written
@@ -23,17 +25,17 @@ static class NaomiFakeIdPatch
         return PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(key);
     }
 
-    static bool Prefix(PlayerMovement __instance, EDeathType deathType)
+    static bool Prefix(GRNetwork.WrittenDeathMsg death)
     {
-        // HeartAttack = a Death Note kill (seen in the ID probe log); other deaths go through as normal.
-        if (deathType != EDeathType.HeartAttack || !ShinigamiBehaviour.InPrivateRoom) return true;
-        if (!Roles.Naomi.Has(__instance) || !__instance.IsIDStolen || Used()) return true;
+        if (death == null || !ShinigamiBehaviour.InPrivateRoom || Roles.Naomi.ActorId < 0 || death.ActorID != Roles.Naomi.ActorId || Used()) return true;
+        var naomi = UnityEngine.Object.FindObjectsOfType<PlayerMovement>().FirstOrDefault(p => p.ActorID == death.ActorID);
+        if (naomi == null || !naomi.IsIDStolen) return true;
 
         usedHere = true;
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient) SetRoomUsed(true);
-        __instance.ReturnStolenID();
-        ShowFakeDeathToKira(__instance);
-        Plugin.Logger.LogInfo($"Naomi: fake ID written for {__instance.CharacterName}; kill cancelled, ID returned");
+        naomi.ReturnStolenID();
+        ShowFakeDeathToKira(naomi);
+        Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.CharacterName}; Death Note entry dropped, ID returned");
         return false;
     }
 
