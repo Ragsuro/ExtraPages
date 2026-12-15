@@ -19,7 +19,7 @@ Close the game first, because a running game locks the DLL. Then run:
 dotnet build -c Release
 ```
 This does two things:
-- Installs `ExtraPages.dll`, `icons\` and `assets\loading\` into your game, so you can test right away.
+- Installs `ExtraPages.dll` and `assets\` (icons, loading images) into your game, so you can test right away.
 - Creates **`dist\ExtraPages.zip`**, the file players download.
 
 ## Release
@@ -35,7 +35,7 @@ This does two things:
 | `Plugin.cs` | Entry point and settings; name tags and intro text; the per-frame loop. |
 | `TrainingCard.cs` / `RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
 | `VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
-| `icons/` | Ability icons: white PNGs, which the game tints. |
+| `assets/icons/` | Ability icons: white PNGs, which the game tints. |
 | `assets/loading/` | Loading screen images: one is picked at random per tip (`LoadingScreen.cs`, which also holds the tips). |
 | `installer/` | The player installer: two `.bat` files that run `setup.ps1`. |
 
@@ -67,7 +67,7 @@ That's all. The role automatically gets:
 
 **Changing one of the game's own roles** (no card): set `Upgrades` instead of `BaseRole`, e.g. `Upgrades = new[] { EPlayerRoleDetail.KillerHelp }`. Every player of those roles gets its abilities; the name stays the game's. See `KiraFollower` in `Roles.cs`.
 
-**Abilities:** `UsesPerMatch` limits uses (0 = unlimited). `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `icons/`. Each ability goes in the next free HUD slot to the left of Action.
+**Abilities:** `UsesPerMatch` limits uses (0 = unlimited). `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `assets/icons/`. Each ability goes in the next free HUD slot to the left of Action.
 
 The effect itself is up to you. Info-only effects (like Shinigami Eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host and need networking code.
 

@@ -17,7 +17,7 @@ namespace ExtraPages;
 class Ability
 {
     internal static readonly List<Ability> All = new();
-    static readonly string IconDir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "icons");
+    static readonly string IconDir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "icons");
 
     public string Name, IconFile;
     public Key Key = Key.Digit1;  // default: players can change it in the settings file
@@ -176,7 +176,7 @@ class Ability
         catch (Exception e) { Plugin.Logger.LogError($"Ability button '{Name}' failed: {e}"); Remove(); }
     }
 
-    // Swap the Command Card artwork for icons/<IconFile> (a white PNG; the game tints it like its own icons).
+    // Swap the Command Card artwork for assets/icons/<IconFile> (a white PNG; the game tints it like its own icons).
     void SetIcon()
     {
         var path = Path.Combine(IconDir, IconFile ?? "");
