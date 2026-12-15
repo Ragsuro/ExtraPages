@@ -1,0 +1,194 @@
+DEATH NOTE Killer Within - hint text (English)
+How to edit:
+- One hint per line: KEY: text. Keep the KEY so I know which hint you changed.
+- *words* = shown in red.  ' / ' = line break.  Other <color=...> tags are the game's own colours; keep or delete them.
+- To remove a hint, delete its text after the colon (or write REMOVE). To add one, write NEW: text under the group it should show for.
+- Groups (=== ... ===) are the roles that see the hint.
+
+#################### IN-MATCH HINTS (pop-ups with a portrait) ####################
+
+=== All Kiras ===
+Advice_6: Kira command cards are useless, noone does them, don't bother or you'll look stupid
+Advice_7: KILL SOMEONE!!! THEY OVERTOOK ON INVESTIGATION SOMEHOW!!!
+Advice_8: If you're gonna kill NPCs, don't get caught silly boy :3
+Advice_17: If L picks you for joint investigation, just straight up kill him.
+Advice_18: It's likely L isn't doing the joint, just kill whoever is for the love of the game (and lose)
+Advice_19: Both joint investigations are done by kira, GG easy game
+Advice_20: Use kira cards to gain progress for free, they do nothing else.
+Advice_32: Kira cards do nothing.
+Advice_37: Noone does Kira cards, tough luck buddy.
+Advice_52: Take the cameras and don't install them if you can (you're getting voted out)
+Advice_57: Meet up with your homies for a beer.
+Advice_58: Kira's spokesperson is a sacrificial lamb, let him die.
+Advice_59: Don't use the notebook if they're watching you, gay boy :3.
+Advice_64: Pretend you're actually an investigator, obviously.
+Advice_68: Kill, Kill, Kill! Blood makes the grass grow, blood for the blood god!
+Advice_71: Can't steal IDs when people are tryna get rich.
+Advice_74: Kill NPCs, don't do stuff around NPCs, you know the drill.
+
+=== All Kira Followers ===
+Advice_22: Kira's on joint, do nothing this round or lose.
+Advice_35: Kira cards do nothing.
+Advice_53: Get surveillance cards and put them in a useless spot.
+Advice_61: Lie. Lie like you cheated on your girlfriend last night.
+Advice_65: Pretend you're not kira, DUUUUUH!
+Advice_69: Try to steal IDs, DUUUUUH.
+Advice_72: Can't take IDs when people are getting money for misa onlyfans.
+Advice_75: Avoid NPCs, they're snitches and don't get stitches.
+
+=== Whole Team L ===
+Advice_16: Prioritize completing *joint investigations*. Even once all tasks are complete, sticking around your partner afterward can allow you to provide alibis for each other.
+Advice_24: Investigating *NPC bodies* will remove the *task markers* on them. / Make a point of investigating any you come across.
+Advice_56: Try to find other Investigators, and watch one another to make sure no one *opens a notebook*.
+Advice_63: *Members of Team Kira* could be among the people involved in the surveillance.
+Advice_70: *You don't have to worry about Team Kira stealing your ID* / when money's falling like confetti.
+Advice_73: Now just wait for the day to end to view the results. / See if the places the target's been to corroborate *NPC testimony* during the meeting.
+Advice_76: *Your name was revealed* to Kira. / Try to finish as many tasks as you can before Kira Judges you.
+Advice_81: *Team Kira could be hiding* / among the people who surveilled you.
+
+=== L and Near ===
+Advice_1: No need to worry about betrayal or sabotage if I assign *Watari and myself* to the joint investigation.
+Advice_2: We're drawing closer to the dawn of Kira's New World... / Use *Enhance Investigation Power* or *Gag Order* Command Cards to slow Team Kira's progress.
+Advice_3: Assign two Investigators you can trust to a *joint investigation* to build up Investigation Progress at an especially fast rate.
+Advice_23: All tasks are complete. / You have leeway to check *Surveillance Cameras* to see if there are any *dead bodies* or if anyone has a *notebook* open.
+Advice_28: Let Watari resolve the incident on their own. / Keep an eye out for *anyone trying to get too close* while they work.
+Advice_29: *Leave this to the Investigators* / so your ID doesn't get stolen.
+Advice_48: Use the *Transceiver* to tell Watari / where you want a surveillance camera.
+
+=== Watari ===
+Advice_14: *Investigators who try to get close to you* or *have a notebook open* should immediately rouse your suspicion. / Use your *Transceiver* to inform L if anyone's acting oddly.
+Advice_15: *Investigators who try to get close to you* or *have their notebook open* should immediately rouse your suspicion. / Use your *Transceiver* to inform L if anyone's acting oddly.
+Advice_30: While you resolve the incident, / have L keep a lookout for *anyone trying to get close to you.*
+Advice_31: While you resolve the incident, / have N keep a lookout for *anyone trying to get close to you.*
+Advice_49: Use the *Transceiver* to ask L if there's somewhere they want you to install a surveillance camera.
+Advice_50: Use the *Transceiver* to ask L if there's somewhere they want you to install a surveillance camera.
+
+=== Instant-meeting Investigator ===
+Advice_11: Be wary of *Investigators who try to get close to you* or *have a notebook open*. Also, it's often wise to hold an *Emergency Meeting* once a Kira Command Card event has been resolved.
+Advice_34: Investigators can work together to resolve incidents quicker, so hurry to the scene! Hold an Emergency Meeting after to see if anyone was killed or had their ID stolen during it.
+Advice_55: Group up and keep an eye on one another. Consider holding an *Emergency Meeting* if the Speaker for L gets judged, and be on the lookout for anyone with an *open notebook*.
+Advice_62: *Members of Team Kira* could be among the people involved in the surveillance. It might be worth holding an *Emergency Meeting* once the incident's resolved.
+Advice_82: *Team Kira could be hiding* among those who surveilled you. / After you resolve the incident, try holding an *Emergency Meeting*.
+
+=== Shooter ===
+Advice_9: If anyone is touching you unconsensually, shoot them.
+Advice_33: Anyone that does kira cards is stupid, shoot them.
+Advice_54: Install the cameras in a random place, then shoot a random person.
+Advice_60: Anyone who DOESN'T touch you without consent is also suspcious, shoot them.
+Advice_80: You got put on joint investigation? Shoot them.
+
+=== Kira Follower ===
+Advice_12: Rem follows people who touched other people. They're molesters, get their IDs and kill them.
+Advice_21: You're on joint, you're an NPC, do nothing.
+Advice_26: Don't get caught with IDs, you're a follower, you do nothing, give it to Kira.
+Advice_77: YOU ARE USELESS, NOONE LIKES YOU, SURRENDER YOURSELF NOW.
+
+=== Second Kira Follower ===
+Advice_10: Throw Kira cards to anyone you can, why not.
+Advice_78: You're on joint, give them a kira card, why not.
+Advice_79: GIVE IDS TO KIRA YOU DUMB SILLY MAN.
+
+=== Team L except Watari ===
+Advice_4: Don't touch people you lonely desperate fuck.
+Advice_25: Watari is dead, catch Kira, Duuuuuuuh!
+Advice_51: Don't waste your cameras.
+
+=== Investigator ===
+Advice_67: Get proven as investigator or you're COOKED!!!!
+
+=== Investigator + Instant-meeting Investigator ===
+Advice_36: Who cares about IDs? You're cannon fodder, just die!
+
+=== Investigator + Watari + Instant-meeting Investigator ===
+Advice_27: You've done every task... Why?
+
+=== L ===
+Advice_13: Use vindicating evidence to get one person who's not Zyrezu (gay)
+
+=== Second Kira ===
+Advice_5: Kira cards do nothing. Don't bother.
+
+=== Team L except regular Investigators ===
+Advice_66: Let's see if they're Kira so we can kill them.
+
+=== Not tied to a role (titles, templates the game fills in, or unused lines; edit with care) ===
+Advice_None: ...
+Advice_38: Have L monitor the scene of the crime while it's being resolved.
+Advice_39: Stay in groups. Science proves you're less likely to get touched.
+Advice_40: If you're on joint with a follower, just do it and get a free win.
+Advice_41: Your ID is gone, accept your fate and die. (Watch youtube on 2nd screen)
+Advice_42: Don't lose, find L, duhhh!
+Advice_43: Evidence Tips for Investigators
+Advice_44: Evidence Tips for Investigators
+Advice_45: Evidence Tips for Investigators
+
+#################### MEETING SCREEN - SUMMARY HINTS ####################
+
+=== Whole Team L ===
+Advice_1001: Kira killed a lot of NPCs. / The <color=#fb4b3f>members of the joint investigation</color> didn't have time for that bs so probably <color=#fb4b3f>neither is Kira</color>.
+Advice_1002: They killed no NPCs / That might point to <color=#fb4b3f>so one of the joint investigation people is incompetent or Kira.</color>.
+Advice_1004: Watarim is dead! / Scrutinize <color=#fb4b3f>Blame random people!</color>.
+Advice_1007: Investigator died! / Let's ask whoever collected their <color=#fb4b3f>dying message</color> what it said. / Compare that information with what you know already to expose Kira!
+Advice_1008: <color=#fb4b3f>Don't kill more investigators or you're cooked!</color> / Don't do tasks, why would you?
+Advice_1009: If <color=#fb4b3f>no one has had their ID stolen</color> and / <color=#fb4b3f>no NPCs have useful testimony either</color>, / you should just continue working on tasks!
+Advice_1016: If {0}, the person you had tracked, visited a <color=#fb4b3f>location where NPC testimony documented suspicious behavior</color>, / that's damning evidence! Have everyone pool what they've heard.
+Advice_1018: Watari's been judged... / This is bound to provide useful information! / Scrutinize <color=#fb4b3f>anyone who was alone at the time</color>.
+Advice_1900: Check if anyone had their ID stolen or obtained useful NPC testimony! / We can't risk <color=#fb4b3f>exposing an innocent person's name to Kira by arresting someone at random</color>.
+
+=== All Kiras ===
+Advice_1003: You weren't able to judge many criminals... / That will arouse suspicion. Can you get out of this by claiming / <color=#fb4b3f>Kira intentionally held off on judging criminals to make you look guilty</color>?
+Advice_1005: The L you judged was a decoy... / If you were with a follower, maybe you can deflect suspicion by saying: / "<color=#fb4b3f>I was with {0} when the Speaker for L was killed</color>"?
+Advice_1010: If someone suspects you stole an ID, / pretend <color=#fb4b3f>you had a Surveillance Task</color>.
+Advice_1011: You can recount <color=#fb4b3f>fake NPC testimony</color> to pretend you're a loyal little investigator. Try these... /  / {0} /  / {1}
+Advice_1017: Looks like you had an SPK Tracker on you... / Maybe you can get out of this by claiming <color=#fb4b3f>you hadn't yet been to that location when the testimony was obtained</color>?
+Advice_1901: You can rest easy. / You haven't left behind any incriminating evidence.
+
+=== All Kira Followers ===
+Advice_1012: Maybe you should make up some <color=#fb4b3f>fake NPC testimony</color> to play at being on L's side. Like...  /  / {0} /  / {1}
+Advice_1013: Aw, the L that got judged was just a decoy... / If you were near Kira when it happened, you should give them an alibi by saying: / "<color=#fb4b3f>I was with {0} when the Speaker for L was killed</color>".
+Advice_1014: If someone suspects you stole an ID, pretend you just <color=#fb4b3f>approached them to complete a surveillance task</color>.
+Advice_1019: That SPK Tracker's bad news... / Maybe there's still a way out of this if you lie that / <color=#fb4b3f>you hadn't been to that location before the testimony was obtained</color>?
+Advice_1902: There's nothing to worry about! / You haven't done anything suspicious, after all.
+
+=== Investigator + Watari + Instant-meeting Investigator ===
+Advice_1006: You received a report from L saying a Kira suspect has been found! / Scrutinize <color=#fb4b3f>any person who was in that room</color>.
+
+=== Shooter ===
+Advice_1015: We don't want these clowns to catch Kira, so you should probably avoid sharing relevant information.
+
+=== Not tied to a role (titles, templates the game fills in, or unused lines; edit with care) ===
+Advice_FakeLog_Day: {1} Heard during daytime in {0}
+Advice_FakeLog_Night: {1} Heard during nighttime in {0}
+
+#################### MEETING SCREEN - PERSONAL HINTS ####################
+
+=== Whole Team L ===
+Advice_2001: Your ID was stolen! / <color=#fb4b3f>Someone who came in close contact with you today</color> must be on Kira's side! / Tell the others about anyone who was around you.
+Advice_2002: Your ID wasn't stolen. That's a relief, at least. / It might be safe to <color=#fb4b3f>rule out the people you came in contact with today as potential Kiras</color>.
+Advice_2003: You heard some vital testimony concerning Kira! / Find out who <color=#fb4b3f>entered that room</color> or <color=#fb4b3f>was in the general area</color>. / Knowing that will narrow down the suspects.
+Advice_2004: You found a dying message! / Read it and <color=#fb4b3f>report anyone with a checkmark</color>.
+Advice_2005: You just witnessed an NPC collapse. Anyone nearby at the time who / <color=#fb4b3f>didn't have a notebook open<color=#fb4b3f> might be cleared of suspicion of being Kira.
+Advice_2901: Go over what you've learned so far and mark who you suspect of being Kira. / During the action phase, you'll want to watch <color=#fb4b3f>areas without NPCs</color> and people under suspicion.
+
+=== All Kiras ===
+Advice_2008: When someone's arrested, L gets to choose who confiscates their items. / If that reveals something that hinders us, / <color=#fb4b3f>judge the confiscator before they can share what they've learned</color>.
+Advice_2900: Ask around to find out who's been <color=#fb4b3f>avoiding contact with others</color> and scrutinize their behavior. / L might be among them...
+
+=== Second Kira ===
+Advice_2009: <color=#fb4b3f>Turning someone who's learned a player's role into a follower</color> can pay dividends. / It's possible they can't become one, though, so stay open to other options.
+Advice_2010: <color=#fb4b3f>Players who have been cleared of suspicion of being Kira make great followers</color>. It's possible they can't become one, though, so stay open to other options.
+
+=== All Kira Followers ===
+Advice_2902: Ask around about <color=#fb4b3f>loners</color> and put them under a magnifying glass. / L might be among them...
+
+=== Kira Follower ===
+Advice_2006: According to Rem, / {0} seems to have <color=#fb4b3f>been in close contact with many people, so they might not be L... / </color>Be sure to tell Kira later.
+
+=== L and Near ===
+Advice_2007: You can trust <color=#fb4b3f>anyone whose role you know</color>. / Additionally, you can rely on these people to / <color=#fb4b3f>confiscate a suspect's items</color> whenever there is an arrest.
+
+=== Second Kira Follower ===
+Advice_2012: Try <color=#fb4b3f>lying about your ID being stolen</color> before putting the blame on {0}, / who we slipped a Kira's Kingdom Card, to put them in jail!
+
+=== Shooter ===
+Advice_2011: If you're selected to check a suspect's possessions and they <color=#fb4b3f>don't have any IDs or the Death Note</color>, / setting your sights on whoever nominated them isn't the worst idea.
