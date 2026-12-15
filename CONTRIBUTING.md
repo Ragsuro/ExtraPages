@@ -1,4 +1,4 @@
-# Working on Extra Pages
+﻿# Working on Extra Pages
 
 ## Setup
 1. Install the mod in your game the normal way (see README), and launch the game once. That generates `BepInEx\interop`, which the build compiles against.
@@ -24,7 +24,7 @@ This does two things:
 
 ## Release
 1. Bump the version in `[BepInPlugin(...)]` in `Plugin.cs`, then build.
-2. On GitHub: **Releases** → **Draft a new release**. Make a tag like `v0.3.0` and attach `dist\ExtraPages.zip`.
+2. On GitHub: **Releases** â†’ **Draft a new release**. Make a tag like `v0.3.0` and attach `dist\ExtraPages.zip`.
 
 ## Layout
 | Path | What it is |
@@ -64,7 +64,9 @@ That's all. The role automatically gets:
 - its name on the name tag and in the start-of-match intro,
 - its ability buttons, shown only to the player who has the role.
 
-**Abilities:** `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `icons/`. Each ability goes in the next free HUD slot to the left of Action.
+**Changing one of the game's own roles** (no card): set `Upgrades` instead of `BaseRole`, e.g. `Upgrades = new[] { EPlayerRoleDetail.KillerHelp }`. Every player of those roles gets its abilities; the name stays the game's. See `KiraFollower` in `Roles.cs`.
+
+**Abilities:** `UsesPerMatch` limits uses (0 = unlimited). `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `icons/`. Each ability goes in the next free HUD slot to the left of Action.
 
 The effect itself is up to you. Info-only effects (like Shinigami Eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host and need networking code.
 

@@ -15,7 +15,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.3.0"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.3.1"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -142,6 +142,7 @@ public class ShinigamiBehaviour : MonoBehaviour
 {
     float nextRefresh;
     internal static PlayerMovement Me;   // cached: scene searches are far too slow to run every frame under IL2CPP
+    internal static PlaySceneUI Hud;     // the match HUD, found once a second alongside Me
     static CustomRole labelledRole;
 
     public ShinigamiBehaviour(System.IntPtr ptr) : base(ptr) { }
@@ -155,13 +156,14 @@ public class ShinigamiBehaviour : MonoBehaviour
     // Once a second: find players, let the host hand out roles, and see which one (if any) we have.
     void Refresh()
     {
-        Me = null;
+        Me = null; Hud = null;
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); labelledRole = null; return; } // not in a match: forget last match's reveals
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); labelledRole = null; Ability.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
+        Hud = Object.FindObjectOfType<PlaySceneUI>();
         CustomRole.RefreshAll(players, Me);
         // Relabel once when we get a role, since the game may not refresh the label by itself.
         var mine = CustomRole.Of(Me);

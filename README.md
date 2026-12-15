@@ -28,8 +28,11 @@ Everyone in the room needs the mod. The host creates a **private room**, and you
 ### Shinigami Eyes
 One Investigator per match secretly gets the Shinigami Eyes.
 - Look at a player and press **`1`** (or click the eye button on your HUD). Their true role appears above their head in their team's color, marked **(Revealed)**.
-- It then recharges for 3 minutes. The countdown shows on the button.
+- It then recharges for 10 seconds. The countdown shows on the button.
 - Try it alone with the **Shinigami Eyes** card in Training.
+
+### Kira Follower (changed)
+Every Kira Follower can use the Shinigami Eyes **once per match**, the same way (`1` or the eye button).
 
 ## Something wrong?
 

@@ -31,7 +31,7 @@ static class TrainingCard
             menu = __instance;
             started = false;
             if (cards.Count > 0) return; // menu already has our cards
-            foreach (var role in CustomRole.Active)
+            foreach (var role in CustomRole.Cards)
             {
                 var pair = role.FindBasePair(__instance.rolePairList);
                 if (pair == null) { Plugin.Logger.LogWarning($"Training menu: no {role.BaseRole} card to copy for {role.Name}"); continue; }

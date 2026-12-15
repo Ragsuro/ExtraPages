@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game;
@@ -23,6 +23,10 @@ class CustomRole
     public EPlayerRoleDetail BaseRole;
     public string IntroVerb = "You are";            // start-of-match intro: "<IntroVerb> <Name>"
     public List<Ability> Abilities = new();         // shown to the player who has the role
+    // Set to change one of the game's own roles instead: every player of these roles has it. No card, no handing out, no renaming.
+    public EPlayerRoleDetail[] Upgrades;
+    internal bool IsUpgrade => Upgrades != null;
+    internal static IEnumerable<CustomRole> Cards => Active.Where(r => !r.IsUpgrade); // roles with a card
 
     internal BepInEx.Configuration.ConfigEntry<bool> Enabled; // bound in Plugin.Load
     internal static readonly List<CustomRole> All = new();
@@ -38,6 +42,7 @@ class CustomRole
             a.CanUse ??= me => !me.IsDead; // default: anyone alive who has the role
             var extra = a.CanUse;
             a.CanUse = me => role.Has(me) && extra(me);
+            a.Id = role.Name + "/" + a.Name;
             Ability.All.Add(a);
         }
         return role;
@@ -45,8 +50,8 @@ class CustomRole
 
     // ---- Who has it this match ----
     internal int ActorId = -1; // kept current once a second by RefreshAll
-    internal bool Has(PlayerMovement p) => p != null && ActorId >= 0 && p.ActorID == ActorId;
-    internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => r.Has(p));
+    internal bool Has(PlayerMovement p) => p != null && (IsUpgrade ? IsOn && Upgrades.Contains(p.RoleDetail) : ActorId >= 0 && p.ActorID == ActorId);
+    internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => !r.IsUpgrade && r.Has(p)); // the role whose name the player shows
     string HolderKey => "mod_holder:" + Name; // room property: actor number of the player who has it
 
     int RoomHolder()
@@ -61,13 +66,13 @@ class CustomRole
     // Training has no Photon players: there you have the role whose card you picked.
     internal static CustomRole Local() => ShinigamiBehaviour.Offline
         ? (TrainingCard.TrainingRole is { IsOn: true } r ? r : null)
-        : Active.FirstOrDefault(r => r.RoomHolder() == (PhotonNetwork.LocalPlayer?.ActorNumber ?? -2));
+        : Cards.FirstOrDefault(r => r.RoomHolder() == (PhotonNetwork.LocalPlayer?.ActorNumber ?? -2));
 
     // Once a second during a match, from ShinigamiBehaviour.
     internal static void RefreshAll(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
     {
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient)
-            foreach (var role in Active) role.AssignIfNeeded(players);
+            foreach (var role in Cards) role.AssignIfNeeded(players);
         foreach (var role in All)
             role.ActorId = !role.IsOn ? -1
                 : ShinigamiBehaviour.Offline ? (TrainingCard.TrainingRole == role && me != null ? me.ActorID : -1)

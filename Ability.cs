@@ -22,6 +22,50 @@ class Ability
     public string Name, IconFile;
     public Key Key = Key.Digit1;  // default: players can change it in the settings file
     public float Cooldown = 60f;  // seconds; set in Roles.cs only, so it's the same for every player on a version
+    public int UsesPerMatch;      // 0 = unlimited
+    public bool SharedUses;       // the uses are shared by everyone with the role (a new holder can't start fresh)
+    internal string Id;           // "<role>/<ability>", set by CustomRole.Add
+    int used;                     // local count (and the only count offline)
+    bool Shared => SharedUses && !ShinigamiBehaviour.Offline;
+    string UsesKey => "mod_uses:" + Id; // room property: shared use count this match
+
+    int Used
+    {
+        get
+        {
+            if (!Shared) return used;
+            Il2CppSystem.Object key = UsesKey;
+            var props = Photon.Pun.PhotonNetwork.CurrentRoom.CustomProperties;
+            return props.ContainsKey(key) && int.TryParse(props[key]?.ToString(), out var n) ? n : 0;
+        }
+    }
+    bool UsedUp => UsesPerMatch > 0 && Used >= UsesPerMatch;
+
+    void CountUse()
+    {
+        var n = Used + 1;
+        used++;
+        if (Shared) SetRoomUses(n.ToString());
+    }
+
+    // shortcut: two holders using it in the same instant can both get through; fine for a once-a-match ability.
+    void SetRoomUses(string value)
+    {
+        var props = new ExitGames.Client.Photon.Hashtable();
+        Il2CppSystem.Object key = UsesKey;
+        props[key] = value == null ? null : (Il2CppSystem.Object)value; // null removes the property
+        Photon.Pun.PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+    }
+
+    // Between matches (no players in the scene). The host clears the shared counts for the room.
+    internal static void ResetMatch()
+    {
+        foreach (var a in All)
+        {
+            a.used = 0; a.readyAt = 0;
+            if (a.Shared && Photon.Pun.PhotonNetwork.IsMasterClient && a.Used > 0) a.SetRoomUses(null);
+        }
+    }
     internal BepInEx.Configuration.ConfigEntry<Key> KeySetting;          // bound in Plugin.Load
     internal Key CurrentKey => KeySetting?.Value ?? Key;
     public Func<PlayerMovement, bool> CanUse;   // who gets the button (checked once a second)
@@ -47,8 +91,8 @@ class Ability
         {
             if (me == null || !a.CanUse(me)) { a.Remove(); continue; }
             if (a.root != null) continue;
-            hud ??= UnityEngine.Object.FindObjectOfType<PlaySceneUI>();
-            if (hud != null) a.Create(hud, All.Count(b => b.root != null)); // next free slot left of Action
+            hud ??= ShinigamiBehaviour.Hud;
+            if (hud != null) a.Create(hud, me, All.Count(b => b.root != null)); // next free slot left of Action
         }
     }
 
@@ -58,13 +102,21 @@ class Ability
         foreach (var a in All.Where(a => a.root != null)) a.Tick(me);
     }
 
+    // Our copy of the game's locks (loading, popups, cutscenes), kept in step with the Command Card by CardLockPatch.
+    bool Unlocked => button == null || (button.isInteractBySystem && button.isInteractByEngine && button.isInteractByPauseTime && button.isInteractByTutorial);
+    internal static void ForEachButton(Action<ButtonBase> act) { foreach (var a in All) if (a.button != null) act(a.button); }
+
     internal static bool IsOurs(ButtonBase b) => b != null && All.Any(a => a.button != null && a.button.Pointer == b.Pointer);
 
-    void Create(PlaySceneUI hud, int index)
+    static bool KiraTeam(PlayerMovement me) => me.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2 or EPlayerRoleDetail.KillerHelp or EPlayerRoleDetail.KillerHelp_2;
+
+    void Create(PlaySceneUI hud, PlayerMovement me, int index)
     {
         try
         {
-            var src = hud.DetectiveCommandBtnRoot;
+            // Copy a button in the player's team color: Kira's red Sabotage button, otherwise L's blue Command Card.
+            var src = (KiraTeam(me) ? hud.SabotageBtnRoot : null) ?? hud.DetectiveCommandBtnRoot;
+            Plugin.Logger.LogInfo($"Ability button '{Name}' copies '{src?.name}'");
             if (src == null) return;
             root = UnityEngine.Object.Instantiate(src, src.transform.parent);
             root.name = "ExtraPages_" + Name;
@@ -99,8 +151,17 @@ class Ability
                 var noteBtn = hud.GetComponentsInChildren<ButtonBase>(true).FirstOrDefault(b => b.Action == InputActions.EActions.Ingame_Open_DeathNote && b.Pointer != button.Pointer);
                 Plugin.Logger.LogInfo($"Ability button '{Name}' key badge from: {noteBtn?.name ?? "none found"}");
                 if (noteBtn?.ButtonIcon != null && button.ButtonIcon != null) button.ButtonIcon.sprite = noteBtn.ButtonIcon.sprite;
-                button.SetInteractAll();
-                button.interactable = true;
+                // Start with the card's current locks (not SetInteractAll, which unlocked us during the start-of-match popup).
+                // From then on CardLockPatch passes each lock change on the card to us.
+                var card = HudLock.Card(hud);
+                if (card != null)
+                {
+                    button.SetInteractBySystem(card.isInteractBySystem);
+                    button.SetInteractByEngine(card.isInteractByEngine);
+                    button.SetInteractByPauseTime(card.isInteractByPauseTime);
+                    button.SetInteractByTutorial(card.isInteractByTutorial);
+                }
+                button.SetInteractByGameRule(true);
             }
             foreach (var c in root.GetComponentsInChildren<CoolTimeIcon>(true)) c.gameObject.SetActive(false);
 
@@ -145,8 +206,8 @@ class Ability
     void Tick(PlayerMovement me)
     {
         var cooling = Time.time < readyAt;
-        if (label != null) label.text = cooling ? $"{Name} {readyAt - Time.time:0}s" : Name;
-        if (button != null) button.interactable = !cooling && me != null && !me.IsDead;
+        if (label != null) label.text = UsedUp ? $"{Name} (used)" : cooling ? $"{Name} {readyAt - Time.time:0}s" : Name;
+        if (button != null) button.interactable = Unlocked && !UsedUp && !cooling && me != null && !me.IsDead;
 
         var keyboard = Keyboard.current; var mouse = Mouse.current;
         var pressed = keyboard != null && keyboard[CurrentKey].wasPressedThisFrame;
@@ -162,11 +223,13 @@ class Ability
 
     void Trigger(PlayerMovement me)
     {
-        if (lastUseFrame == Time.frameCount || me == null || me.IsDead || root == null || !root.activeInHierarchy) return;
+        if (lastUseFrame == Time.frameCount || me == null || me.IsDead || root == null || !root.activeInHierarchy || !Unlocked) return;
         lastUseFrame = Time.frameCount; // key, click and the game's own click can all arrive in one frame
+        if (UsedUp) { Show(SharedUses ? $"{Name} was already used this match." : $"{Name} is used up for this match."); return; }
         if (Time.time < readyAt) { Show($"{Name} recharging: {readyAt - Time.time:0}s"); return; }
         var msg = Use(me);
         if (msg == null) return;
+        CountUse();
         Show(msg);
         readyAt = Time.time + Cooldown;
     }
@@ -182,6 +245,32 @@ static class AbilityClickPatch
         Ability.TriggerButton(buttonPressed, ShinigamiBehaviour.Me);
         return false;
     }
+}
+
+// The game locks its buttons while the match loads, in popups and cutscenes, through four ButtonBase.SetInteractBy* calls.
+// Whenever it calls one on the Command Card, we make the same call on our buttons. (Its fifth lock, game rule, also
+// covers the card's own cooldown, so it isn't passed on.)
+[HarmonyPatch(typeof(ButtonBase))]
+static class CardLockPatch
+{
+    [HarmonyPostfix, HarmonyPatch(nameof(ButtonBase.SetInteractBySystem))]
+    static void System(ButtonBase __instance, bool set) { if (HudLock.IsCard(__instance)) Ability.ForEachButton(b => b.SetInteractBySystem(set)); }
+
+    [HarmonyPostfix, HarmonyPatch(nameof(ButtonBase.SetInteractByEngine))]
+    static void Engine(ButtonBase __instance, bool set) { if (HudLock.IsCard(__instance)) Ability.ForEachButton(b => b.SetInteractByEngine(set)); }
+
+    [HarmonyPostfix, HarmonyPatch(nameof(ButtonBase.SetInteractByPauseTime))]
+    static void PauseTime(ButtonBase __instance, bool set) { if (HudLock.IsCard(__instance)) Ability.ForEachButton(b => b.SetInteractByPauseTime(set)); }
+
+    [HarmonyPostfix, HarmonyPatch(nameof(ButtonBase.SetInteractByTutorial))]
+    static void Tutorial(ButtonBase __instance, bool set) { if (HudLock.IsCard(__instance)) Ability.ForEachButton(b => b.SetInteractByTutorial(set)); }
+}
+
+static class HudLock
+{
+    // The game button whose locks ours follow: the Command Card (every role that can get an ability has one).
+    internal static ButtonBase Card(PlaySceneUI hud) => hud == null ? null : hud.DetectiveCommandBtn;
+    internal static bool IsCard(ButtonBase b) => b != null && Card(ShinigamiBehaviour.Hud) is { } c && c.Pointer == b.Pointer;
 }
 
 [HarmonyPatch(typeof(PlaySceneUI), nameof(PlaySceneUI.ButtonPressed))]

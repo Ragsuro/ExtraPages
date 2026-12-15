@@ -9,25 +9,35 @@ static class Roles
 {
     static Roles() { } // forces the entries below to register before Plugin.Load reads CustomRole.All
     internal static void Register() { }
+    
+    // internal static readonly CustomRole ShinigamiEyes = CustomRole.Add(new CustomRole
+    // {
+    //     Name = "Shinigami Eyes",
+    //     BaseRole = EPlayerRoleDetail.Investigator,
+    //     IntroVerb = "You possess",
+    //     Description = "An Investigator with the eyes of a Shinigami. Look at a player and press the Eyes key to reveal their true role. Recharges after use.",
+    //     Abilities = { ShinigamiEyesAbility(cooldown: 10f) },
+    // });
 
-    internal static readonly CustomRole ShinigamiEyes = CustomRole.Add(new CustomRole
+    // Changes the game's own Kira Follower (both variants): no card, every Follower gets it.
+    internal static readonly CustomRole KiraFollower = CustomRole.Add(new CustomRole
     {
-        Name = "Shinigami Eyes",
-        BaseRole = EPlayerRoleDetail.Investigator,
-        IntroVerb = "You possess",
-        Description = "An Investigator with the eyes of a Shinigami. Look at a player and press the Eyes key to reveal their true role. Recharges after use.",
-        Abilities =
-        {
-            new Ability
-            {
-                Name = "Shinigami Eyes",
-                IconFile = "shinigami_eyes.png",
-                Key = Key.Digit1,
-                Cooldown = 10f,
-                Use = RevealGazedPlayer,
-            },
-        },
+        Name = "Kira Follower",
+        Upgrades = new[] { EPlayerRoleDetail.KillerHelp},
+        Description = "Every Kira Follower can use Shinigami Eyes once per match.",
+        Abilities = { ShinigamiEyesAbility(cooldown: 0f, usesPerMatch: 1, shared: true) }, // one use for all Followers together
     });
+
+    static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()
+    {
+        SharedUses = shared,
+        Name = "Shinigami Eyes",
+        IconFile = "shinigami_eyes.png",
+        Key = Key.Digit1,
+        Cooldown = cooldown,
+        UsesPerMatch = usesPerMatch,
+        Use = RevealGazedPlayer,
+    };
 
     // Shows the true role of the player you're looking at above their head (see NameLabelPatch).
     static string RevealGazedPlayer(PlayerMovement me)

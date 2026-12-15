@@ -25,7 +25,7 @@ static class RoleSelectCard
             content = __instance;
             if (!ShinigamiBehaviour.InPrivateRoom) return; // public matches stay untouched
             Plugin.Logger.LogInfo($"Role selection opened ({__instance.selectPairList?.Count ?? -1} cards)");
-            foreach (var role in CustomRole.Active)
+            foreach (var role in CustomRole.Cards)
             {
                 var pair = role.FindBasePair(__instance.selectPairList);
                 if (pair == null) { Plugin.Logger.LogWarning($"Role selection: no {role.BaseRole} card to copy for {role.Name}"); continue; }
