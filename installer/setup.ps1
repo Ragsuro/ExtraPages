@@ -48,8 +48,8 @@ while (Get-Process -Name $GameName -ErrorAction SilentlyContinue) {
 }
 
 if ($Mode -eq "install") {
-    $files = Join-Path $PSScriptRoot "files"
-    if (-not (Test-Path $files)) { Write-Host "The 'files' folder is missing. Extract the whole zip first, then run the installer again." -ForegroundColor Red; exit 1 }
+    $files = $PSScriptRoot # this script ships inside the files\ folder it installs from
+    if (-not (Test-Path (Join-Path $files "BepInEx"))) { Write-Host "The 'files' folder is missing. Extract the whole zip first, then run the installer again." -ForegroundColor Red; exit 1 }
     # -Force lists ".doorstop_version" too; this script stays behind in the zip.
     Get-ChildItem $files -Force | Where-Object Name -ne "setup.ps1" | Copy-Item -Destination $game -Recurse -Force
     Write-Host ""

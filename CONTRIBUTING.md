@@ -3,12 +3,15 @@
 ## Setup
 1. Install the mod in your game the normal way (see README), and launch the game once. That generates `BepInEx\interop`, which the build compiles against.
 2. Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
-3. Clone this repository into the game folder at `ModSource\ExtraPages`:
+3. Clone this repository anywhere.
+4. The build looks for the game in Steam's main library. If your game is on another drive, create `ExtraPages.csproj.user` next to `ExtraPages.csproj` (git ignores it):
+   ```xml
+   <Project>
+     <PropertyGroup>
+       <GameDir>D:\SteamLibrary\steamapps\common\DEATH NOTE Killer Within</GameDir>
+     </PropertyGroup>
+   </Project>
    ```
-   cd "<game folder>"
-   git clone <this repo url> ModSource\ExtraPages
-   ```
-   The project finds the game two folders up. To keep it somewhere else, pass `-p:GameDir="<game folder>"` when you build.
 
 ## Build
 Close the game first, because a running game locks the DLL. Then run:

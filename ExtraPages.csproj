@@ -3,9 +3,16 @@
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
-    <GameDir>$(MSBuildProjectDirectory)\..\..</GameDir>
+    <!-- Your game folder. Default: Steam's main library. If the game is on another drive, set it in
+         ExtraPages.csproj.user (not committed), or pass -p:GameDir="..." when building. -->
+    <SteamPath>$([MSBuild]::GetRegistryValue('HKEY_CURRENT_USER\Software\Valve\Steam', 'SteamPath'))</SteamPath>
+    <GameDir>$(SteamPath)\steamapps\common\DEATH NOTE Killer Within</GameDir>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameDir)\DEATH NOTE Killer Within.exe')" Text="Game not found at '$(GameDir)'. Set your game folder in ExtraPages.csproj.user (see CONTRIBUTING.md)." />
+    <Error Condition="!Exists('$(GameDir)\BepInEx\interop')" Text="BepInEx hasn't set up the game yet. Install the mod, start the game once and wait for the main menu (the first launch takes a few minutes), close it, then build again." />
+  </Target>
   <ItemGroup>
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
