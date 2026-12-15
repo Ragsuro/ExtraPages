@@ -35,6 +35,8 @@ static class NaomiFakeIdPatch
         usedHere = true;
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient) SetRoomUsed(true);
         if (naomi.IsIDStolen) naomi.ReturnStolenID();
+        naomi.ResetDayStartStolenIDToday(); // the game allows one ID theft per player per day; the fake one shouldn't count
+        Plugin.Logger.LogInfo($"Naomi: her ID flags now: stolen {naomi.IsIDStolen}, stolen today {naomi.IsIDStolenToday}, knows it was stolen {naomi.IsKnownStolenID}");
         TakeIdBackFromHolder(naomi.ActorID);
         ShowFakeDeathToKira(naomi);
         Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.CharacterName}; Death Note entry dropped, ID returned");
@@ -46,13 +48,24 @@ static class NaomiFakeIdPatch
     static void TakeIdBackFromHolder(int naomiActor)
     {
         var me = ShinigamiBehaviour.Me;
-        if (me == null || !me.HasInfoItem(naomiActor)) return;
-        try
+        // shortcut: diagnostic while the removal is unproven; drop once Kira loses the ID in a real match.
+        foreach (var p in UnityEngine.Object.FindObjectsOfType<PlayerMovement>())
+            if (p.HasInfoItem(naomiActor) || p.IsMyPlayer)
+                Plugin.Logger.LogInfo($"Naomi: {p.CharacterName} ({p.RoleDetail}{(p.IsMyPlayer ? ", this PC" : "")}) holds her ID: {p.HasInfoItem(naomiActor)}, items {p.GetItemList()?.Count}");
+        // A human holder's own PC removes it; NPCs and dummies (like Training's Kira) run on the host, so the host does theirs.
+        var host = ShinigamiBehaviour.Offline || PhotonNetwork.IsMasterClient;
+        // Two things to take back: the ID item, and her name in the holder's notebook (which feeds the Death Note's target list).
+        foreach (var p in UnityEngine.Object.FindObjectsOfType<PlayerMovement>())
         {
-            me.RemoveItem(me.GetInfoItem(naomiActor));
-            Plugin.Logger.LogInfo("Naomi: her fake ID was removed from this player's items");
+            if (!(p.IsMyPlayer || (host && (p.isNPC || p.IsDummy)))) continue;
+            try
+            {
+                if (p.HasInfoItem(naomiActor)) p.RemoveItem(p.GetInfoItem(naomiActor));
+                if (p.HasOthersNoteBookData(naomiActor)) p.RemoveNoteBookDataOthers(p.GetOtherNoteBookData(naomiActor));
+                Plugin.Logger.LogInfo($"Naomi: after taking back her fake ID, {p.CharacterName} holds it: {p.HasInfoItem(naomiActor)}, knows her name: {p.HasOthersNoteBookData(naomiActor)}");
+            }
+            catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: taking back her ID from {p.CharacterName} failed: {e.Message}"); }
         }
-        catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: removing her ID failed: {e.Message}"); }
     }
 
     // Kira's team still gets the game's "player died" popup, so they believe the kill worked. Everyone else sees nothing.
