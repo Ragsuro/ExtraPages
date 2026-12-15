@@ -29,7 +29,7 @@
   <Target Name="CopyToPlugins" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins" />
     <Copy SourceFiles="@(Icons)" DestinationFolder="$(GameDir)\BepInEx\plugins\ExtraPages\icons" />
-    <Copy SourceFiles="@(LoadingImages)" DestinationFolder="$(GameDir)\BepInEx\plugins\ExtraPages\loading" />
+    <Copy SourceFiles="@(LoadingImages)" DestinationFolder="$(GameDir)\BepInEx\plugins\ExtraPages\assets\loading" />
   </Target>
 
   <!-- Release builds also make dist\ExtraPages.zip for players: the two .bat files at the top, and in files\ the
@@ -51,7 +51,7 @@
     <Copy SourceFiles="@(DotnetRuntime)" DestinationFiles="@(DotnetRuntime->'$(Stage)files\dotnet\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(Stage)files\BepInEx\plugins" />
     <Copy SourceFiles="@(Icons)" DestinationFolder="$(Stage)files\BepInEx\plugins\ExtraPages\icons" />
-    <Copy SourceFiles="@(LoadingImages)" DestinationFolder="$(Stage)files\BepInEx\plugins\ExtraPages\loading" />
+    <Copy SourceFiles="@(LoadingImages)" DestinationFolder="$(Stage)files\BepInEx\plugins\ExtraPages\assets\loading" />
     <MakeDir Directories="dist" />
     <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="dist\ExtraPages.zip" Overwrite="true" />
     <Message Importance="high" Text="Release zip: $(MSBuildProjectDirectory)\dist\ExtraPages.zip" />

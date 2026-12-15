@@ -19,7 +19,7 @@ Close the game first, because a running game locks the DLL. Then run:
 dotnet build -c Release
 ```
 This does two things:
-- Installs `ExtraPages.dll`, `icons\` and `loading\` into your game, so you can test right away.
+- Installs `ExtraPages.dll`, `icons\` and `assets\loading\` into your game, so you can test right away.
 - Creates **`dist\ExtraPages.zip`**, the file players download.
 
 ## Release
