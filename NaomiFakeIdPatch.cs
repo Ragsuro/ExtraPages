@@ -29,14 +29,30 @@ static class NaomiFakeIdPatch
     {
         if (death == null || !ShinigamiBehaviour.InPrivateRoom || Roles.Naomi.ActorId < 0 || death.ActorID != Roles.Naomi.ActorId || Used()) return true;
         var naomi = UnityEngine.Object.FindObjectsOfType<PlayerMovement>().FirstOrDefault(p => p.ActorID == death.ActorID);
-        if (naomi == null || !naomi.IsIDStolen) return true;
+        if (naomi == null) return true;
+        // Any first write is the fake, however Kira got the name (ID card or the name-steal gauge).
 
         usedHere = true;
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient) SetRoomUsed(true);
-        naomi.ReturnStolenID();
+        if (naomi.IsIDStolen) naomi.ReturnStolenID();
+        TakeIdBackFromHolder(naomi.ActorID);
         ShowFakeDeathToKira(naomi);
         Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.CharacterName}; Death Note entry dropped, ID returned");
         return false;
+    }
+
+    // The ID card a player holds is an "info item" for that actor. Only the holder's own PC removes it (items belong to
+    // their owner), so each PC checks just its own player.
+    static void TakeIdBackFromHolder(int naomiActor)
+    {
+        var me = ShinigamiBehaviour.Me;
+        if (me == null || !me.HasInfoItem(naomiActor)) return;
+        try
+        {
+            me.RemoveItem(me.GetInfoItem(naomiActor));
+            Plugin.Logger.LogInfo("Naomi: her fake ID was removed from this player's items");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: removing her ID failed: {e.Message}"); }
     }
 
     // Kira's team still gets the game's "player died" popup, so they believe the kill worked. Everyone else sees nothing.

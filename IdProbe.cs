@@ -21,6 +21,7 @@ static class IdProbe
         (typeof(PlaySceneUI), new[] { "ShowIDStolen" }),
         (typeof(NoticeInfo), new[] { "ShowStoleNameNotice", "ShowDeadPlayer", "ShowNotice" }),
         (typeof(PlayerIcon), new[] { "ShowIDCardTaken" }),
+        (typeof(AudioManager), new[] { "PlaySound" }), // which sound Kira hears on a real kill
     };
 
     static IEnumerable<MethodBase> TargetMethods() =>
