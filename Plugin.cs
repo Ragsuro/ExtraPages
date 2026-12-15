@@ -175,6 +175,8 @@ public class ShinigamiBehaviour : MonoBehaviour
     {
         TrainingCard.PollConfirm();
         TimelineTextPatch.Tick();
+        NaomiFakeIdPatch.TickNativeTest();
+        IdProbe.WatchKiraSide(); // shortcut: temporary Naomi research
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 1f;

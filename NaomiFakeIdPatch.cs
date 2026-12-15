@@ -17,6 +17,27 @@ static class NaomiFakeIdPatch
     const string UsedKey = "mod_naomi_fake_used"; // room property, set by the host once the fake has been written
     static bool usedHere;                         // this client already cancelled the fake kill this match
 
+    internal static bool FakeUsed => Used();
+
+    // Test: give Naomi the game's own fake ID (HasFakeID) instead of our fake-write patches. Set false to go back to ours.
+    internal const bool NativeTest = false; // tested: the game blocks the retake with its own fake ID too
+    static bool nativeGiven;
+
+    // Called every frame: once per match, as soon as Naomi is known, hand her the game's fake ID.
+    internal static void TickNativeTest()
+    {
+        if (!NativeTest || nativeGiven || !ShinigamiBehaviour.InPrivateRoom || Roles.Naomi.ActorId < 0) return;
+        var naomi = UnityEngine.Object.FindObjectsOfType<PlayerMovement>().FirstOrDefault(p => p.ActorID == Roles.Naomi.ActorId);
+        if (naomi == null) return;
+        nativeGiven = true;
+        // HasFakeID is read from her items: hand her a copy of the game's fake ID item (the one Investigators can be given).
+        var template = UnityEngine.Resources.FindObjectsOfTypeAll<SOItemData>().Select(so => so.GetItemDataByType(EItemType.FakePlayerID)).FirstOrDefault(i => i != null);
+        if (template == null) { Plugin.Logger.LogWarning("Naomi (native test): no fake ID item found"); return; }
+        // shortcut: local AddItem only; fine for Training, a real match will likely need the game's networked handover.
+        naomi.AddItem(ItemData.CreateFromMsg(template.GetNetworkMsg()), null, GRNetwork.EMsgNoticeType.None);
+        Plugin.Logger.LogInfo($"Naomi (native test): gave {naomi.CharacterName} the game's fake ID, HasFakeID now {naomi.HasFakeID}");
+    }
+
     static bool Used()
     {
         if (usedHere) return true;
@@ -27,16 +48,20 @@ static class NaomiFakeIdPatch
 
     static bool Prefix(GRNetwork.WrittenDeathMsg death)
     {
-        if (death == null || !ShinigamiBehaviour.InPrivateRoom || Roles.Naomi.ActorId < 0 || death.ActorID != Roles.Naomi.ActorId || Used()) return true;
+        if (NativeTest || death == null || !ShinigamiBehaviour.InPrivateRoom || Roles.Naomi.ActorId < 0 || death.ActorID != Roles.Naomi.ActorId || Used()) return true;
         var naomi = UnityEngine.Object.FindObjectsOfType<PlayerMovement>().FirstOrDefault(p => p.ActorID == death.ActorID);
         if (naomi == null) return true;
         // Any first write is the fake, however Kira got the name (ID card or the name-steal gauge).
 
         usedHere = true;
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient) SetRoomUsed(true);
-        if (naomi.IsIDStolen) naomi.ReturnStolenID();
+        // Always: Kira can hold her ID while her own IsIDStolen already reads false, and skipping this left her card "gone".
+        naomi.ReturnStolenID();
+        naomi.SetShowStolenID(false);
+        naomi.SetInfoProgressRate(0f, false); // the take-ID bar stayed full from the fake theft, so the game never offered it again: found by the ID probe diff
+        naomi.ShowedReturnIDNotice(); // clears ShowReturnedID, which (while on) stops anyone taking her ID: found by the ID probe diff
         naomi.ResetDayStartStolenIDToday(); // the game allows one ID theft per player per day; the fake one shouldn't count
-        Plugin.Logger.LogInfo($"Naomi: her ID flags now: stolen {naomi.IsIDStolen}, stolen today {naomi.IsIDStolenToday}, knows it was stolen {naomi.IsKnownStolenID}");
+        Plugin.Logger.LogInfo($"Naomi: her ID flags now: stolen {naomi.IsIDStolen}, shown stolen {naomi.ShowStolenID}, shown returned {naomi.ShowReturnedID}, take progress {naomi.InfoProgressRate}, stolen today {naomi.IsIDStolenToday}, knows it was stolen {naomi.IsKnownStolenID}");
         TakeIdBackFromHolder(naomi.ActorID);
         ShowFakeDeathToKira(naomi);
         Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.CharacterName}; Death Note entry dropped, ID returned");
@@ -62,7 +87,12 @@ static class NaomiFakeIdPatch
             {
                 if (p.HasInfoItem(naomiActor)) p.RemoveItem(p.GetInfoItem(naomiActor));
                 if (p.HasOthersNoteBookData(naomiActor)) p.RemoveNoteBookDataOthers(p.GetOtherNoteBookData(naomiActor));
-                Plugin.Logger.LogInfo($"Naomi: after taking back her fake ID, {p.CharacterName} holds it: {p.HasInfoItem(naomiActor)}, knows her name: {p.HasOthersNoteBookData(naomiActor)}");
+                p.GainInfoByContactTodayList?.Remove(naomiActor); // "already took her info today" would block taking the real ID
+                // The take bar skips anyone already in the holder's info list (PlayerMovement.HasInfo, found by decompiling).
+                var known = p.GetPlayerInfoList();
+                for (int i = known.Count - 1; i >= 0; i--)
+                    if (known[i] != null && known[i].ActorID == naomiActor) p.RemoveAtPlayerInfoList(i);
+                Plugin.Logger.LogInfo($"Naomi: after taking back her fake ID, {p.CharacterName} holds it: {p.HasInfoItem(naomiActor)}, knows her name: {p.HasOthersNoteBookData(naomiActor)}, took her info today: {p.GainInfoByContactTodayList?.Contains(naomiActor)}, has her info: {p.HasInfo(naomiActor)}");
             }
             catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: taking back her ID from {p.CharacterName} failed: {e.Message}"); }
         }
@@ -95,6 +125,27 @@ static class NaomiFakeIdPatch
     internal static void ResetMatch()
     {
         usedHere = false;
+        nativeGiven = false;
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient && Used()) SetRoomUsed(false);
     }
 }
+
+// After the fake, Kira's Death Note still listed Naomi even with her ID item and notebook entry removed: the target page
+// decides what to show from state we can't read. So after each refresh we hide her entry ourselves, until her real ID
+// is stolen; from then on the game's own rule shows her again.
+[HarmonyPatch(typeof(DeathNoteWhoPageUI), nameof(DeathNoteWhoPageUI.UpdateWhoContents))]
+static class NaomiDeathNoteListPatch
+{
+    static void Postfix(DeathNoteWhoPageUI __instance)
+    {
+        var me = ShinigamiBehaviour.Me;
+        if (!NaomiFakeIdPatch.FakeUsed || __instance.whoList == null || me == null) return;
+        foreach (var entry in __instance.whoList)
+        {
+            var p = entry?.AssignedPlayer;
+            if (p != null && Roles.Naomi.Has(p) && !me.HasInfo(p.ActorID) && !me.HasInfoItem(p.ActorID) && entry.IsVisible) entry.SetVisible(false); // not IsIDStolen: it stays false even when held
+        }
+    }
+}
+
+
