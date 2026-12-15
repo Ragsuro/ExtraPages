@@ -24,7 +24,7 @@
   <!-- Build output goes straight into BepInEx\plugins; icons\ (kept in the source folder) goes to plugins\ExtraPages\icons -->
   <ItemGroup>
     <Icons Include="icons\*.png" />
-    <LoadingImages Include="loading\*.png" />
+    <LoadingImages Include="assets\loading\*.png" />
   </ItemGroup>
   <Target Name="CopyToPlugins" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins" />
