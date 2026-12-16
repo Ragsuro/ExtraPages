@@ -156,34 +156,130 @@ static class Successor
             if (gsm != null) gsm.DetectivePlayer = heir; // SetDetectivePlayerForTutorial only works in the tutorial scene
             var isMe = ShinigamiBehaviour.Me?.ActorID == id;
             if (isMe) ShowWatari(players);
-            banner = isMe ? "L is dead. You take over the investigation." : "L is dead, but someone has taken over the investigation.";
-            bannerUntil = UnityEngine.Time.time + 6f;
+            banner = "L is dead";
+            bannerSub = isMe ? "You take over the investigation." : "Someone has taken over the investigation.";
+            bannerUntil = UnityEngine.Time.time + 6f; bannerPlayed = false;
+            SuccessorCutIn.Play();
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Successor: promotion failed: {e}"); }
     }
 
-    // The takeover announcement: big, blue, top middle of the screen.
-    // shortcut: plain IMGUI text like the ability messages; swap for the game's own banner if it looks out of place.
-    static string banner; static float bannerUntil;
-    static UnityEngine.GUIStyle bannerStyle;
+    // The takeover announcement, in the game's own day banner (PhaseChangeUI.DayRoot: the full-width "Day 01 - day -" bar with
+    // a line under the divider), played from a copy so the real day banner keeps its text. Plain text if it's missing.
+    static string banner, bannerSub; static float bannerUntil; static bool bannerPlayed;
+    static OneShotEffect dayCopy;
+    static TMPro.TMP_Text titleText, subText;
+
+    static bool PlayDayBanner()
+    {
+        if (dayCopy == null && !CopyDayBanner()) return false;
+        titleText.text = banner;
+        subText.text = bannerSub;
+        dayCopy.PlayEffect();
+        holdFrom = -1f; holding = true;
+        return true;
+    }
+
+    // The banner's parts (Window/BG/Title): Num (the "Day" image and number), Line_L (the divider), Phase (the "day" text
+    // between two dashes) and Mission/Text (the line under the divider). "L is dead" goes in Phase; Num and the dashes go.
+    static bool CopyDayBanner()
+    {
+        var day = UnityEngine.Object.FindObjectOfType<PhaseChangeUI>()?.DayRoot;
+        if (day == null) { Plugin.Logger.LogWarning("Successor: day banner not found, using plain text"); return false; }
+        var go = UnityEngine.Object.Instantiate(day.gameObject, day.transform.parent, false);
+        go.name = "ExtraPages_SuccessorBanner";
+        TrainingCard.StripLocalizers(go);
+        var texts = go.GetComponentsInChildren<TMPro.TMP_Text>(true);
+        var title = texts.FirstOrDefault(t => t.name == "Phase");
+        var sub = texts.FirstOrDefault(t => t.name == "Text");
+        if (title == null || sub == null) { UnityEngine.Object.Destroy(go); Plugin.Logger.LogWarning("Successor: day banner texts not found"); return false; }
+
+        var row = title.transform.parent; // Phase: the "day" text and its two dashes
+        for (var i = 0; i < row.childCount; i++)
+            if (row.GetChild(i) != title.transform) row.GetChild(i).gameObject.SetActive(false);
+        var top = row.parent;
+        top.Find("Num")?.gameObject.SetActive(false);
+        foreach (var g in top.GetComponents<UnityEngine.UI.HorizontalOrVerticalLayoutGroup>()) g.childAlignment = UnityEngine.TextAnchor.MiddleCenter;
+        // Both lines sat right of the "Day" image: centre them on the bar.
+        foreach (var t in new[] { row, sub.transform.parent, title.transform, sub.transform })
+            if (t is UnityEngine.RectTransform r) r.anchoredPosition = new UnityEngine.Vector2(0, r.anchoredPosition.y);
+        sub.alignment = TMPro.TextAlignmentOptions.Center;
+        sub.color = UnityEngine.Color.white;
+        // The title's own font only has the letters of "day" and "night", so it takes the game's text font from the line below.
+        title.font = sub.font; title.fontSharedMaterial = sub.fontSharedMaterial;
+        title.enableWordWrapping = false;
+        title.alignment = TMPro.TextAlignmentOptions.Center;
+        title.enableAutoSizing = false;
+        title.fontSize = sub.fontSize * 1.8f;
+        title.fontStyle = TMPro.FontStyles.Normal;
+        title.characterSpacing = 0;
+        title.color = UnityEngine.Color.white;
+
+        dayCopy = go.GetComponent<OneShotEffect>();
+        titleText = title; subText = sub;
+        return true;
+    }
+
+    // The banner's animation slides in, holds for half a second and slides out. Freeze it halfway (fully shown) for a few
+    // seconds instead. shortcut: halfway is a guess at "fully shown"; tune HoldAt if it freezes mid-slide.
+    const float HoldAt = 0.5f, HoldFor = 5f;
+    static float holdFrom; static bool holding;
+    // Line the title's centre up with the subtitle's (it sits off to the right); every frame, as the slide-in moves them.
+    static void CentreTitle()
+    {
+        if (titleText == null || subText == null || !titleText.gameObject.activeInHierarchy) return;
+        UnityEngine.Vector3 Mid(TMPro.TMP_Text t) => t.rectTransform.TransformPoint(t.rectTransform.rect.center);
+        var dx = Mid(subText).x - Mid(titleText).x;
+        if (UnityEngine.Mathf.Abs(dx) > 0.001f) titleText.rectTransform.position += new UnityEngine.Vector3(dx, 0, 0);
+    }
+
+    static void HoldDayBanner()
+    {
+        CentreTitle();
+        if (!holding) return;
+        var anim = dayCopy == null ? null : dayCopy.Anim;
+        if (anim == null) { holding = false; return; }
+        if (holdFrom < 0f)
+        {
+            if (anim.GetCurrentAnimatorStateInfo(0).normalizedTime < HoldAt) return;
+            anim.speed = 0f; holdFrom = UnityEngine.Time.time;
+        }
+        else if (UnityEngine.Time.time > holdFrom + HoldFor) { anim.speed = 1f; holding = false; }
+    }
+
+    // Every frame, from OnGUI.
     internal static void Draw()
     {
-        if (banner == null || UnityEngine.Time.time > bannerUntil) return;
+        try { HoldDayBanner(); } catch { holding = false; }
+        SuccessorCutIn.Tick();
+        var show = banner != null && UnityEngine.Time.time <= bannerUntil;
+        if (show && !bannerPlayed)
+        {
+            bannerPlayed = true;
+            try { if (PlayDayBanner()) { banner = null; return; } }
+            catch (System.Exception e) { Plugin.Logger.LogError($"Successor: day banner failed: {e}"); }
+        }
+        if (show) DrawPlain();
+    }
+
+    // shortcut: plain IMGUI fallback, only if the day banner is missing.
+    static UnityEngine.GUIStyle bannerStyle;
+    static void DrawPlain()
+    {
         if (bannerStyle == null)
         {
             bannerStyle = new UnityEngine.GUIStyle(); // IL2CPP has no copy constructor
             bannerStyle.fontSize = UnityEngine.Screen.height / 22;
             bannerStyle.fontStyle = UnityEngine.FontStyle.Bold;
             bannerStyle.alignment = UnityEngine.TextAnchor.MiddleCenter;
-            bannerStyle.normal.textColor = new UnityEngine.Color(0.35f, 0.65f, 1f);
         }
         var rect = new UnityEngine.Rect(0, UnityEngine.Screen.height * 0.1f, UnityEngine.Screen.width, UnityEngine.Screen.height * 0.08f);
         var shadow = rect; shadow.x += 2; shadow.y += 2; // dark outline so it reads on any background
-        var color = bannerStyle.normal.textColor;
         bannerStyle.normal.textColor = UnityEngine.Color.black;
-        UnityEngine.GUI.Label(shadow, banner, bannerStyle);
-        bannerStyle.normal.textColor = color;
-        UnityEngine.GUI.Label(rect, banner, bannerStyle);
+        var text = $"{banner}. {bannerSub}";
+        UnityEngine.GUI.Label(shadow, text, bannerStyle);
+        bannerStyle.normal.textColor = UnityEngine.Color.white;
+        UnityEngine.GUI.Label(rect, text, bannerStyle);
     }
 
     static int Get(string key, int offline)
@@ -220,7 +316,7 @@ static class Successor
     // Between matches. The host clears the room properties for the next match.
     internal static void ResetMatch()
     {
-        changedRole = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; retries = 0;
+        changedRole = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; dayCopy = null; retries = 0;
         if (!Host) return;
         if (Get(PromotedKey, promoted) >= 0) Set(PromotedKey, ref promoted, -1);
     }
