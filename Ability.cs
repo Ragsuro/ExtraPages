@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -81,8 +81,6 @@ class Ability
     internal static float MessageUntil;
     internal static void Show(string text, float seconds = 3f) { Message = text; MessageUntil = Time.time + seconds; }
 
-    internal void ResetCooldown() => readyAt = 0;
-
     // Once a second from ShinigamiBehaviour: create or remove the button to match who can use it.
     internal static void RefreshAll(PlayerMovement me)
     {
@@ -116,7 +114,6 @@ class Ability
         {
             // Copy a button in the player's team color: Kira's red Sabotage button, otherwise L's blue Command Card.
             var src = (KiraTeam(me) ? hud.SabotageBtnRoot : null) ?? hud.DetectiveCommandBtnRoot;
-            Plugin.Logger.LogInfo($"Ability button '{Name}' copies '{src?.name}'");
             if (src == null) return;
             root = UnityEngine.Object.Instantiate(src, src.transform.parent);
             root.name = "ExtraPages_" + Name;
@@ -127,7 +124,6 @@ class Ability
             var rt = root.GetComponent<RectTransform>();
             var actionRt = hud.InteractBtn != null ? hud.InteractBtn.GetComponent<RectTransform>() : null;
             var layout = root.transform.parent.GetComponent<LayoutGroup>();
-            Plugin.Logger.LogInfo($"Ability button '{Name}' parent '{root.transform.parent.name}', layout group: {layout?.GetIl2CppType().Name ?? "none"}");
             if (layout != null)
             {
                 // The parent lays its children out in sibling order, so go just before the child holding the Action button.
@@ -149,7 +145,6 @@ class Ability
                 // The copy's clicks still come to us through AbilityClickPatch, never to the Death Note.
                 button.Action = InputActions.EActions.Ingame_Open_DeathNote;
                 var noteBtn = hud.GetComponentsInChildren<ButtonBase>(true).FirstOrDefault(b => b.Action == InputActions.EActions.Ingame_Open_DeathNote && b.Pointer != button.Pointer);
-                Plugin.Logger.LogInfo($"Ability button '{Name}' key badge from: {noteBtn?.name ?? "none found"}");
                 if (noteBtn?.ButtonIcon != null && button.ButtonIcon != null) button.ButtonIcon.sprite = noteBtn.ButtonIcon.sprite;
                 // Start with the card's current locks (not SetInteractAll, which unlocked us during the start-of-match popup).
                 // From then on CardLockPatch passes each lock change on the card to us.
@@ -166,7 +161,6 @@ class Ability
             foreach (var c in root.GetComponentsInChildren<CoolTimeIcon>(true)) c.gameObject.SetActive(false);
 
             var texts = root.GetComponentsInChildren<TMP_Text>(true).ToArray();
-            foreach (var t in texts) Plugin.Logger.LogInfo($"Ability button '{Name}' text '{t.name}': {t.text}");
             label = texts.Where(t => button == null || t.Pointer != button.KeyText?.Pointer).OrderByDescending(t => t.text.Length).FirstOrDefault();
             if (label != null) label.text = Name;
 
@@ -181,7 +175,6 @@ class Ability
     {
         var path = Path.Combine(IconDir, IconFile ?? "");
         var images = root.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null && i.sprite.name.Contains("btnicon")).ToArray();
-        foreach (var i in images) Plugin.Logger.LogInfo($"Ability button '{Name}' icon layer '{i.name}': {i.sprite.name}");
         if (images.Length == 0 || !File.Exists(path)) { Plugin.Logger.LogWarning($"Ability icon not found: {path}"); return; }
 
         var tex = new Texture2D(2, 2);

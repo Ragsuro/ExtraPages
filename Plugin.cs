@@ -1,13 +1,11 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using BepInEx;
 using HarmonyLib;
-using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using Game;
 using Photon.Pun;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace ExtraPages;
 
@@ -100,7 +98,7 @@ static class TimelineTextPatch
     static TimelineText intro;
     static CustomRole introRole;
     static float introUntil;
-    static bool logged;
+    static bool searched;
     static TMPro.TMP_Text[] texts = System.Array.Empty<TMPro.TMP_Text>();
 
     static void Postfix(TimelineText __instance, string timelineKey)
@@ -109,7 +107,7 @@ static class TimelineTextPatch
         // (Matching actor numbers fails offline: training has no Photon local player.)
         if (timelineKey == null || !timelineKey.StartsWith("RoleDecision") || CustomRole.Local() is not { } role) return;
         // The text may be filled in after Refresh returns, so keep re-applying for a few seconds (see Tick).
-        intro = __instance; introRole = role; introUntil = Time.time + 10f; logged = false;
+        intro = __instance; introRole = role; introUntil = Time.time + 10f; searched = false;
     }
 
     // Called every frame from ShinigamiBehaviour.Update.
@@ -121,11 +119,10 @@ static class TimelineTextPatch
             var plain = RoleNameUtils.GetRoleNameByRoleDetail(introRole.BaseRole, true);
             // Search the whole cutscene, not just under TimelineText: the label may live elsewhere in it.
             // Searched once per intro (searching every frame would cost frame rate, as it did before).
-            if (!logged)
+            if (!searched)
             {
-                logged = true;
+                searched = true;
                 texts = intro.transform.root.GetComponentsInChildren<TMPro.TMP_Text>(true).ToArray();
-                foreach (var t in texts) Plugin.Logger.LogInfo($"Intro text '{t.name}': {t.text}");
             }
             if (string.IsNullOrEmpty(plain)) return;
             foreach (var t in texts.Where(t => t != null && t.text.Contains(plain)))

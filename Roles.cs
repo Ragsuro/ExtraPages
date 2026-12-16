@@ -1,5 +1,4 @@
 using Game;
-using UnityEngine.InputSystem;
 
 namespace ExtraPages;
 
@@ -42,7 +41,6 @@ static class Roles
         SharedUses = shared,
         Name = "Shinigami Eyes",
         IconFile = "shinigami_eyes.png",
-        Key = Key.Digit1,
         Cooldown = cooldown,
         UsesPerMatch = usesPerMatch,
         Use = RevealGazedPlayer,

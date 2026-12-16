@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game;
@@ -42,13 +42,6 @@ static class RoleSelectCard
 
     static CustomRole RoleOf(ButtonBase b) =>
         b == null ? null : cards.FirstOrDefault(c => c.card != null && c.card.Pointer == b.Pointer).role;
-
-    // Logged to learn how this screen confirms a pick (the Training menu never passed our card's confirm on).
-    [HarmonyPrefix, HarmonyPatch(nameof(SelectRoleContent.ButtonPressed))]
-    static void BeforeButtonPressed(ButtonBase buttonPressed)
-    {
-        if (RoleOf(buttonPressed) is { } role) Plugin.Logger.LogInfo($"Role selection: {role.Name} card pressed");
-    }
 
     // The pick is final here: record whether it was one of our cards.
     [HarmonyPrefix, HarmonyPatch(nameof(SelectRoleContent.DecideSelectRole))]

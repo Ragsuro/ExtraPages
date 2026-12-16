@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>disable</Nullable>
@@ -23,12 +23,10 @@
   </ItemGroup>
   <!-- Build output goes straight into BepInEx\plugins; assets\ (kept in the source folder) goes to plugins\ExtraPages\assets -->
   <ItemGroup>
-    <Icons Include="assets\icons\*.png" />
     <Assets Include="assets\**\*" />
   </ItemGroup>
   <Target Name="CopyToPlugins" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins" />
-    <Copy SourceFiles="@(Icons)" DestinationFolder="$(GameDir)\BepInEx\plugins\ExtraPages\assets\icons" />
     <Copy SourceFiles="@(Assets)" DestinationFiles="@(Assets->'$(GameDir)\BepInEx\plugins\ExtraPages\assets\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
@@ -50,7 +48,6 @@
     <Copy SourceFiles="@(BepInExCore)" DestinationFiles="@(BepInExCore->'$(Stage)files\BepInEx\core\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(DotnetRuntime)" DestinationFiles="@(DotnetRuntime->'$(Stage)files\dotnet\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(Stage)files\BepInEx\plugins" />
-    <Copy SourceFiles="@(Icons)" DestinationFolder="$(Stage)files\BepInEx\plugins\ExtraPages\assets\icons" />
     <Copy SourceFiles="@(Assets)" DestinationFiles="@(Assets->'$(Stage)files\BepInEx\plugins\ExtraPages\assets\%(RecursiveDir)%(Filename)%(Extension)')" />
     <MakeDir Directories="dist" />
     <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="dist\ExtraPages.zip" Overwrite="true" />
