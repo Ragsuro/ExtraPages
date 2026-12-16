@@ -58,7 +58,10 @@ static class TakadaScrap
             return;
         }
         if (scrap.Icon == null) return;
-        var images = btn.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null).ToList();
+        // The whole button group, not just the button: the Death Note art can sit outside it and show under ours.
+        var root = ShinigamiBehaviour.Hud?.KillerBtnRoot ?? btn.gameObject;
+        var images = root.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null).ToList();
+        if (!loggedImages) Plugin.Logger.LogInfo("Takada: Death Note button images: " + string.Join(", ", images.Select(i => $"{i.name}={i.sprite.name}{(i.gameObject.activeInHierarchy ? "" : " (hidden)")}")));
         var icons = images.Where(i => !i.name.Contains("Frame") && (i.sprite.name.Contains("btnicon") || i.sprite.name.ToLower().Contains("note"))).ToList();
         if (icons.Count == 0)
         {
@@ -69,6 +72,8 @@ static class TakadaScrap
         if (!loggedImages) Plugin.Logger.LogInfo("Takada: scrap icon on " + string.Join(", ", icons.Select(i => $"{i.name}={i.sprite.name}")));
         loggedImages = true;
         foreach (var i in icons) { i.sprite = scrap.Icon; i.preserveAspect = true; }
+        // Icon_Frame is the Death Note's outline drawn over the icon; it would show around our art, so hide it (as Ability does).
+        foreach (var i in images.Where(i => i.name.Contains("Frame") && i.sprite.name.Contains("btnicon"))) i.enabled = false;
     }
 
     static void GiveScrap(PlayerMovement me)
