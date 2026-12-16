@@ -11,6 +11,8 @@ Extra Pages is a BepInEx 6 (IL2CPP) mod for **DEATH NOTE Killer Within** (DNKW) 
 - Logs: `<game>\BepInEx\LogOutput.log`. Every patch logs `Patched X.Y` at startup. A missing line means the target signature changed.
 
 ## Layout
+All `.cs` files are in `src/`.
+
 | File | Role |
 |---|---|
 | `Plugin.cs` | Entry point (`BasePlugin.Load`): settings, patches one `[HarmonyPatch]` class at a time, name-label and intro-text patches, and `ShinigamiBehaviour`, the per-frame loop (once a second: find players, hand out roles, refresh abilities). |

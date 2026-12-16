@@ -27,6 +27,8 @@ This does two things:
 2. On GitHub: **Releases** â†’ **Draft a new release**. Make a tag like `v0.3.0` and attach `dist\ExtraPages.zip`.
 
 ## Layout
+The C# sources (`.cs` files) are all in `src/`.
+
 | Path | What it is |
 |---|---|
 | `Roles.cs` | **The list of roles.** Add new roles here. |
