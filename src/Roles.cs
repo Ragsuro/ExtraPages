@@ -66,6 +66,15 @@ static class Roles
         Description = "An Investigator trained to take over from L. If Kira kills L while the Successor lives, the match goes on and the Successor becomes N (or L, after N). Killing the new N ends the match.",
     });
 
+    // The rookie with a gun (see MatsudaGun). No card: the host picks one Investigator at random.
+    internal static readonly CustomRole Matsuda = CustomRole.Add(new CustomRole
+    {
+        Name = "Touta Matsuda",
+        BaseRole = EPlayerRoleDetail.Investigator,
+        NoCard = true,
+        Description = "An Investigator with a gun. Once per match, during a meeting, he can shoot any player. If they are on Kira's team, they die. If not, Matsuda pays with his own life.",
+    });
+
     static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()
     {
         SharedUses = shared,

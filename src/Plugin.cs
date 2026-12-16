@@ -164,7 +164,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
@@ -172,6 +172,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         RayeNotebook.Tick(players, Me);
         TakadaWitness.Tick();
         Successor.Tick(players);
+        MatsudaGun.Tick(players, Me);
         // Relabel once when we get a role, since the game may not refresh the label by itself.
         var mine = CustomRole.Of(Me);
         if (mine != null && mine != labelledRole && Me.nameUI != null) NameLabelPatch.Apply(Me.nameUI);
