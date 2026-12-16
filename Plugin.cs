@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.1.4"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.1.5"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -164,7 +164,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
@@ -183,6 +183,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         TrainingCard.PollConfirm();
         TimelineTextPatch.Tick();
         TakadaScrap.Tick(Me);
+        DeathDelay.Tick();
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 1f;
