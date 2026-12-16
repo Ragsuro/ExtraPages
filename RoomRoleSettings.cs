@@ -9,7 +9,7 @@ using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
 
 namespace ExtraPages;
 
-internal enum RoleMode { Off, Guaranteed, Random } // same order as the game's None / One / Random
+internal enum RoleMode { Disabled, Enabled, Random } // same order as the game's None / One / Random, which the rows reuse
 
 // Mod roles in the room settings, next to the game's extra roles (Mello, Watari, NPA Chief...), kept in step with each
 // player's [Roles] config: the host shares its settings as room properties and every other player copies them into their own
@@ -18,9 +18,9 @@ static class RoomRoleSettings
 {
     internal static RoleMode Parse(string value) => value?.Trim().ToLowerInvariant() switch
     {
-        "off" or "false" => RoleMode.Off,
+        "disabled" or "off" or "false" => RoleMode.Disabled, // off/false: older configs
         "random" => RoleMode.Random,
-        _ => RoleMode.Guaranteed,
+        _ => RoleMode.Enabled,
     };
 
     static string Key(CustomRole role) => "mod_mode:" + role.Id;
@@ -63,11 +63,13 @@ static class RoomRoleSettings
     internal static CustomRole RowRole(Il2CppSystem.Object item) => item != null && rows.TryGetValue(item.Pointer, out var r) ? r : null;
 
     // Our rows go right after the game's last extra-role row, on every screen that lists them.
-    internal static void AddRows(ref Il2CppStructArray<ERoomCreateItemButtonID> items)
+    // Training's settings window has no Role tab, so there they go at the end of its Common tab.
+    internal static void AddRows(ref Il2CppStructArray<ERoomCreateItemButtonID> items, bool training = false)
     {
         if (items == null) return;
         var list = items.ToList();
-        var at = list.FindLastIndex(i => i is ERoomCreateItemButtonID.TerroristMode or ERoomCreateItemButtonID.DetectiveHelpMode or ERoomCreateItemButtonID.InvestigatorStrongMode);
+        var at = training ? (list.SequenceEqual(RoomCreateUtils.RoomCreateItemsDetail_Common) ? list.Count - 1 : -1)
+            : list.FindLastIndex(i => i is ERoomCreateItemButtonID.TerroristMode or ERoomCreateItemButtonID.DetectiveHelpMode or ERoomCreateItemButtonID.InvestigatorStrongMode);
         if (at < 0 || list.Any(i => (int)i >= FirstId)) return;
         list.InsertRange(at + 1, Enumerable.Range(0, RowRoles.Count).Select(i => (ERoomCreateItemButtonID)(FirstId + i)));
         items = new Il2CppStructArray<ERoomCreateItemButtonID>(list.ToArray());
@@ -92,7 +94,7 @@ static class RoomRoleSettings
         var role = CustomRole.All.FirstOrDefault(r => key == TitleKey(r) || key == DetailKey(r));
         if (role == null) return null;
         return key == TitleKey(role) ? role.Name
-            : $"{role.Description}\nOne: in every match. Random: in about half of the matches. None: off.";
+            : $"{role.Description}\nEnabled: in every match. Random: in about half of the matches. Disabled: never.";
     }
 }
 
@@ -104,14 +106,14 @@ static class RoomRoleRowsPatch
     static void CreateWindow(ref Il2CppStructArray<ERoomCreateItemButtonID> itemButtons) => Safe(ref itemButtons);
 
     [HarmonyPrefix, HarmonyPatch(typeof(RoomCreateWindowDetailUI), nameof(RoomCreateWindowDetailUI.AddItems))]
-    static void DetailWindow(ref Il2CppStructArray<ERoomCreateItemButtonID> itemButtons) => Safe(ref itemButtons);
+    static void DetailWindow(RoomCreateWindowDetailUI __instance, ref Il2CppStructArray<ERoomCreateItemButtonID> itemButtons) => Safe(ref itemButtons, __instance.IsForTraining);
 
     [HarmonyPrefix, HarmonyPatch(typeof(RoomDetailWindow), nameof(RoomDetailWindow.AddItems))]
     static void RoomDetails(ref Il2CppStructArray<ERoomCreateItemButtonID> itemButtons) => Safe(ref itemButtons);
 
-    static void Safe(ref Il2CppStructArray<ERoomCreateItemButtonID> items)
+    static void Safe(ref Il2CppStructArray<ERoomCreateItemButtonID> items, bool training = false)
     {
-        try { RoomRoleSettings.AddRows(ref items); }
+        try { RoomRoleSettings.AddRows(ref items, training); }
         catch (System.Exception e) { Plugin.Logger.LogError($"Room settings rows failed: {e}"); }
     }
 
@@ -164,6 +166,13 @@ static class RoomRoleRowPatch
     static void Setup(RoomCreateItem_TerroristMode __instance)
     {
         if (RoomRoleSettings.RowRole(__instance) is { } r) __instance.selectionIndex = (int)r.Mode;
+    }
+
+    // Option labels: ours read Disabled / Enabled / Random instead of the Mello row's None / One / Random.
+    [HarmonyPostfix, HarmonyPatch(nameof(RoomCreateItem_TerroristMode.GetText))]
+    static void Label(RoomCreateItem_TerroristMode __instance, ETerroristMode terroristMode, ref string __result)
+    {
+        if (RoomRoleSettings.RowRole(__instance) != null) __result = ((RoleMode)(int)terroristMode).ToString();
     }
 
     [HarmonyPrefix, HarmonyPatch(nameof(RoomCreateItem_TerroristMode.OnCounterChange))]

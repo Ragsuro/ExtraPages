@@ -32,13 +32,13 @@ One Investigator per match secretly carries a fake ID. The first time Kira write
 Another Investigator is Naomi's fiancé. If Naomi really dies, he gets a copy of her notebook, whether or not anyone picks it up. Kira's team is only told that her notes were passed on, not to whom. Raye can't pass her notes on, and they're lost when he dies.
 
 ### Kiyomi Takada
-Kira's spokesperson hides a scrap of the Death Note. She starts with a scrap item. Her Death Note Scrap button opens the game's Death Note screen with it and write one name, the same way Kira does. She can write anyone whose ID Kira has, and NPCs. While the screen is open, everyone nearby sees her reading a note. Writing an investigator's name uses up the scrap for good; criminals are free (they still count toward the NPC kill limit). NPCs in the same room when she writes remember it: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
+Kira's spokesperson hides a scrap of the Death Note. She starts with a scrap item. Her Death Note Scrap button opens the game's Death Note screen with it and write one name, the same way Kira does. She can write anyone whose ID Kira has, and NPCs. Writing an investigator's name uses up the scrap for good; criminals are free (they still count toward the NPC kill limit). NPCs in the same room when she writes remember it: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
 
 ### L's Successor
 Another Investigator is secretly trained to take over. If Kira kills L while the Successor is alive, the match goes on: L's death plays out like an Investigator's, everyone is told someone has taken over, and the Successor becomes N (or L again, if N was the one killed), with the meeting guidance and Watari's identity that come with it. There's only one takeover per match: killing the new N ends it.
 
-### Kira Follower (changed)
-Every Kira Follower can use the Shinigami Eyes **once per match**, the same way (`1` or the eye button).
+### Misa Amane
+One Kira Follower has the Shinigami Eyes. **Once per match** she can look at a player and press `1` (or the eye button) to see their true role above their head.
 
 ## Something wrong?
 
@@ -53,7 +53,7 @@ Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder.
 ## Settings (optional)
 After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folder with Notepad:
 - `[Shinigami Eyes]`: `Key`, the ability key (default `Digit1`). Every role with abilities has a section like this.
-- `[Roles]`: one line per mod role, e.g. `Naomi Misora = Guaranteed`. Each is `Off`, `Guaranteed` or `Random` (about half of the matches). The host can also change them in the game's room settings, next to Mello, Watari and NPA Chief. In a room, every player's settings are switched to the host's, so a role the host turned off can't appear.
+- `[Roles]`: one line per mod role, e.g. `Naomi Misora = Enabled`. Each is `Disabled`, `Enabled` or `Random` (about half of the matches). The host can also change them in the game's room settings, next to Mello, Watari and NPA Chief. In a room, every player's settings are switched to the host's, so a role the host turned off can't appear.
 
 ---
 Want to work on the mod? See [CONTRIBUTING.md](CONTRIBUTING.md).

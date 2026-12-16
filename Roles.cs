@@ -18,13 +18,14 @@ static class Roles
     //     Abilities = { ShinigamiEyesAbility(cooldown: 10f) },
     // });
 
-    // Changes the game's own Kira Follower (both variants): no card, every Follower gets it.
-    internal static readonly CustomRole KiraFollower = CustomRole.Add(new CustomRole
+    // The Kira Follower with the Shinigami Eyes. No card: the host picks one Follower at random (Takada is the other kind).
+    internal static readonly CustomRole Misa = CustomRole.Add(new CustomRole
     {
-        Name = "Kira Follower",
-        Upgrades = new[] { EPlayerRoleDetail.KillerHelp},
-        Description = "Every Kira Follower can use Shinigami Eyes once per match.",
-        Abilities = { ShinigamiEyesAbility(cooldown: 0f, usesPerMatch: 1, shared: true) }, // one use for all Followers together
+        Name = "Misa Amane",
+        BaseRole = EPlayerRoleDetail.KillerHelp,
+        NoCard = true,
+        Description = "A Kira Follower with the Shinigami Eyes. Once per match she can look at a player and see their true role.",
+        Abilities = { ShinigamiEyesAbility(cooldown: 0f, usesPerMatch: 1) },
     });
 
     // One Investigator per match carries a fake ID (see NaomiFakeIdPatch). No card: the host picks at random.

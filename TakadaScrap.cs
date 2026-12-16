@@ -57,6 +57,7 @@ static class TakadaScrap
             if (btn.gameObject.activeSelf) { btn.gameObject.SetActive(false); hiddenButton = btn; }
             return;
         }
+        PutBeforeStash(ShinigamiBehaviour.Hud);
         if (scrap.Icon == null) return;
         // The whole button group, not just the button: the Death Note art can sit outside it and show under ours.
         var root = ShinigamiBehaviour.Hud?.KillerBtnRoot ?? btn.gameObject;
@@ -74,6 +75,29 @@ static class TakadaScrap
         foreach (var i in icons) { i.sprite = scrap.Icon; i.preserveAspect = true; }
         // Icon_Frame is the Death Note's outline drawn over the icon; it would show around our art, so hide it (as Ability does).
         foreach (var i in images.Where(i => i.name.Contains("Frame") && i.sprite.name.Contains("btnicon"))) i.enabled = false;
+    }
+
+    // Takada's row reads Command Card, Stash, Scrap, Action; she wants the scrap next to the Command Card, so it goes before
+    // the Stash button (spawned into the same row at runtime). Checked every second; it only acts while the order is wrong.
+    static void PutBeforeStash(PlaySceneUI hud)
+    {
+        var killer = hud?.KillerBtnRoot?.transform;
+        var stash = hud?.StashFakeIDButton?.transform;
+        if (killer == null || stash == null || killer.parent == null) return;
+        var row = killer.parent;
+        while (stash != null && stash.parent != row) stash = stash.parent; // the Stash button's slot in the row
+        if (stash == null) return;
+        if (row.GetComponent<UnityEngine.UI.LayoutGroup>() != null)
+        {
+            if (killer.GetSiblingIndex() < stash.GetSiblingIndex()) return;
+            killer.SetSiblingIndex(stash.GetSiblingIndex());
+        }
+        else
+        {
+            if (killer.position.x < stash.position.x) return;
+            (killer.position, stash.position) = (stash.position, killer.position);
+        }
+        Plugin.Logger.LogInfo("Takada: scrap button moved before the Stash button");
     }
 
     static void GiveScrap(PlayerMovement me)

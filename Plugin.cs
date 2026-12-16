@@ -20,13 +20,13 @@ public class Plugin : BasePlugin
     {
         Logger = Log;
         Roles.Register();
-        // Settings: [Roles] has an Off / Guaranteed / Random line per role; each role with abilities gets its own section for their keys.
+        // Settings: [Roles] has a Disabled / Enabled / Random line per role; each role with abilities gets its own section for their keys.
         // Cooldowns are not settings: they'd let each player pick their own.
         foreach (var role in CustomRole.All)
         {
-            role.Setting = Config.Bind("Roles", role.Id, nameof(RoleMode.Guaranteed),
-                $"{(role.Key != null ? role.Name + ": " : "")}{role.Description} (Off, Guaranteed or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
-            role.Mode = role.Mode; // rewrites an old true/false value as Guaranteed/Off
+            role.Setting = Config.Bind("Roles", role.Id, nameof(RoleMode.Enabled),
+                $"{(role.Key != null ? role.Name + ": " : "")}{role.Description} (Disabled, Enabled or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
+            role.Mode = role.Mode; // rewrites an old value (true/false, Off/Guaranteed) as Enabled/Disabled
             foreach (var a in role.Abilities)
             {
                 var prefix = a.Name == role.Name ? "" : a.Name + " "; // "Key" when the ability shares the role's name

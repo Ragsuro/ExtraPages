@@ -12,7 +12,7 @@ namespace ExtraPages;
 
 // A mod role. The roles themselves are listed in Roles.cs; this class does everything they share:
 // - a card in the Training menu and in multiplayer role selection, cloned from the base role's card
-// - an Off / Guaranteed / Random line in the [Roles] settings, also a row in the room settings (see RoomRoleSettings)
+// - a Disabled / Enabled / Random line in the [Roles] settings, also a row in the room settings (see RoomRoleSettings)
 // - handing the role out (the host picks one player per match and shares it as a room property)
 // - showing its name instead of the base role's (name tag, intro text)
 // - giving its abilities to whoever has it
@@ -42,7 +42,7 @@ class CustomRole
         set { if (Setting != null) Setting.Value = value.ToString(); }
     }
     internal static readonly List<CustomRole> All = new();
-    internal bool IsOn => Mode != RoleMode.Off;
+    internal bool IsOn => Mode != RoleMode.Disabled;
     // Random: the host rolls once per match whether the role is handed out at all (upgrades just count as on).
     bool? rolledIn;
     bool InThisMatch => Mode != RoleMode.Random || (rolledIn ??= UnityEngine.Random.value < 0.5f);
