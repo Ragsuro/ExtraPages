@@ -199,7 +199,9 @@ static class SuccessorWinPatch
     static bool BeforeSet(GameStateManager.EWinner winner, GameStateManager.EWinReason reason) => Check("SetWinner", winner, reason);
 
     [HarmonyPrefix, HarmonyPatch(nameof(GameStateManager.OnSetWinner))]
-    static bool BeforeOnSet(byte winner, byte reason) => Check("OnSetWinner", (GameStateManager.EWinner)winner, (GameStateManager.EWinReason)reason);
+    // In a room the host already decided in SetWinner; a client blocking it on its own (later) view of who is dead got stuck.
+    static bool BeforeOnSet(byte winner, byte reason) =>
+        !ShinigamiBehaviour.Offline && !PhotonNetwork.IsMasterClient || Check("OnSetWinner", (GameStateManager.EWinner)winner, (GameStateManager.EWinReason)reason);
 
     static bool Check(string from, GameStateManager.EWinner winner, GameStateManager.EWinReason reason)
     {

@@ -110,7 +110,20 @@ class CustomRole
     }
 
     // Between matches.
-    internal static void ResetMatch() { foreach (var r in All) { r.offlinePick = r.pendingPick = -1; r.rolledIn = null; } }
+    // The host also clears the holders, or last match's holder keeps the role (and a Random role never rolls out).
+    internal static void ResetMatch()
+    {
+        foreach (var r in All) { r.offlinePick = r.pendingPick = -1; r.rolledIn = null; }
+        if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient) return;
+        PhotonHashtable props = null;
+        foreach (var r in All.Where(r => r.RoomHolder() >= 0))
+        {
+            props ??= new PhotonHashtable();
+            Il2CppSystem.Object key = r.HolderKey;
+            props[key] = null; // null removes the property
+        }
+        if (props != null) PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+    }
 
     // The host's own last pick: the room property only arrives a moment later, and until then another role must not take that player.
     int pendingPick = -1;

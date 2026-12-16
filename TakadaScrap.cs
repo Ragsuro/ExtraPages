@@ -40,13 +40,17 @@ static class TakadaScrap
         Open = true; Reported = seenShowing = false; openedAt = Time.time;
     }
 
-    internal static bool HasScrap(PlayerMovement me) => me != null && !me.IsDead && me.GetItemByType(EItemType.NoteScrap) != null;
+    // Holding a real Death Note too (Kira can hand his over), the button opens that one, so nothing is scrap-only then.
+    internal static bool HasScrap(PlayerMovement me) => me != null && !me.IsDead && me.GetItemByType(EItemType.NoteScrap) != null && !HasRealNote(me);
+    static bool HasRealNote(PlayerMovement me) => me.GetItemByType(EItemType.DeathNote) != null;
 
     // The game's Death Note button (KillerBtn) shows the Death Note's art; give it the scrap's, and hide it once used.
     static void FixButton(PlayerMovement me)
     {
         var btn = ShinigamiBehaviour.Hud?.KillerBtn;
         if (btn == null) return;
+        // shortcut: the button keeps the scrap's icon if she had it swapped before getting the real note.
+        if (HasRealNote(me)) { if (!btn.gameObject.activeSelf && btn.Pointer == hiddenButton?.Pointer) btn.gameObject.SetActive(true); return; }
         var scrap = me.GetItemByType(EItemType.NoteScrap);
         if (scrap == null)
         {
@@ -160,7 +164,7 @@ static class RandomDeathPatch
     {
         var me = ShinigamiBehaviour.Me;
         // Sent before the game removes the scrap, so holding one means this write is on the scrap.
-        if (death == null || me == null || death.WriterId != me.ActorID || me.GetItemByType(EItemType.NoteScrap) == null) return;
+        if (death == null || me == null || death.WriterId != me.ActorID || !TakadaScrap.HasScrap(me)) return;
         var locs = Object.FindObjectOfType<GameMap>()?.DeathLocations?.Where(l => l != null && l.IsActive).ToList();
         if (locs == null || locs.Count == 0) return;
         var loc = locs[Random.Range(0, locs.Count)];
