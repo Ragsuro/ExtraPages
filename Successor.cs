@@ -59,13 +59,22 @@ static class Successor
         var heir = ReadyHeir(UnityEngine.Object.FindObjectsOfType<PlayerMovement>());
         if (heir == null) return;
         deadL = l.RoleDetail;
-        masked = l; maskedRole = l.Role; maskedAt = UnityEngine.Time.time;
-        SetLocalRole(l, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
+        masked = l; maskedRole = l.Role; maskedAt = UnityEngine.Time.time; forcedKill = false;
+        MaskRole(l, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
         Plugin.Logger.LogInfo($"Successor: {l.CharacterName} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
         Promote(heir);
     }
 
+    internal static PlayerMovement Masked => masked;
     internal static int Promoted => Get(PromotedKey, promoted);
+
+    // During the kill: only the role fields, without the game's role-change refresh (OnPlayerRoleChange redoes tasks, groups
+    // and the HUD), which stopped non-heart-attack deaths: L was walked to the death spot and never died until the round ended.
+    static void MaskRole(PlayerMovement p, EPlayerRoles role, EPlayerRoleDetail detail)
+    {
+        if (p.IsDummy || p.isNPC) { p.roleForDummy = role; p.roleDetailForDummy = detail; return; }
+        p._role = role; p._roleDetail = detail; p.hasSetRoleAndRoleDetail = true; // get_Role/RoleDetail read these once set
+    }
 
     // Local only (every PC runs the kill itself). Dummies keep their role elsewhere than players.
     static void SetLocalRole(PlayerMovement p, EPlayerRoles role, EPlayerRoleDetail detail)
@@ -87,10 +96,37 @@ static class Successor
         heir.ChangeRole(EPlayerRoles.Detective, NextL);
     }
 
+    // Backup in case the accident death (truck, chandelier...) still doesn't happen: once L has stopped walking to the spot for
+    // 15s (time for the truck to arrive and hit), the host kills him itself, with the chosen death's animation.
+    static bool forcedKill;
+    static float lastWalk;
+    static void FinishStuckKill()
+    {
+        if (masked == null || forcedKill || !Host || masked.IsDead) return;
+        if (masked.MoveState == CharacterMovement.EMoveState.NavTo) lastWalk = UnityEngine.Time.time;
+        if (UnityEngine.Time.time < UnityEngine.Mathf.Max(maskedAt, lastWalk) + 15f) return;
+        forcedKill = true;
+        var type = masked.DeathType;
+        var anim = type switch
+        {
+            EDeathType.Truck => CharacterModelBase.EDeathAnim.Truck,
+            EDeathType.Chandelier => CharacterModelBase.EDeathAnim.Chandelier,
+            EDeathType.Fire => CharacterModelBase.EDeathAnim.Fire,
+            EDeathType.FallCar => CharacterModelBase.EDeathAnim.FallCar,
+            EDeathType.FallDice => CharacterModelBase.EDeathAnim.FallDice,
+            EDeathType.Shelf => CharacterModelBase.EDeathAnim.Shelf,
+            EDeathType.Gun => CharacterModelBase.EDeathAnim.Gun,
+            _ => CharacterModelBase.EDeathAnim.Normal,
+        };
+        Plugin.Logger.LogInfo($"Successor: {masked.CharacterName} still alive 15s after Kira's {type} (stopped walking), killing him directly");
+        masked.KillPlayer(true, masked.KillerId, type, masked.DeathLocId, anim);
+    }
+
     // Once L's death has played out as an Investigator's, L gets the role back, so the body and the meeting show L.
     // shortcut: waits a fixed 15s for the death to finish; raise it if anything still reads L's role during the death.
     static void RestoreDeadL()
     {
+        FinishStuckKill();
         if (masked == null || UnityEngine.Time.time < maskedAt + 15f || !masked.IsDead) return;
         SetLocalRole(masked, maskedRole, deadL);
         masked.OnRevealRole(); // what the game does for L's own death: everyone sees the role (labels, notebook)
@@ -224,6 +260,23 @@ static class SuccessorKillPatch
     {
         try { if (Successor.IsL(__instance)) Successor.BeforeLKilled(__instance); }
         catch (System.Exception e) { Plugin.Logger.LogError($"Successor: L kill patch failed: {e}"); }
+    }
+}
+
+// The game's death spots (DeathLocation.Update, found by decompiling) cancel the walk of a dying non-L every frame while L is
+// alive and not being killed. Here L is the one being killed, under an Investigator's role, so his own walk got cancelled
+// and he stood still. Let the masked L keep walking to the spot.
+[HarmonyPatch(typeof(CharacterMovement), nameof(CharacterMovement.CancelNavTo))]
+static class SuccessorKeepWalking
+{
+    static bool Prefix(CharacterMovement __instance)
+    {
+        try
+        {
+            var l = Successor.Masked;
+            return l == null || __instance.Pointer != l.Pointer || l.IsDead || __instance.MoveState != CharacterMovement.EMoveState.NavTo;
+        }
+        catch { return true; }
     }
 }
 
