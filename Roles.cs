@@ -45,13 +45,15 @@ static class Roles
         Description = "Naomi Misora's fiancé. If Naomi really dies, he receives a copy of her notebook, whether or not anyone picks it up. Kira's team only learns that her notes were passed on.",
     });
 
-    // Kira's spokesperson carries a one-use Death Note scrap (see TakadaScrap). No card: the host picks at random.
-    internal static readonly CustomRole Takada = CustomRole.Add(new CustomRole
+    // L's successor: takes over as N when Kira kills L (see Successor). No card: the host picks at random, never someone
+    // who already has a mod role.
+    internal static readonly CustomRole Successor = CustomRole.Add(new CustomRole
     {
-        Name = "Kiyomi Takada",
-        BaseRole = EPlayerRoleDetail.KillerHelp_2,
+        Name = "L's Successor",
+        Key = "L Successor",
+        BaseRole = EPlayerRoleDetail.Investigator,
         NoCard = true,
-        Description = "Kira's spokesperson hides a scrap of the Death Note. Once per match she can open the Death Note with it and write one name. Anyone nearby can see her writing, the scrap is gone once used, and the victim dies in a random way.",
+        Description = "An Investigator trained to take over from L. If Kira kills L while the Successor lives, the match goes on and the Successor becomes N (or L, after N). Killing the new N ends the match.",
     });
 
     static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()

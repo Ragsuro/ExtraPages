@@ -1,0 +1,243 @@
+using System.Linq;
+using Game;
+using HarmonyLib;
+using Photon.Pun;
+using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
+
+namespace ExtraPages;
+
+// L's successor (Roles.Successor): a hidden role the host gives one Investigator per match, like Raye and Naomi. When Kira
+// kills L while the successor is alive and not on Kira's team, L dies as an Investigator instead (see SuccessorKillPatch),
+// so the game runs its normal death and no ending, and the host makes the successor N (or L, if the dead one was N)
+// through the game's own ChangeRole, the same call X Kira's recruiting uses. One takeover per match: killing them ends it.
+static class Successor
+{
+    const string PromotedKey = "mod_successor_up"; // room property: actor number of the successor the host promoted
+
+    static int promoted = -1;    // offline copy (Training has no room)
+    static int changedRole = -1; // the promotion this PC has already carried out
+    static EPlayerRoleDetail deadL = EPlayerRoleDetail.Detective; // what the L who died was (L or N)
+    static PlayerMovement masked; static EPlayerRoles maskedRole; static float maskedAt; // the L who died as an Investigator
+
+    static bool Host => ShinigamiBehaviour.Offline || PhotonNetwork.IsMasterClient;
+    internal static bool IsL(PlayerMovement p) => p != null && p.RoleDetail is EPlayerRoleDetail.Detective or EPlayerRoleDetail.Detective_2;
+
+    // Host, from GameStateManager.SetWinner: true = let Kira win. Promotes the successor instead when there is one.
+    internal static bool AllowKiraWin(GameStateManager.EWinner winner, GameStateManager.EWinReason reason)
+    {
+        if (winner != GameStateManager.EWinner.Killer || reason != GameStateManager.EWinReason.OpponentKilled) return true;
+        // No "successor still alive" check here: the dying N isn't marked dead yet when this runs, so it blocked N's real death.
+        // Fallback for kills that don't go through SuccessorKillPatch. Kira only wins "opponent killed" by killing L.
+        var heir = ReadyHeir(UnityEngine.Object.FindObjectsOfType<PlayerMovement>());
+        if (heir == null) return true;
+        Promote(heir);
+        return false;
+    }
+
+    // The successor, if they can take over now: alive, not turned to Kira's side, and not already L (once promoted, the
+    // role stays with them, so their own death ends the match).
+    static PlayerMovement ReadyHeir(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    {
+        if (!ShinigamiBehaviour.InPrivateRoom || Roles.Successor.ActorId < 0) return null;
+        var heir = players.FirstOrDefault(p => p.ActorID == Roles.Successor.ActorId);
+        if (heir != null && !heir.IsDead && !Ability.KiraTeam(heir) && !IsL(heir)) return heir;
+        Plugin.Logger.LogInfo($"Successor: no takeover (successor {(heir == null ? "none" : $"{heir.CharacterName}, dead={heir.IsDead}, role={heir.RoleDetail}")})");
+        return null;
+    }
+
+    static void Promote(PlayerMovement heir)
+    {
+        if (!Host || Get(PromotedKey, promoted) == heir.ActorID) return;
+        Set(PromotedKey, ref promoted, heir.ActorID);
+        Plugin.Logger.LogInfo($"Successor: L died, {heir.CharacterName} takes over");
+    }
+
+    // Every PC, right before it carries out Kira's kill of L: if the successor can take over, L loses the role here, so the
+    // kill runs as an Investigator's (no win, no L death cutscene, no game-time pause).
+    internal static void BeforeLKilled(PlayerMovement l)
+    {
+        var heir = ReadyHeir(UnityEngine.Object.FindObjectsOfType<PlayerMovement>());
+        if (heir == null) return;
+        deadL = l.RoleDetail;
+        masked = l; maskedRole = l.Role; maskedAt = UnityEngine.Time.time;
+        SetLocalRole(l, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
+        Plugin.Logger.LogInfo($"Successor: {l.CharacterName} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
+        Promote(heir);
+    }
+
+    internal static int Promoted => Get(PromotedKey, promoted);
+
+    // Local only (every PC runs the kill itself). Dummies keep their role elsewhere than players.
+    static void SetLocalRole(PlayerMovement p, EPlayerRoles role, EPlayerRoleDetail detail)
+    {
+        if (p.IsDummy || p.isNPC) { p.SetRoleForDummy(role); p.SetRoleDetailForDummy(detail); }
+        else p.OnSetRoleAndRoleDetail(role, detail);
+    }
+
+    // The last L to die decides: after L comes N, after N comes L again.
+    static EPlayerRoleDetail NextL => deadL == EPlayerRoleDetail.Detective_2 ? EPlayerRoleDetail.Detective : EPlayerRoleDetail.Detective_2;
+
+    // If the successor's new role gets undone (seen once: after L's role came back), give it again.
+    static int retries;
+    static void KeepRole(PlayerMovement heir)
+    {
+        if (!Host || heir.IsDead || IsL(heir) || retries >= 3) return;
+        retries++;
+        Plugin.Logger.LogWarning($"Successor: {heir.CharacterName} lost the role ({heir.RoleDetail}), giving {NextL} again");
+        heir.ChangeRole(EPlayerRoles.Detective, NextL);
+    }
+
+    // Once L's death has played out as an Investigator's, L gets the role back, so the body and the meeting show L.
+    // shortcut: waits a fixed 15s for the death to finish; raise it if anything still reads L's role during the death.
+    static void RestoreDeadL()
+    {
+        if (masked == null || UnityEngine.Time.time < maskedAt + 15f || !masked.IsDead) return;
+        SetLocalRole(masked, maskedRole, deadL);
+        masked.OnRevealRole(); // what the game does for L's own death: everyone sees the role (labels, notebook)
+        Plugin.Logger.LogInfo($"Successor: {masked.CharacterName}'s body shows {masked.RoleDetail} again");
+        masked = null;
+    }
+
+    // Once a second on every PC. The host changes the successor's role (ChangeRole does nothing anywhere else, found by
+    // decompiling) and every PC points the game's L slot at them.
+    internal static void Tick(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    {
+        RestoreDeadL();
+        var id = Get(PromotedKey, promoted);
+        if (id < 0) return;
+        var heir = players.FirstOrDefault(p => p.ActorID == id);
+        if (heir == null) return;
+        if (id == changedRole) { KeepRole(heir); return; }
+        changedRole = id;
+        try
+        {
+            if (Host)
+            {
+                if (!IsL(heir)) heir.ChangeRole(EPlayerRoles.Detective, NextL);
+                Plugin.Logger.LogInfo($"Successor: {heir.CharacterName} made {NextL} (role now {heir.RoleDetail})");
+            }
+            var gsm = UnityEngine.Object.FindObjectOfType<GameStateManager>();
+            if (gsm != null) gsm.DetectivePlayer = heir; // SetDetectivePlayerForTutorial only works in the tutorial scene
+            var isMe = ShinigamiBehaviour.Me?.ActorID == id;
+            if (isMe) ShowWatari(players);
+            banner = isMe ? "L is dead. You take over the investigation." : "L is dead, but someone has taken over the investigation.";
+            bannerUntil = UnityEngine.Time.time + 6f;
+        }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: promotion failed: {e}"); }
+    }
+
+    // The takeover announcement: big, blue, top middle of the screen.
+    // shortcut: plain IMGUI text like the ability messages; swap for the game's own banner if it looks out of place.
+    static string banner; static float bannerUntil;
+    static UnityEngine.GUIStyle bannerStyle;
+    internal static void Draw()
+    {
+        if (banner == null || UnityEngine.Time.time > bannerUntil) return;
+        if (bannerStyle == null)
+        {
+            bannerStyle = new UnityEngine.GUIStyle(); // IL2CPP has no copy constructor
+            bannerStyle.fontSize = UnityEngine.Screen.height / 22;
+            bannerStyle.fontStyle = UnityEngine.FontStyle.Bold;
+            bannerStyle.alignment = UnityEngine.TextAnchor.MiddleCenter;
+            bannerStyle.normal.textColor = new UnityEngine.Color(0.35f, 0.65f, 1f);
+        }
+        var rect = new UnityEngine.Rect(0, UnityEngine.Screen.height * 0.1f, UnityEngine.Screen.width, UnityEngine.Screen.height * 0.08f);
+        var shadow = rect; shadow.x += 2; shadow.y += 2; // dark outline so it reads on any background
+        var color = bannerStyle.normal.textColor;
+        bannerStyle.normal.textColor = UnityEngine.Color.black;
+        UnityEngine.GUI.Label(shadow, banner, bannerStyle);
+        bannerStyle.normal.textColor = color;
+        UnityEngine.GUI.Label(rect, banner, bannerStyle);
+    }
+
+    static int Get(string key, int offline)
+    {
+        if (ShinigamiBehaviour.Offline) return offline;
+        Il2CppSystem.Object k = key;
+        var props = PhotonNetwork.CurrentRoom.CustomProperties;
+        return props.ContainsKey(k) && int.TryParse(props[k]?.ToString(), out var id) ? id : -1;
+    }
+
+    static void Set(string key, ref int offline, int id)
+    {
+        offline = id;
+        if (ShinigamiBehaviour.Offline) return;
+        var props = new PhotonHashtable();
+        Il2CppSystem.Object k = key;
+        props[k] = id < 0 ? null : (Il2CppSystem.Object)id.ToString(); // null removes the property
+        PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+    }
+
+    // L knows Watari from the start; the new N learns it on taking over (on their own screen only).
+    static void ShowWatari(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    {
+        foreach (var p in players)
+            if (p.RoleDetail == EPlayerRoleDetail.Detective_Help)
+            {
+                NameLabelPatch.Known.Add(p.ActorID);
+                p.OnRevealRole(); // the game's local reveal (notebook, meeting, labels); called here only, so only N sees it
+                Plugin.Logger.LogInfo($"Successor: showing Watari ({p.CharacterName}) to the new N");
+            }
+        foreach (var ui in UnityEngine.Object.FindObjectsOfType<PlayerNameUI>()) NameLabelPatch.Apply(ui);
+    }
+
+    // Between matches. The host clears the room properties for the next match.
+    internal static void ResetMatch()
+    {
+        changedRole = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; retries = 0;
+        if (!Host) return;
+        if (Get(PromotedKey, promoted) >= 0) Set(PromotedKey, ref promoted, -1);
+    }
+}
+
+// The host decides the winner in SetWinner and tells everyone through OnSetWinner. Both are blocked, in case one path
+// (e.g. Training) skips the other.
+[HarmonyPatch(typeof(GameStateManager))]
+static class SuccessorWinPatch
+{
+    [HarmonyPrefix, HarmonyPatch(nameof(GameStateManager.SetWinner))]
+    static bool BeforeSet(GameStateManager.EWinner winner, GameStateManager.EWinReason reason) => Check("SetWinner", winner, reason);
+
+    [HarmonyPrefix, HarmonyPatch(nameof(GameStateManager.OnSetWinner))]
+    static bool BeforeOnSet(byte winner, byte reason) => Check("OnSetWinner", (GameStateManager.EWinner)winner, (GameStateManager.EWinReason)reason);
+
+    static bool Check(string from, GameStateManager.EWinner winner, GameStateManager.EWinReason reason)
+    {
+        try
+        {
+            var allow = Successor.AllowKiraWin(winner, reason);
+            Plugin.Logger.LogInfo($"Successor: {from}({winner}, {reason}) {(allow ? "allowed" : "blocked")}");
+            return allow;
+        }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: win check failed: {e}"); return true; }
+    }
+}
+
+// Kira killing L (found by decompiling): every PC runs PlayerMovement.OnStartSpecialKill on L, which reads L's role to
+// declare Kira the winner (host), play L's own death cutscene into Kira's ending, and pause game time for it.
+[HarmonyPatch(typeof(PlayerMovement), nameof(PlayerMovement.OnStartSpecialKill))]
+static class SuccessorKillPatch
+{
+    static void Prefix(PlayerMovement __instance)
+    {
+        try { if (Successor.IsL(__instance)) Successor.BeforeLKilled(__instance); }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: L kill patch failed: {e}"); }
+    }
+}
+
+// The meeting guidance window builds its L-only template tab once, at match start, from the role the player had then,
+// so a mid-match N only got the player list. Only an L can open that window, so always build it as L's.
+[HarmonyPatch(typeof(ChatCreateWindow), nameof(ChatCreateWindow.CreateTabs))]
+static class SuccessorGuidanceTabs
+{
+    static void Prefix(ChatCreateWindow __instance)
+    {
+        try
+        {
+            var data = __instance.TextChatData;
+            if (data != null && data.ChatState == EChatState.MeetingGuidance && !(data.MyPlayerRole is EPlayerRoleDetail.Detective or EPlayerRoleDetail.Detective_2))
+                data.MyPlayerRole = EPlayerRoleDetail.Detective;
+        }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: guidance tabs patch failed: {e}"); }
+    }
+}
