@@ -69,7 +69,7 @@ static class NaomiFakeIdPatch
     static void ShowFakeDeathToKira(PlayerMovement naomi)
     {
         var me = ShinigamiBehaviour.Me;
-        if (me == null || me.RoleDetail is not (EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2 or EPlayerRoleDetail.KillerHelp or EPlayerRoleDetail.KillerHelp_2)) return;
+        if (me == null || !Ability.KiraTeam(me)) return;
         try
         {
             UnityEngine.Object.FindObjectOfType<NoticeInfo>()?.ShowDeadPlayer(naomi);

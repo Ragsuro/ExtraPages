@@ -106,7 +106,7 @@ class Ability
 
     internal static bool IsOurs(ButtonBase b) => b != null && All.Any(a => a.button != null && a.button.Pointer == b.Pointer);
 
-    static bool KiraTeam(PlayerMovement me) => me.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2 or EPlayerRoleDetail.KillerHelp or EPlayerRoleDetail.KillerHelp_2;
+    internal static bool KiraTeam(PlayerMovement me) => me.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2 or EPlayerRoleDetail.KillerHelp or EPlayerRoleDetail.KillerHelp_2;
 
     void Create(PlaySceneUI hud, PlayerMovement me, int index)
     {

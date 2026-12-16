@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game;
@@ -96,20 +96,23 @@ class CustomRole
     }
 
     // Between matches.
-    internal static void ResetMatch() { foreach (var r in All) r.offlinePick = -1; }
+    internal static void ResetMatch() { foreach (var r in All) r.offlinePick = r.pendingPick = -1; }
+
+    // The host's own last pick: the room property only arrives a moment later, and until then another role must not take that player.
+    int pendingPick = -1;
 
     // Host only: keep one player per role. With role selection on, only someone who picked the card can get it;
     // with random roles, any (human, living) player of the base role. A player never gets two mod roles.
     void AssignIfNeeded(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
     {
-        var current = RoomHolder();
+        var current = RoomHolder() is >= 0 and var held ? held : pendingPick;
         if (players.Any(p => p.ActorID == current && p.RoleDetail == BaseRole)) return;
-        var taken = All.Where(r => r != this).Select(r => r.RoomHolder()).ToHashSet();
+        var taken = All.Where(r => r != this).Select(r => r.RoomHolder() is >= 0 and var h ? h : r.pendingPick).ToHashSet();
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !p.isNPC && !p.IsDummy && !taken.Contains(p.ActorID)
                                       && (NoCard || !RoleSelectionOn || Wished(p.ActorID, this))).ToList();
         if (pool.Count == 0) return;
 
-        var pick = pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
+        var pick = pendingPick = pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
         Plugin.Logger.LogInfo($"{Name} goes to actor {pick} ({(!NoCard && RoleSelectionOn ? "picked the card" :$"random {BaseRole}")})");
         var props = new PhotonHashtable();
         Il2CppSystem.Object key = HolderKey;

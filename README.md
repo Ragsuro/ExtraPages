@@ -28,6 +28,9 @@ Everyone in the room needs the mod. The host creates a **private room**, and you
 ### Naomi Misora
 One Investigator per match secretly carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and she gets her ID back. After that, her real ID can be stolen like anyone else's.
 
+### Raye Penber
+Another Investigator is Naomi's fiancé. If Naomi really dies, he gets a copy of her notebook, whether or not anyone picks it up. Kira's team is only told that her notes were passed on, not to whom. Raye can't pass her notes on, and they're lost when he dies.
+
 ### Kira Follower (changed)
 Every Kira Follower can use the Shinigami Eyes **once per match**, the same way (`1` or the eye button).
 

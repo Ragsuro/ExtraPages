@@ -36,6 +36,15 @@ static class Roles
         Description = "One Investigator carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and her real ID comes back; after that it can be stolen normally.",
     });
 
+    // Naomi's fiancé: when she really dies, he gets a copy of her notebook (see RayeNotebook). No card: the host picks at random.
+    internal static readonly CustomRole Raye = CustomRole.Add(new CustomRole
+    {
+        Name = "Raye Penber",
+        BaseRole = EPlayerRoleDetail.Investigator,
+        NoCard = true,
+        Description = "Naomi Misora's fiancé. If Naomi really dies, he receives a copy of her notebook, whether or not anyone picks it up. Kira's team only learns that her notes were passed on.",
+    });
+
     static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()
     {
         SharedUses = shared,
