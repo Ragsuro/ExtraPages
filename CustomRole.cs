@@ -88,10 +88,12 @@ class CustomRole
     int offlinePick = -1;
     int PickOffline(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
     {
-        if (players.Any(p => p.ActorID == offlinePick && p.RoleDetail == BaseRole)) return offlinePick;
-        var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && All.All(r => r == this || r.ActorId != p.ActorID)).ToList();
+        // ActorId is cleared every refresh, so another role's remembered pick counts as taken too.
+        bool TakenByOther(int id) => All.Any(r => r != this && (r.ActorId == id || r.offlinePick == id));
+        if (players.Any(p => p.ActorID == offlinePick && p.RoleDetail == BaseRole) && !TakenByOther(offlinePick)) return offlinePick;
+        var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !TakenByOther(p.ActorID)).ToList();
         offlinePick = pool.Count == 0 ? -1 : pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
-        if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).CharacterName} (training)");
+        if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).CharacterName}, actor {offlinePick} (training)");
         return offlinePick;
     }
 

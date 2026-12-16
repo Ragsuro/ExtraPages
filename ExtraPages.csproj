@@ -14,6 +14,8 @@
     <Error Condition="!Exists('$(GameDir)\BepInEx\interop')" Text="BepInEx hasn't set up the game yet. Install the mod, start the game once and wait for the main menu (the first launch takes a few minutes), close it, then build again." />
   </Target>
   <ItemGroup>
+    <!-- decompiled/ is the local game decompile (see the dnkw-modding skill): reference only, never built or committed -->
+    <Compile Remove="decompiled/**" />
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll" Private="false" />

@@ -31,6 +31,9 @@ One Investigator per match secretly carries a fake ID. The first time Kira write
 ### Raye Penber
 Another Investigator is Naomi's fiancé. If Naomi really dies, he gets a copy of her notebook, whether or not anyone picks it up. Kira's team is only told that her notes were passed on, not to whom. Raye can't pass her notes on, and they're lost when he dies.
 
+### Kiyomi Takada
+Kira's spokesperson hides a scrap of the Death Note. She starts with a scrap item. Her Death Note Scrap button opens the game's Death Note screen with it and write one name, the same way Kira does. She can write anyone whose ID Kira has, and NPCs. While the screen is open, everyone nearby sees her reading a note. Writing an investigator's name uses up the scrap for good; criminals are free (they still count toward the NPC kill limit). NPCs in the same room when she writes remember it: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
+
 ### Kira Follower (changed)
 Every Kira Follower can use the Shinigami Eyes **once per match**, the same way (`1` or the eye button).
 

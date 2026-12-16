@@ -1,0 +1,170 @@
+using System.Linq;
+using Game;
+using HarmonyLib;
+using UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ExtraPages;
+
+// Kiyomi Takada's Death Note scrap. The game still has most of an abandoned scrap feature: a NoteScrap item, a HUD
+// button that opens the Death Note for whoever holds one, and a Death Note screen that removes the scrap after a
+// player's name is written. The mod hands her the item and fills the gaps: the button's label and icon, the command
+// buttons, using it up on NPCs too, Kira's names, and a random death.
+static class TakadaScrap
+{
+    static bool given, seenShowing, loggedImages;
+    internal static bool Open;     // the Death Note is open on the scrap
+    internal static bool Reported; // this opening's write has been reported to the NPC witnesses
+    static float nextButtonFix, openedAt;
+    static ButtonBase hiddenButton;
+
+    // Every frame, from ShinigamiBehaviour.Update.
+    internal static void Tick(PlayerMovement me)
+    {
+        if (me == null) return;
+        if (!given && Roles.Takada.Has(me)) GiveScrap(me);
+        if (given && Time.time >= nextButtonFix) { nextButtonFix = Time.time + 1f; FixButton(me); }
+        if (!Open) return;
+        var showing = ShinigamiBehaviour.Hud?.IsDeathNoteShowing == true;
+        if (showing) seenShowing = true;
+        // Give the screen a moment to report itself open before treating "not showing" as closed.
+        if (!me.IsDead && (showing || (!seenShowing && Time.time < openedAt + 2f))) return;
+        Open = false;
+    }
+
+    // Called when the Death Note opens with the scrap. No pose: like Kira's Death Note, nobody sees it open (the
+    // notebook's reading pose showed a magnifying glass and froze her walk cycle, so she glided).
+    internal static void Opened()
+    {
+        Open = true; Reported = seenShowing = false; openedAt = Time.time;
+    }
+
+    internal static bool HasScrap(PlayerMovement me) => me != null && !me.IsDead && me.GetItemByType(EItemType.NoteScrap) != null;
+
+    // The game's Death Note button (KillerBtn) shows the Death Note's art; give it the scrap's, and hide it once used.
+    static void FixButton(PlayerMovement me)
+    {
+        var btn = ShinigamiBehaviour.Hud?.KillerBtn;
+        if (btn == null) return;
+        var scrap = me.GetItemByType(EItemType.NoteScrap);
+        if (scrap == null)
+        {
+            if (btn.gameObject.activeSelf) { btn.gameObject.SetActive(false); hiddenButton = btn; }
+            return;
+        }
+        if (scrap.Icon == null) return;
+        var images = btn.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null).ToList();
+        var icons = images.Where(i => !i.name.Contains("Frame") && (i.sprite.name.Contains("btnicon") || i.sprite.name.ToLower().Contains("note"))).ToList();
+        if (icons.Count == 0)
+        {
+            if (!loggedImages) Plugin.Logger.LogWarning("Takada: no icon found on the Death Note button; its images: " + string.Join(", ", images.Select(i => $"{i.name}={i.sprite.name}")));
+            loggedImages = true;
+            return;
+        }
+        if (!loggedImages) Plugin.Logger.LogInfo("Takada: scrap icon on " + string.Join(", ", icons.Select(i => $"{i.name}={i.sprite.name}")));
+        loggedImages = true;
+        foreach (var i in icons) { i.sprite = scrap.Icon; i.preserveAspect = true; }
+    }
+
+    static void GiveScrap(PlayerMovement me)
+    {
+        given = true;
+        var so = Resources.FindObjectsOfTypeAll<SOItemData>();
+        var template = so.Select(s => s.GetItemDataByType(EItemType.NoteScrap)).FirstOrDefault(i => i != null);
+        var fromScrap = template != null;
+        // shortcut: if the abandoned scrap item has no data, a Death Note copy retyped as a scrap stands in (its name and icon).
+        template ??= so.Select(s => s.GetItemDataByType(EItemType.DeathNote)).FirstOrDefault(i => i != null);
+        if (template == null) { Plugin.Logger.LogWarning("Takada: no scrap or Death Note item data found"); return; }
+        var scrap = new ItemData(template) { Type = EItemType.NoteScrap, CanGive = false };
+        me.AddItem(scrap, null, GRNetwork.EMsgNoticeType.None);
+        Plugin.Logger.LogInfo($"Takada: gave {me.CharacterName} a scrap (from {(fromScrap ? "the scrap item" : "a Death Note copy")})");
+    }
+
+    internal static void ResetMatch()
+    {
+        given = Open = false;
+        if (hiddenButton != null) hiddenButton.gameObject.SetActive(true); // in case the HUD outlives the match
+        hiddenButton = null;
+    }
+}
+
+// The scrap button's label key has no translation in the game ("No translation found for 'NoteScrap_Btn'").
+[HarmonyPatch(typeof(ResourceManager), nameof(ResourceManager.GetText), typeof(GRLocalization.ELocalizeTable), typeof(string), typeof(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>))]
+static class ScrapButtonLabelPatch
+{
+    static void Postfix(string keyName, ref string __result)
+    {
+        if (keyName == "NoteScrap_Btn") __result = "Death Note Scrap";
+    }
+}
+
+// The abandoned scrap mode asks for hasScrapNoteCommandCount command buttons on the last page; left at 0, none appear.
+[HarmonyPatch(typeof(DeathNoteUI), nameof(DeathNoteUI.Show))]
+static class ScrapOpenPatch
+{
+    const int Count = 5; // shortcut: a guess at Kira's normal count; read the real one from the game's settings if it feels off
+
+    static void Prefix(DeathNoteUI __instance)
+    {
+        var me = __instance.MyPlayer;
+        if (!TakadaScrap.HasScrap(me)) return;
+        if (__instance.hasScrapNoteCommandCount <= 0) __instance.hasScrapNoteCommandCount = Count;
+        TakadaScrap.Opened();
+        ScrapKnowsKiraNamesPatch.LogKnown();
+    }
+}
+
+// The Death Note only lists players whose info the writer has (DeathNoteWhoPageUI.UpdateWhoContents â†’ HasInfo).
+// While Takada has her scrap open, she also "has" anyone Kira has: Kira feeds her the names. Kira himself stays off.
+[HarmonyPatch(typeof(PlayerMovement), nameof(PlayerMovement.HasInfo))]
+static class ScrapKnowsKiraNamesPatch
+{
+    static PlayerMovement[] kiras = System.Array.Empty<PlayerMovement>();
+    static float nextFind;
+
+    static void Postfix(PlayerMovement __instance, int actorID, ref bool __result)
+    {
+        // The list is built as the screen opens, before IsDeathNoteShowing turns on, so go by the scrap's own flag.
+        if (__result || !__instance.IsMyPlayer || !TakadaScrap.Open || !TakadaScrap.HasScrap(__instance)) return;
+        FindKiras();
+        if (kiras.Any(k => k != null && k.ActorID == actorID)) return;
+        __result = KiraKnows(actorID);
+    }
+
+    static void FindKiras()
+    {
+        if (Time.time < nextFind) return; // the list is asked once per player per frame, so look Kira up once a second
+        nextFind = Time.time + 1f;
+        kiras = Object.FindObjectsOfType<PlayerMovement>().Where(p => p.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2).ToArray();
+    }
+
+    // shortcut: on another PC Kira's info list may be empty (it looks local to its owner); his ID items are shared,
+    // so those always count. If Takada misses names Kira has in multiplayer, this is why.
+    static bool KiraKnows(int actorID) => kiras.Any(k => k != null && (k.HasInfoItem(actorID) || k.HasInfo(actorID)));
+
+    internal static void LogKnown()
+    {
+        nextFind = 0; FindKiras();
+        var known = Object.FindObjectsOfType<PlayerMovement>().Where(p => !kiras.Any(k => k.ActorID == p.ActorID) && KiraKnows(p.ActorID)).Select(p => p.CharacterName);
+        Plugin.Logger.LogInfo($"Takada: scrap opened; Kira ({kiras.Length} found) knows: {string.Join(", ", known)}");
+    }
+}
+
+// A name written on the scrap dies at a random active death location (truck, chandelier, fire...) instead of the one
+// picked on the "where" page. With no active location it stays as written (a heart attack).
+[HarmonyPatch(typeof(GameStateManager), nameof(GameStateManager.SendAddWrittenDeath))]
+static class RandomDeathPatch
+{
+    static void Prefix(GRNetwork.WrittenDeathMsg death)
+    {
+        var me = ShinigamiBehaviour.Me;
+        // Sent before the game removes the scrap, so holding one means this write is on the scrap.
+        if (death == null || me == null || death.WriterId != me.ActorID || me.GetItemByType(EItemType.NoteScrap) == null) return;
+        var locs = Object.FindObjectOfType<GameMap>()?.DeathLocations?.Where(l => l != null && l.IsActive).ToList();
+        if (locs == null || locs.Count == 0) return;
+        var loc = locs[Random.Range(0, locs.Count)];
+        death.DeathID = (byte)loc.LocationID;
+        Plugin.Logger.LogInfo($"Takada: scrap death for actor {death.ActorID} at location {loc.LocationID} ({loc.DeathType})");
+    }
+}

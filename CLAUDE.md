@@ -1,0 +1,35 @@
+# Extra Pages: notes for Claude
+
+Extra Pages is a BepInEx 6 (IL2CPP) mod for **DEATH NOTE Killer Within** (DNKW) that adds custom roles. It's C# on .NET 6, patching the game with Harmony through the Il2CppInterop proxies in `<game>\BepInEx\interop`.
+
+**For anything about how the game works, or how to patch it, use the `dnkw-modding` skill** (`.claude/skills/dnkw-modding/`). It covers decompiling the game, finding classes and methods, reading the native method bodies, the game's networking and host authority, every major system, and the Il2CppInterop pitfalls. Don't guess game behavior from method names; check the decompiled bodies.
+
+## Build and test
+- Setup is in `CONTRIBUTING.md`: game folder in `ExtraPages.csproj.user`, BepInEx installed, game started once.
+- `dotnet build -c Release` installs `ExtraPages.dll` and `assets/` into the game and makes `dist/ExtraPages.zip`. **Close the game first**, or the DLL is locked.
+- Test in **Training** (offline: the other characters are dummies run by your PC acting as host) and in a **private room** with a second client for anything networked.
+- Logs: `<game>\BepInEx\LogOutput.log`. Every patch logs `Patched X.Y` at startup. A missing line means the target signature changed.
+
+## Layout
+| File | Role |
+|---|---|
+| `Plugin.cs` | Entry point (`BasePlugin.Load`): settings, patches one `[HarmonyPatch]` class at a time, name-label and intro-text patches, and `ShinigamiBehaviour`, the per-frame loop (once a second: find players, hand out roles, refresh abilities). |
+| `Roles.cs` | **The list of roles.** Add a role here. |
+| `CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property), renaming, cards, role-selection picks (`mod_role` player property). |
+| `Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses (`mod_uses:*` room property when shared), lock syncing. |
+| `TrainingCard.cs`, `RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
+| `NaomiFakeIdPatch.cs`, `RayeNotebook.cs`, `TakadaScrap.cs`, `TakadaWitness.cs` | Role-specific mechanics. |
+| `HintsPatch.cs`, `LoadingScreen.cs`, `MenuBackground.cs`, `OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
+| `VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
+| `assets/` | Icons (white PNGs, tinted by the game), loading images, `hints/hints.txt`. |
+| `installer/` | The player installer (`.bat` files plus `setup.ps1`). |
+
+## Rules
+- **Mod features run only offline (Training) or in private rooms** (`ShinigamiBehaviour.InPrivateRoom`). Never let them reach public matchmaking.
+- **Never commit** game files, `BepInEx/interop` DLLs, extracted game art, or `decompiled/` (the local decompile, git-ignored).
+- One feature per `[HarmonyPatch]` class, so a game update that breaks one patch only loses that feature (`Plugin.Load` patches them one at a time and logs failures).
+- Mod state shared between players goes in Photon custom properties named `mod_*`: room properties for match state the host owns, player properties for per-player choices. The host clears its match keys in each feature's `ResetMatch()`. Don't use Photon event codes below 200: the game uses them.
+- Anything that changes the game (kills, items, deaths) must run on the host, or on the PC that owns the object. Info-only effects can run on the local PC. See the skill's networking rules (Send vs On).
+- Bump `Plugin.Version` for every release: players compare it in rooms.
+- Code style: short comments that say *why*; `shortcut:` comments mark known limits; cache scene lookups (IL2CPP `FindObjectsOfType` is slow).
+- Player-facing text (README, role descriptions, messages) is plain English for non-technical players.

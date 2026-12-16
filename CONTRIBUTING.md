@@ -38,6 +38,7 @@ This does two things:
 | `assets/icons/` | Ability icons: white PNGs, which the game tints. |
 | `assets/loading/` | Loading screen images: one is picked at random per tip (`LoadingScreen.cs`, which also holds the tips). |
 | `installer/` | The player installer: two `.bat` files that run `setup.ps1`. |
+| `CLAUDE.md`, `.claude/skills/dnkw-modding/` | Guide to the game's internals and how to patch them (for people and for Claude Code). `scripts/decompile.ps1` there decompiles the game into `decompiled/`, which is git-ignored. |
 
 The release zip contains the `.bat` files, plus a `files\` folder holding `setup.ps1`, BepInEx 6.0.0-be.793 (copied from your install, without the interop, cache, config and logs it generated) and the mod.
 
