@@ -12,7 +12,7 @@ namespace ExtraPages;
 
 // A mod role. The roles themselves are listed in Roles.cs; this class does everything they share:
 // - a card in the Training menu and in multiplayer role selection, cloned from the base role's card
-// - an on/off line in the [Roles] settings
+// - an Off / Guaranteed / Random line in the [Roles] settings, also a row in the room settings (see RoomRoleSettings)
 // - handing the role out (the host picks one player per match and shares it as a room property)
 // - showing its name instead of the base role's (name tag, intro text)
 // - giving its abilities to whoever has it
@@ -20,6 +20,10 @@ namespace ExtraPages;
 class CustomRole
 {
     public string Name, Description;
+    // Config key and network id; defaults to Name. Set it when Name has characters a config key can't take (an apostrophe
+    // stops the whole mod loading).
+    public string Key;
+    internal string Id => Key ?? Name;
     public EPlayerRoleDetail BaseRole;
     public string IntroVerb = "You are";            // start-of-match intro: "<IntroVerb> <Name>"
     public List<Ability> Abilities = new();         // shown to the player who has the role
@@ -31,9 +35,17 @@ class CustomRole
     internal static IEnumerable<CustomRole> Cards => Active.Where(r => !r.IsUpgrade && !r.NoCard); // roles with a card
     internal static IEnumerable<CustomRole> HandedOut => Active.Where(r => !r.IsUpgrade);         // one player per match
 
-    internal BepInEx.Configuration.ConfigEntry<bool> Enabled; // bound in Plugin.Load
+    internal BepInEx.Configuration.ConfigEntry<string> Setting; // bound in Plugin.Load; older configs say true/false
+    internal RoleMode Mode
+    {
+        get => RoomRoleSettings.Parse(Setting?.Value);
+        set { if (Setting != null) Setting.Value = value.ToString(); }
+    }
     internal static readonly List<CustomRole> All = new();
-    internal bool IsOn => Enabled?.Value ?? true;
+    internal bool IsOn => Mode != RoleMode.Off;
+    // Random: the host rolls once per match whether the role is handed out at all (upgrades just count as on).
+    bool? rolledIn;
+    bool InThisMatch => Mode != RoleMode.Random || (rolledIn ??= UnityEngine.Random.value < 0.5f);
     internal static IEnumerable<CustomRole> Active => All.Where(r => r.IsOn);
 
     // Called by the entries in Roles.cs.
@@ -54,8 +66,9 @@ class CustomRole
     // ---- Who has it this match ----
     internal int ActorId = -1; // kept current once a second by RefreshAll
     internal bool Has(PlayerMovement p) => p != null && (IsUpgrade ? IsOn && Upgrades.Contains(p.RoleDetail) : ActorId >= 0 && p.ActorID == ActorId);
-    internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => !r.IsUpgrade && r.Has(p)); // the role whose name the player shows
-    string HolderKey => "mod_holder:" + Name; // room property: actor number of the player who has it
+    // The role whose name the player shows; none once they play another role (e.g. promoted to N), so the game's name shows.
+    internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => !r.IsUpgrade && r.Has(p) && p.RoleDetail == r.BaseRole);
+    string HolderKey => "mod_holder:" + Id; // room property: actor number of the player who has it
 
     int RoomHolder()
     {
@@ -88,15 +101,16 @@ class CustomRole
     int offlinePick = -1;
     int PickOffline(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
     {
-        if (players.Any(p => p.ActorID == offlinePick && p.RoleDetail == BaseRole)) return offlinePick;
-        var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && All.All(r => r == this || r.ActorId != p.ActorID)).ToList();
+        if (players.Any(p => p.ActorID == offlinePick && (p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return offlinePick; // keeps it when promoted to L
+        if (!InThisMatch) return offlinePick = -1;
+        var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !(p.IsMyPlayer && TrainingCard.TrainingRole != null) && All.All(r => r == this || (r.ActorId != p.ActorID && r.offlinePick != p.ActorID))).ToList();
         offlinePick = pool.Count == 0 ? -1 : pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
         if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).CharacterName} (training)");
         return offlinePick;
     }
 
     // Between matches.
-    internal static void ResetMatch() { foreach (var r in All) r.offlinePick = r.pendingPick = -1; }
+    internal static void ResetMatch() { foreach (var r in All) { r.offlinePick = r.pendingPick = -1; r.rolledIn = null; } }
 
     // The host's own last pick: the room property only arrives a moment later, and until then another role must not take that player.
     int pendingPick = -1;
@@ -106,7 +120,8 @@ class CustomRole
     void AssignIfNeeded(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
     {
         var current = RoomHolder() is >= 0 and var held ? held : pendingPick;
-        if (players.Any(p => p.ActorID == current && p.RoleDetail == BaseRole)) return;
+        if (players.Any(p => p.ActorID == current && (p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return; // keeps it when promoted to L
+        if (!InThisMatch) return;
         var taken = All.Where(r => r != this).Select(r => r.RoomHolder() is >= 0 and var h ? h : r.pendingPick).ToHashSet();
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !p.isNPC && !p.IsDummy && !taken.Contains(p.ActorID)
                                       && (NoCard || !RoleSelectionOn || Wished(p.ActorID, this))).ToList();
@@ -137,7 +152,7 @@ class CustomRole
         if (!PhotonNetwork.InRoom || !ShinigamiBehaviour.InPrivateRoom) return;
         var props = new PhotonHashtable();
         Il2CppSystem.Object key = WishKey;
-        Il2CppSystem.Object value = role?.Name ?? "";
+        Il2CppSystem.Object value = role?.Id ?? "";
         props[key] = value;
         PhotonNetwork.LocalPlayer.SetCustomProperties(props, null, null);
         Plugin.Logger.LogInfo($"Role selection: picked {role?.Name ?? "a normal role"}");
@@ -148,7 +163,7 @@ class CustomRole
         var player = PhotonNetwork.PlayerList.FirstOrDefault(p => p.ActorNumber == actorNumber);
         if (player == null) return false;
         Il2CppSystem.Object key = WishKey;
-        return player.CustomProperties.ContainsKey(key) && player.CustomProperties[key]?.ToString() == role.Name;
+        return player.CustomProperties.ContainsKey(key) && player.CustomProperties[key]?.ToString() == role.Id;
     }
 
     // "Select" mode: players pick roles, so a mod role goes only to someone who picked its card.

@@ -13,18 +13,20 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.1.3"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.1.4"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
     {
         Logger = Log;
         Roles.Register();
-        // Settings: [Roles] has an on/off line per role; each role with abilities gets its own section for their keys.
+        // Settings: [Roles] has an Off / Guaranteed / Random line per role; each role with abilities gets its own section for their keys.
         // Cooldowns are not settings: they'd let each player pick their own.
         foreach (var role in CustomRole.All)
         {
-            role.Enabled = Config.Bind("Roles", role.Name, true, $"{role.Description} (In multiplayer the host's setting decides whether the role is handed out.)");
+            role.Setting = Config.Bind("Roles", role.Id, nameof(RoleMode.Guaranteed),
+                $"{(role.Key != null ? role.Name + ": " : "")}{role.Description} (Off, Guaranteed or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
+            role.Mode = role.Mode; // rewrites an old true/false value as Guaranteed/Off
             foreach (var a in role.Abilities)
             {
                 var prefix = a.Name == role.Name ? "" : a.Name + " "; // "Key" when the ability shares the role's name
@@ -50,6 +52,7 @@ public class Plugin : BasePlugin
 static class NameLabelPatch
 {
     internal static readonly HashSet<int> Revealed = new();
+    internal static readonly HashSet<int> Known = new(); // shown like a teammate's label, without the eyes tag (Watari to a new N)
 
     [HarmonyPostfix, HarmonyPatch(nameof(PlayerNameUI.RefreshName))]
     static void AfterRefreshName(PlayerNameUI __instance) => Apply(__instance);
@@ -62,7 +65,8 @@ static class NameLabelPatch
         var chara = ui.AssignedCharacter;
         if (chara == null || ui.RoleText == null) return;
         var role = CustomRole.Of(chara);
-        var revealed = Revealed.Contains(chara.ActorID);
+        var eyes = Revealed.Contains(chara.ActorID);
+        var revealed = eyes || Known.Contains(chara.ActorID);
         // A mod role's own label: only on screens that already show its role (its own, or its teammates').
         if (role != null && !revealed)
         {
@@ -73,7 +77,7 @@ static class NameLabelPatch
         if (!revealed) return;
         // withoutColor: false = the game's own team color (Kira red, L blue, Mello purple); the tag marks it as an eyes reveal.
         var name = RoleNameUtils.GetRoleNameByRoleDetail(chara.RoleDetail, false);
-        ui.RoleText.text = (role != null ? role.Rename(name) : name) + " <size=70%>(Revealed)</size>";
+        ui.RoleText.text = (role != null ? role.Rename(name) : name) + (eyes ? " <size=70%>(Revealed)</size>" : "");
         ui.RoleText.gameObject.SetActive(true);
         ui.RoleText.enabled = true;
     }
@@ -105,15 +109,18 @@ static class TimelineTextPatch
     {
         // RoleDecision_* is the start-of-match "You are ..." intro, which is always about the local player.
         // (Matching actor numbers fails offline: training has no Photon local player.)
-        if (timelineKey == null || !timelineKey.StartsWith("RoleDecision") || CustomRole.Local() is not { } role) return;
-        // The text may be filled in after Refresh returns, so keep re-applying for a few seconds (see Tick).
-        intro = __instance; introRole = role; introUntil = Time.time + 10f; searched = false;
+        if (timelineKey == null || !timelineKey.StartsWith("RoleDecision")) return;
+        // The text may be filled in after Refresh returns, so keep re-applying for a few seconds (see Tick). The role may not
+        // be known yet either: no-card roles (Naomi, Raye, Successor) are handed out a moment after the intro starts.
+        intro = __instance; introRole = CustomRole.Local(); introUntil = Time.time + 10f; searched = false;
     }
 
     // Called every frame from ShinigamiBehaviour.Update.
     internal static void Tick()
     {
         if (intro == null || Time.time > introUntil) { intro = null; return; }
+        introRole ??= CustomRole.Local();
+        if (introRole == null) return;
         try
         {
             var plain = RoleNameUtils.GetRoleNameByRoleDetail(introRole.BaseRole, true);
@@ -157,12 +164,13 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); Successor.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
         CustomRole.RefreshAll(players, Me);
         RayeNotebook.Tick(players, Me);
+        Successor.Tick(players);
         // Relabel once when we get a role, since the game may not refresh the label by itself.
         var mine = CustomRole.Of(Me);
         if (mine != null && mine != labelledRole && Me.nameUI != null) NameLabelPatch.Apply(Me.nameUI);
@@ -176,7 +184,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 1f;
-            try { Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
+            try { RoomRoleSettings.Sync(); Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
             catch (System.Exception e) { Plugin.Logger.LogError($"Refresh failed: {e}"); }
         }
         Ability.TickAll(Me);
@@ -186,6 +194,7 @@ public class ShinigamiBehaviour : MonoBehaviour
     void OnGUI()
     {
         if (Time.time < Ability.MessageUntil) GUI.Label(new Rect(20, 20, 600, 30), Ability.Message);
+        Successor.Draw();
         VersionCheck.Draw();
     }
 }

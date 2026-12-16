@@ -31,6 +31,9 @@ One Investigator per match secretly carries a fake ID. The first time Kira write
 ### Raye Penber
 Another Investigator is Naomi's fiancé. If Naomi really dies, he gets a copy of her notebook, whether or not anyone picks it up. Kira's team is only told that her notes were passed on, not to whom. Raye can't pass her notes on, and they're lost when he dies.
 
+### L's Successor
+Another Investigator is secretly trained to take over. If Kira kills L while the Successor is alive, the match goes on: L's death plays out like an Investigator's, everyone is told someone has taken over, and the Successor becomes N (or L again, if N was the one killed), with the meeting guidance and Watari's identity that come with it. There's only one takeover per match: killing the new N ends it.
+
 ### Kira Follower (changed)
 Every Kira Follower can use the Shinigami Eyes **once per match**, the same way (`1` or the eye button).
 
@@ -47,7 +50,7 @@ Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder.
 ## Settings (optional)
 After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folder with Notepad:
 - `[Shinigami Eyes]`: `Key`, the ability key (default `Digit1`). Every role with abilities has a section like this.
-- `[Roles]`: one line per mod role, e.g. `Shinigami Eyes = true`. Set a role to `false` to remove it from the Training menu and role selection. In multiplayer, the host's setting decides whether it's handed out.
+- `[Roles]`: one line per mod role, e.g. `Naomi Misora = Guaranteed`. Each is `Off`, `Guaranteed` or `Random` (about half of the matches). The host can also change them in the game's room settings, next to Mello, Watari and NPA Chief. In a room, every player's settings are switched to the host's, so a role the host turned off can't appear.
 
 ---
 Want to work on the mod? See [CONTRIBUTING.md](CONTRIBUTING.md).
