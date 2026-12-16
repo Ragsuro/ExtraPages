@@ -84,8 +84,10 @@ static class TakadaWitness
     // shortcut: an NPC that also saw Kira write in the same room gives our line for both, fine while it's rare.
     internal static readonly System.Collections.Generic.Dictionary<System.IntPtr, GameStateManager.EGameState> Witnesses = new(); // NPC → phase it saw the latest write in
     internal static readonly System.Collections.Generic.HashSet<System.IntPtr> Untold = new(); // witnesses that haven't told it yet
-    // Not a real testimony type: sent in the meeting chat message so every player's mod knows to write our sentence.
-    internal const ENPCInfoType ChatType = (ENPCInfoType)200;
+    // Sent in the meeting chat message so every player's mod knows to write our sentence. It must be a real type: every
+    // receiver validates the message, and a failed check reports the match as invalid to the game's server and leaves
+    // the room. The game never posts this unfinished type itself, so it can only be ours.
+    internal const ENPCInfoType ChatType = ENPCInfoType.WroteDeathInRoom;
     internal static System.IntPtr JustTold; // the NPC whose next testimony log is ours
     internal static bool TakeJustTold(NPCController npc)
     {
@@ -152,10 +154,12 @@ static class ScrapWitnessTextPatch
 
     // GetTextByLogDataWitness is the meeting's (the list you pick from and the posted bubble), so it gets the full
     // sentence there; the investigation notebook keeps the short line.
-    static void Postfix(System.Reflection.MethodBase __originalMethod, ActivityLog.LogData logData, ref string __result)
+    // A prefix that skips the game's builder: it has no text for our type and may throw on it.
+    static bool Prefix(System.Reflection.MethodBase __originalMethod, ActivityLog.LogData logData, ref string __result)
     {
-        if (!TakadaWitness.IsOurs(logData)) return;
+        if (!TakadaWitness.IsOurs(logData)) return true;
         __result = __originalMethod.Name == nameof(LogBaseService.GetTextByLogDataWitness) ? TakadaWitness.ChatText(logData) : TakadaWitness.Text(logData);
+        return false;
     }
 }
 
