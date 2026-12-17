@@ -27,25 +27,25 @@ This does two things:
 2. On GitHub: **Releases** â†’ **Draft a new release**. Make a tag like `v0.3.0` and attach `dist\ExtraPages.zip`.
 
 ## Layout
-The C# sources (`.cs` files) are all in `src/`.
+The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Core/` (frameworks and settings), `Roles/` (each role's own mechanics), `Gameplay/` (changes for everyone) and `UI/` (cards and cosmetics).
 
 | Path | What it is |
 |---|---|
-| `Roles.cs` | **The list of roles.** Add new roles here. |
-| `CustomRole.cs` | Role framework: handing roles out, names, cards, and who picked what. |
-| `Ability.cs` | Ability framework: copies the game's HUD button, and handles the icon, key, click and cooldown. |
+| `Core/Roles.cs` | **The list of roles.** Add new roles here. |
+| `Core/CustomRole.cs` | Role framework: handing roles out, names, cards, and who picked what. |
+| `Core/Ability.cs` | Ability framework: copies the game's HUD button, and handles the icon, key, click and cooldown. |
 | `Plugin.cs` | Entry point and settings; name tags and intro text; the per-frame loop. |
-| `TrainingCard.cs` / `RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
-| `VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
+| `UI/TrainingCard.cs` / `UI/RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
+| `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
 | `assets/icons/` | Ability icons: white PNGs, which the game tints. |
-| `assets/loading/` | Loading screen images: one is picked at random per tip (`LoadingScreen.cs`, which also holds the tips). |
+| `assets/loading/` | Loading screen images: one is picked at random per tip (`UI/LoadingScreen.cs`, which also holds the tips). |
 | `installer/` | The player installer: two `.bat` files that run `setup.ps1`. |
 | `CLAUDE.md`, `.claude/skills/dnkw-modding/` | Guide to the game's internals and how to patch them (for people and for Claude Code). `scripts/decompile.ps1` there decompiles the game into `decompiled/`, which is git-ignored. |
 
 The release zip contains the `.bat` files, plus a `files\` folder holding `setup.ps1`, BepInEx 6.0.0-be.793 (copied from your install, without the interop, cache, config and logs it generated) and the mod.
 
 ## Adding a role
-Add an entry to `Roles.cs`, following Shinigami Eyes:
+Add an entry to `Core/Roles.cs`, following Shinigami Eyes:
 
 ```cs
 internal static readonly CustomRole Watari = CustomRole.Add(new CustomRole

@@ -192,3 +192,32 @@ Advice_2012: Try <color=#fb4b3f>lying about your ID being stolen</color> before 
 
 === Shooter ===
 Advice_2011: If you're selected to check a suspect's possessions and they <color=#fb4b3f>don't have any IDs or the Death Note</color>, / setting your sights on whoever nominated them isn't the worst idea.
+
+#################### MOD ROLE HINTS (Extra Pages roles) ####################
+These replace about half of the in-match pop-ups for a player who has that role. Write one per line as "Hint: text".
+The group name must match the role's name exactly.
+
+=== Misa Amane ===
+Hint: Your *Shinigami Eyes* work only once. Save them for the player you suspect is L.
+Hint: Tell Kira what your eyes saw, you will only be able to see them during the match.
+
+=== Naomi Misora ===
+Hint: Your ID is *fake*. The first time Kira writes the name from it, nothing happens.
+Hint: Let Kira steal your ID. A wasted page is a page that didn't kill anyone.
+
+=== Raye Penber ===
+Hint: If Naomi dies, *her notebook* comes to you. Read it before the next meeting.
+Hint: Keep an eye on Naomi. Whoever was near her when she died is worth asking about.
+
+=== Kiyomi Takada ===
+Hint: Your *scrap of the Death Note* writes one name, once. Use it when Kira can't.
+Hint: NPCs nearby can see you writing on the scrap. Check the room before you use it.
+
+=== L's Successor ===
+Hint: If Kira kills L, *you take over*. Stay alive and stay quiet.
+Hint: Don't let anyone know you're the Successor, or Kira will come for you next.
+
+=== Touta Matsuda ===
+Hint: In a meeting, hover a player's card and press *Shoot*. You only get one bullet.
+Hint: Shoot someone on Kira's team and they die. Miss, and *you* die instead.
+Hint: Shoot the real Kira and the match ends on the spot.

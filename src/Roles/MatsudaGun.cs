@@ -145,7 +145,12 @@ static class MatsudaGun
         if (!CanShoot(me) || target == null || target.IsDead || target.ActorID == me.ActorID) return;
         if (!buttons.TryGetValue(card.Pointer, out var slot) || slot.Shoot == null || slot.Vote == null)
         {
-            slot = Make(card);
+            // Only a destroyed button is rebuilt: the game builds new cards each meeting, or swaps a card's Vote button.
+            // A Shoot button whose Vote went away goes too, or it would sit there with nothing to lay it out.
+            var why = slot == null ? "new card" : slot.Shoot == null ? "card rebuilt" : "Vote button replaced";
+            if (slot?.Shoot != null) Object.Destroy(slot.Shoot);
+            foreach (var k in buttons.Where(e => e.Value.Shoot == null).Select(e => e.Key).ToList()) buttons.Remove(k); // last meeting's
+            slot = Make(card, why);
             if (slot == null) return;
             buttons[card.Pointer] = slot;
         }
@@ -209,7 +214,7 @@ static class MatsudaGun
         slot.Shoot.SetActive(false);
     }
 
-    static Slot Make(MeetingPlayer card)
+    static Slot Make(MeetingPlayer card, string why)
     {
         var vote = card.VoteButtonDefaultSize;
         if (vote == null) return null;
@@ -230,7 +235,7 @@ static class MatsudaGun
         foreach (var t in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) if (t.Pointer != btn.KeyText?.Pointer) t.text = "Shoot";
 
         var voteRt = vote.GetComponent<RectTransform>();
-        Plugin.Logger.LogInfo($"Matsuda: Shoot button added for {target?.CharacterName} (Vote {voteRt.rect.width}x{voteRt.rect.height})");
+        Plugin.Logger.LogInfo($"Matsuda: Shoot button added for {target?.CharacterName} ({why})");
         go.SetActive(false);
         return new Slot { Shoot = go, Vote = voteRt, VoteScale = voteRt.localScale, Base = voteRt.localPosition, Written = new Vector3(float.NaN, 0, 0) };
     }

@@ -28,7 +28,7 @@ class CustomRole
     public string IntroVerb = "You are";            // start-of-match intro: "<IntroVerb> <Name>"
     public List<Ability> Abilities = new();         // shown to the player who has the role
     // Set to change one of the game's own roles instead: every player of these roles has it. No card, no handing out, no renaming.
-    public EPlayerRoleDetail[] Upgrades;
+    public EPlayerRoleDetail[] Upgrades = null; // "= null": no role uses it right now, which made the build warn
     internal bool IsUpgrade => Upgrades != null;
     // No card: the host gives it to one random player of the base role each match (role selection doesn't apply).
     public bool NoCard;

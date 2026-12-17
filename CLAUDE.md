@@ -11,18 +11,20 @@ Extra Pages is a BepInEx 6 (IL2CPP) mod for **DEATH NOTE Killer Within** (DNKW) 
 - Logs: `<game>\BepInEx\LogOutput.log`. Every patch logs `Patched X.Y` at startup. A missing line means the target signature changed.
 
 ## Layout
-All `.cs` files are in `src/`.
+All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ability framework, settings), `Roles/` (each role's own mechanics), `Gameplay/` (changes for everyone) and `UI/` (cards and cosmetics).
 
 | File | Role |
 |---|---|
 | `Plugin.cs` | Entry point (`BasePlugin.Load`): settings, patches one `[HarmonyPatch]` class at a time, name-label and intro-text patches, and `ShinigamiBehaviour`, the per-frame loop (once a second: find players, hand out roles, refresh abilities). |
-| `Roles.cs` | **The list of roles.** Add a role here. |
-| `CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property), renaming, cards, role-selection picks (`mod_role` player property). |
-| `Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses (`mod_uses:*` room property when shared), lock syncing. |
-| `TrainingCard.cs`, `RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
-| `NaomiFakeIdPatch.cs`, `RayeNotebook.cs`, `TakadaScrap.cs`, `TakadaWitness.cs` | Role-specific mechanics. |
-| `HintsPatch.cs`, `LoadingScreen.cs`, `MenuBackground.cs`, `OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
-| `VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
+| `Core/Roles.cs` | **The list of roles.** Add a role here. |
+| `Core/CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property), renaming, cards, role-selection picks (`mod_role` player property). |
+| `Core/Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses (`mod_uses:*` room property when shared), lock syncing. |
+| `UI/TrainingCard.cs`, `UI/RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
+| `Roles/` | Role-specific mechanics: `NaomiFakeIdPatch`, `RayeNotebook`, `TakadaScrap`, `TakadaWitness`, `Successor`(`CutIn`), `MatsudaGun`. |
+| `Core/RoomRoleSettings.cs` | The role rows (Disabled/Enabled/Random) in the room and Training settings. |
+| `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
+| `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
+| `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
 | `assets/` | Icons (white PNGs, tinted by the game), loading images, `hints/hints.txt`. |
 | `installer/` | The player installer (`.bat` files plus `setup.ps1`). |
 
