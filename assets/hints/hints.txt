@@ -219,5 +219,4 @@ Hint: Don't let anyone know you're the Successor, or Kira will come for you next
 
 === Touta Matsuda ===
 Hint: In a meeting, hover a player's card and press *Shoot*. You only get one bullet.
-Hint: Shoot someone on Kira's team and they die. Miss, and *you* die instead.
-Hint: Shoot the real Kira and the match ends on the spot.
+Hint: Shoot someone on Kira's team during a meeting and they die. Miss, and *you* die instead.

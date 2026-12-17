@@ -65,13 +65,17 @@ static class HintsPatch
         if (table == ELocalizeTable.AdviceText && RoleHint(key) is { } hint) result = hint;
     }
 
-    // Picked from the key, so a pop-up shows the same hint each time its text is fetched; every other key keeps its text.
+    // Every other pop-up key (by hash) shows a role hint. Each such key gets the role's next hint in turn the first time
+    // it's fetched and keeps it, so a pop-up whose text is fetched again doesn't change, but new pop-ups go through all hints.
+    static readonly Dictionary<(string, string), string> picked = new(); // (role, key) -> its hint
+    static int next;
     static string RoleHint(string key)
     {
         var name = CustomRole.Of(ShinigamiBehaviour.Me)?.Name;
         if (name == null || !roleHints.TryGetValue(name, out var hints) || hints.Count == 0) return null;
-        var h = key.Aggregate(17, (a, c) => a * 31 + c) & int.MaxValue; // string.GetHashCode differs between runs
-        return h % 2 == 0 ? hints[h / 2 % hints.Count] : null;
+        if ((key.Aggregate(17, (a, c) => a * 31 + c) & 1) != 0) return null; // string.GetHashCode differs between runs
+        if (!picked.TryGetValue((name, key), out var hint)) picked[(name, key)] = hint = hints[next++ % hints.Count];
+        return hint;
     }
 
     [HarmonyPostfix, HarmonyPatch(nameof(global::ResourceManager.GetText), typeof(ELocalizeTable), typeof(string), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
