@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.1.8"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.1.9"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -192,6 +192,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         TakadaWitness.Tick();
         Successor.Tick(players);
         MatsudaGun.Tick(players, Me);
+        NaomiFakeIdPatch.Tick();
         // Relabel once when we get a role, since the game may not refresh the label by itself.
         var mine = CustomRole.Of(Me);
         if (mine != null && mine != labelledRole && Me.nameUI != null) NameLabelPatch.Apply(Me.nameUI);

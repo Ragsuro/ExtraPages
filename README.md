@@ -30,7 +30,7 @@ In public matchmaking the mod does nothing, so you can still play normal matches
 Every mod role is secretly given to one player at the start of each match, on top of their normal role: a Naomi is still an Investigator underneath, and plays by the Investigator's rules. Who gets which role is random every match. A role only appears if there's a player of its base role free to take it.
 
 ### Naomi Misora
-An Investigator who carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and she gets her ID back. After that, her real ID can be stolen like anyone else's.
+An Investigator who carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and she gets her ID back. At the next meeting she's told her fake ID went missing. After that, her real ID can be stolen like anyone else's.
 
 ### Raye Penber
 An Investigator, and Naomi's fiancé. If Naomi really dies, he gets a copy of her notebook, whether or not anyone picks it up. Kira's team is only told that her notes were passed on, not to whom. Raye can't pass her notes on, and they're lost when he dies.

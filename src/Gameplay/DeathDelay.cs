@@ -7,7 +7,7 @@ using EGameState = Game.GameStateManager.EGameState;
 
 namespace ExtraPages;
 
-// Delayed Death Note kills: whoever writes a name picks Instant / 10s / 30s / 60s on the Death Note screen.
+// Delayed Death Note kills: whoever writes a name picks Instant / 10s / 15s / 20s on the Death Note screen.
 // A written name already waits in GameStateManager.DeathList until the host's TickWrittenDeathList finds it due
 // (TargetDay <= today). A delayed write is sent with TargetDay = Marker + seconds/10, so the game itself skips it;
 // once the time is up the host sets TargetDay back to today and the game's normal kill runs (same death, same place).
@@ -15,7 +15,7 @@ namespace ExtraPages;
 static class DeathDelay
 {
     const byte Marker = 200; // no match reaches day 200
-    static readonly int[] Options = { 0, 10, 30, 60 };
+    static readonly int[] Options = { 0, 10, 15, 20 };
     static int selected; // seconds; this PC's choice, kept for the rest of the match
     static readonly Dictionary<(byte, byte, byte), float> due = new(); // (writer, victim, location) -> Time.time it fires
 
