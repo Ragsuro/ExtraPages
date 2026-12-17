@@ -15,6 +15,7 @@ static class NaomiFakeIdPatch
 {
     const string UsedKey = "mod_naomi_fake_used"; // room property, set by the host once the fake has been written
     static bool usedHere;                         // this client already cancelled the fake kill this match
+    static PlayerMovement tellNaomi;              // on Naomi's PC: her fake is gone, tell her at the next meeting (not that it was written)
 
     static bool Used()
     {
@@ -39,6 +40,7 @@ static class NaomiFakeIdPatch
         naomi.ResetDayStartStolenIDToday(); // the game allows one ID theft per player per day; the fake one shouldn't count
         TakeIdBackFromHolder(naomi.ActorID);
         ShowFakeDeathToKira(naomi);
+        if (naomi.IsMyPlayer) tellNaomi = naomi; // not at once: she'd know exactly when Kira wrote it
         Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.CharacterName}; Death Note entry dropped, ID taken back");
         return false;
     }
@@ -86,10 +88,51 @@ static class NaomiFakeIdPatch
         PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
     }
 
+    // Once a second: when a meeting opens, Naomi learns her fake ID is gone. Only that: not that Kira wrote it.
+    internal static void Tick()
+    {
+        if (tellNaomi == null || ShinigamiBehaviour.Hud?.IsMeetingOpen != true) return;
+        // The game's own "your ID was stolen" window (what a real theft shows), so it reads like a theft, not a write.
+        try { ShinigamiBehaviour.Hud.ShowIDStolen(tellNaomi); FakeIdWindowText.Apply(); }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: ID stolen window failed: {e.Message}"); }
+        Plugin.Logger.LogInfo("Naomi: showed her the ID stolen window at the meeting");
+        tellNaomi = null;
+    }
+
     // Between matches. The host clears the room flag for the next match.
     internal static void ResetMatch()
     {
         usedHere = false;
+        tellNaomi = null;
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient && Used()) SetRoomUsed(false);
+    }
+}
+
+// The stolen-ID window's message is fixed text in the game's UI. For Naomi's fake we swap "ID" for "fake ID" while it's
+// open, and put the game's text back when it closes so a later real theft reads normally.
+[HarmonyPatch(typeof(IDCardStolenWindow), nameof(IDCardStolenWindow.Hide))]
+static class FakeIdWindowText
+{
+    const string Text = "Hmm, appears your fake ID has been stolen.\nWhoever you came in contact with must've taken it.";
+    static TMPro.TextMeshProUGUI label;
+    static string original;
+
+    internal static void Apply()
+    {
+        var window = UnityEngine.Object.FindObjectOfType<IDCardStolenWindow>();
+        if (window == null) return;
+        // The message is the window's longest text outside the ID card itself.
+        label = window.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true)
+            .Where(t => window.IDCard == null || !t.transform.IsChildOf(window.IDCard.transform))
+            .OrderByDescending(t => t.text?.Length ?? 0).FirstOrDefault();
+        if (label == null) return;
+        original = label.text;
+        label.text = Text;
+    }
+
+    static void Postfix()
+    {
+        if (label != null && original != null) label.text = original;
+        label = null; original = null;
     }
 }

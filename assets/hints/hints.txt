@@ -203,7 +203,6 @@ Hint: Tell Kira what your eyes saw, you will only be able to see them during the
 
 === Naomi Misora ===
 Hint: Your ID is *fake*. The first time Kira writes the name from it, nothing happens.
-Hint: Let Kira steal your *fake* ID. A wasted page is a page that didn't kill anyone.
 
 === Raye Penber ===
 Hint: If Naomi dies, her *Investigation Log* comes to you.

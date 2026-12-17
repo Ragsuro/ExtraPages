@@ -19,61 +19,77 @@ Close the game first, because a running game locks the DLL. Then run:
 dotnet build -c Release
 ```
 This does two things:
-- Installs `ExtraPages.dll` and `assets\` (icons, loading images) into your game, so you can test right away.
+- Installs `ExtraPages.dll` and everything in `assets\` into your game, so you can test right away.
 - Creates **`dist\ExtraPages.zip`**, the file players download.
 
+## Testing
+- **Training** is offline: the other characters are dummies your PC runs as the host. Mod roles appear there too. Their rows are in the Training settings.
+- **A private room with a second PC** is the only way to test anything networked (host vs. client, two real players).
+- Every patch logs `Patched X.Y` at startup in `BepInEx\LogOutput.log`. A missing line means a game update changed that method.
+
 ## Release
-1. Bump the version in `[BepInPlugin(...)]` in `Plugin.cs`, then build.
-2. On GitHub: **Releases** â†’ **Draft a new release**. Make a tag like `v0.3.0` and attach `dist\ExtraPages.zip`.
+1. Bump `Version` in `Plugin.cs`. Players compare it in rooms, so bump it for every release. Then build.
+2. On GitHub: **Releases** → **Draft a new release**. Make a tag like `v0.2.0` and attach `dist\ExtraPages.zip`.
 
 ## Layout
 The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Core/` (frameworks and settings), `Roles/` (each role's own mechanics), `Gameplay/` (changes for everyone) and `UI/` (cards and cosmetics).
 
 | Path | What it is |
 |---|---|
+| `Plugin.cs` | Entry point and settings; name tags and intro text; the per-frame loop (once a second: find players, hand out roles, refresh abilities). |
 | `Core/Roles.cs` | **The list of roles.** Add new roles here. |
 | `Core/CustomRole.cs` | Role framework: handing roles out, names, cards, and who picked what. |
-| `Core/Ability.cs` | Ability framework: copies the game's HUD button, and handles the icon, key, click and cooldown. |
-| `Plugin.cs` | Entry point and settings; name tags and intro text; the per-frame loop. |
-| `UI/TrainingCard.cs` / `UI/RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
+| `Core/Ability.cs` | Ability framework: copies the game's HUD button, and handles the icon, key, click, cooldown and uses. |
+| `Core/RoomRoleSettings.cs` | The Disabled/Enabled/Random row for each role in the room and Training settings. |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
+| `Roles/` | Each role's own mechanics: Naomi's fake ID, Raye's notebook, Naomi and Raye's intro and arrows, Takada's scrap and witnesses, Matsuda's gun, the Successor. |
+| `Gameplay/DeathDelay.cs` | Delayed Death Note kills. |
+| `Gameplay/WatariEvidence.cs` | Lets Watari take vindicating evidence. |
+| `UI/` | Role cards (Training and role selection), hints, loading screen, menu background, opening movie. |
 | `assets/icons/` | Ability icons: white PNGs, which the game tints. |
-| `assets/loading/` | Loading screen images: one is picked at random per tip (`UI/LoadingScreen.cs`, which also holds the tips). |
+| `assets/loading/` | Loading screen images. One is picked at random together with the game's own tips (`UI/LoadingScreen.cs`, which also holds the mod's tip lines). |
+| `assets/hints/hints.txt` | Hint lines, plus one section per mod role. |
+| `assets/letters/` | Player badges K to P (our own art), for if lobbies ever grow past 10. Not used yet. |
+| `assets/cutin/`, `assets/menu/`, `assets/opening/`, `assets/sounds/` | The Successor's cut-in, the menu background frames, the opening movie, Matsuda's gunshot. |
 | `installer/` | The player installer: two `.bat` files that run `setup.ps1`. |
 | `CLAUDE.md`, `.claude/skills/dnkw-modding/` | Guide to the game's internals and how to patch them (for people and for Claude Code). `scripts/decompile.ps1` there decompiles the game into `decompiled/`, which is git-ignored. |
 
 The release zip contains the `.bat` files, plus a `files\` folder holding `setup.ps1`, BepInEx 6.0.0-be.793 (copied from your install, without the interop, cache, config and logs it generated) and the mod.
 
 ## Adding a role
-Add an entry to `Core/Roles.cs`, following Shinigami Eyes:
+Add an entry to `Core/Roles.cs`, following Misa Amane:
 
 ```cs
-internal static readonly CustomRole Watari = CustomRole.Add(new CustomRole
+internal static readonly CustomRole Misa = CustomRole.Add(new CustomRole
 {
-    Name = "Watari",
-    BaseRole = EPlayerRoleDetail.Investigator,   // what the game treats the player as
+    Name = "Misa Amane",
+    BaseRole = EPlayerRoleDetail.KillerHelp,     // what the game treats the player as
+    NoCard = true,                               // handed out at random, no role-selection card
     Description = "...",                         // shown on the role card and in the settings file
-    IntroVerb = "You are",                       // intro reads "You are Watari" (optional)
-    Abilities =
-    {
-        new Ability { Name = "Warn", IconFile = "warn.png", Key = Key.Digit2, Cooldown = 120f, Use = me => ... },
-    },
+    Abilities = { ShinigamiEyesAbility(cooldown: 0f, usesPerMatch: 1) },
 });
 ```
 
 That's all. The role automatically gets:
-- a card in the Training menu and in multiplayer role selection (private rooms only),
-- an on/off line in the settings file,
-- handed out by the host each match: to a player who picked its card when role selection is on, or to a random player of the base role when it's off,
-- its name on the name tag and in the start-of-match intro,
+- a Disabled/Enabled/Random line in the settings file and a row in the room and Training settings,
+- handed out by the host as the match starts, to one random free player of the base role (in a random role order, so no role always gets first pick). Without `NoCard`, it also gets a card in the Training menu and in role selection, and a player who picked that card gets it,
+- its name on the name tag and in the start-of-match intro (`IntroVerb`, default "You are"),
 - its ability buttons, shown only to the player who has the role.
 
-**Changing one of the game's own roles** (no card): set `Upgrades` instead of `BaseRole`, e.g. `Upgrades = new[] { EPlayerRoleDetail.KillerHelp }`. Every player of those roles gets its abilities; the name stays the game's. See `KiraFollower` in `Roles.cs`.
+The host stores who has each role in a `mod_holder:<role>` room property, so every PC knows. `Roles.Naomi.ActorId` and `Roles.Naomi.Has(player)` read it.
 
-**Abilities:** `UsesPerMatch` limits uses (0 = unlimited). `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `assets/icons/`. Each ability goes in the next free HUD slot to the left of Action.
+**Changing one of the game's own roles** (no card, no handing out): set `Upgrades` instead of `BaseRole`, e.g. `Upgrades = new[] { EPlayerRoleDetail.KillerHelp }`. Every player of those roles gets its abilities; the name stays the game's.
 
-The effect itself is up to you. Info-only effects (like Shinigami Eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host and need networking code.
+**Testing a `NoCard` role in Training:** set `InTraining = true` to give it a Training card anyway.
+
+**Abilities:** `UsesPerMatch` limits uses (0 = unlimited); `SharedUses` makes them shared by everyone with the role. `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `assets/icons/`. Each ability goes in the next free HUD slot to the left of Action.
+
+The effect itself is up to you, usually in its own file in `Roles/`. Info-only effects (like Misa's eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host (or the PC that owns the object) and need networking code. Read the `dnkw-modding` skill first: it explains the game's Send/On message pairs and who runs what.
+
+**Clean up between matches:** give your feature a `ResetMatch()` and call it from the reset line in `Plugin.Refresh`. The host clears its `mod_*` room properties there.
 
 ## Rules
 - Features run only offline (Training) or in private rooms (`ShinigamiBehaviour.InPrivateRoom`). Keep it that way.
-- Never commit game files, `BepInEx\interop` DLLs or extracted game art.
+- One feature per `[HarmonyPatch]` class: `Plugin.Load` patches them one at a time, so a game update that breaks one patch only loses that feature.
+- Shared mod state goes in Photon custom properties named `mod_*` (room properties for match state the host owns, player properties for per-player choices). Don't use Photon event codes below 200: the game uses them.
+- Never commit game files, `BepInEx\interop` DLLs, extracted game art (keep it in the git-ignored `extracted/`) or `decompiled/`.
