@@ -207,6 +207,13 @@ class CustomRole
 
     // ---- Name: the role's name in place of the base role's ----
     // Swaps only the plain base-role name inside the game's colored text, so the team color survives.
+    // Revealed with a role that isn't theirs (the game's "FakeRevealedRole" name, e.g. a Kira Follower faking evidence).
+    internal static bool ShowsFakeRole(PlayerMovement p) => p.IsRoleRevealed && p.RevealedRoleDetail != p.RoleDetail;
+    // Revealed by evidence: the evidence clears their side, so everyone sees the base role ("Investigator"). The mod name
+    // stays for whoever knew it already: themselves, a partner (Naomi <-> Raye) and anyone who saw it with the eyes.
+    internal static bool HideModName(PlayerMovement p) =>
+        p.IsRoleRevealed && !p.IsMyPlayer && !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
+
     internal string Rename(string colored)
     {
         var plain = RoleNameUtils.GetRoleNameByRoleDetail(BaseRole, true);

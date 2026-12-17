@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.1.7"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.1.8"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -64,7 +64,13 @@ static class NameLabelPatch
     {
         var chara = ui.AssignedCharacter;
         if (chara == null || ui.RoleText == null) return;
+        if (WatariReveal.Hide(chara))
+        {
+            if (ui.RoleText.gameObject.activeSelf && !string.IsNullOrEmpty(ui.RoleText.text)) ui.RoleText.text = WatariReveal.Investigator(false);
+            return;
+        }
         var role = CustomRole.Of(chara);
+        if (role != null && (CustomRole.ShowsFakeRole(chara) || CustomRole.HideModName(chara))) role = null; // the game's own name stays (fake or evidence reveal)
         var eyes = Revealed.Contains(chara.ActorID);
         var revealed = eyes || Known.Contains(chara.ActorID);
         // A mod role's own label: only on screens that already show its role (its own, or its teammates').
@@ -89,7 +95,11 @@ static class RoleNamePatch
 {
     static void Postfix(PlayerMovement __instance, bool withoutColor, ref string __result)
     {
-        if (string.IsNullOrEmpty(__result) || CustomRole.Of(__instance) is not { } role) return;
+        if (string.IsNullOrEmpty(__result)) return;
+        if (WatariReveal.Hide(__instance)) { __result = WatariReveal.Investigator(withoutColor); return; }
+        if (CustomRole.Of(__instance) is not { } role) return;
+        if (CustomRole.ShowsFakeRole(__instance)) return; // the game shows a faked role here: renaming it would give the real one away
+        if (CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
         __result = withoutColor ? role.Name : role.Rename(__result);
     }
 }
