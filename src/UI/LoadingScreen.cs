@@ -20,7 +20,13 @@ static class LoadingScreenPatch
     static void AfterSetTips(TipsController __instance)
     {
         Load();
-        sprite = sprites.Length > 0 ? sprites[Random.Range(0, sprites.Length)] : null;
+        // One draw over the game's tips and ours together, so neither side is favoured.
+        // ChangeTips sizes uniqueRandom to the game's tip list before calling SetTips.
+        var r = __instance.uniqueRandom;
+        int game = r == null ? 0 : Mathf.Max(0, r.max - r.min);
+        int pick = Random.Range(0, sprites.Length + game);
+        if (pick >= sprites.Length) { sprite = null; tip = null; return; } // the game's own tip stays
+        sprite = sprites[pick];
         tip = Tips[Random.Range(0, Tips.Length)];
         Apply(__instance);
     }
