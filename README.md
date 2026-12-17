@@ -5,19 +5,15 @@ A fan-made mod for **DEATH NOTE Killer Within** that adds new roles. It only wor
 ## Install
 
 1. Download **`ExtraPages.zip`** from the [latest release](../../releases/latest).
-2. Right-click the zip → **Extract All…** → **Extract**.
-3. In the extracted folder, double-click **`Install Extra Pages.bat`**.
-
-The installer finds your game by itself. If it can't, it asks you to pick the game folder.
+2. Open your game folder: in Steam, right-click **DEATH NOTE Killer Within** → **Manage** → **Browse local files**.
+3. Open the zip and drag **everything inside it** into the game folder (next to `DEATH NOTE Killer Within.exe`). If Windows asks, choose **Replace the files**.
 
 Then start the game from Steam. **The first launch takes a few minutes, and the window may stay blank. That's normal, just wait.** After that, the game starts at its usual speed.
 
 To check it worked, open **Training**: the settings list has a row for each mod role (Naomi Misora, Raye Penber and so on), each set to Disabled, Enabled or Random.
 
-> **Windows protected your PC?** Click **More info** → **Run anyway**. This appears because the installer isn't from a known publisher.
-
-**Update:** download the new zip and run the installer again.
-**Uninstall:** double-click **`Uninstall Extra Pages.bat`**.
+**Update:** close the game, download the new zip and drag its contents in again, replacing the files.
+**Uninstall:** close the game and delete these from the game folder: the `BepInEx` and `dotnet` folders, and `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt`. The game is then back to normal.
 
 ## Playing with friends
 
@@ -65,7 +61,7 @@ Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap
 | Problem | Fix |
 |---|---|
 | The first launch is stuck on a blank window | Wait 5 minutes. If it's still stuck, close the game and start it again. |
-| No mod roles in the Training settings | Run `Install Extra Pages.bat` again, and check that the game folder it shows is right. |
+| No mod roles in the Training settings | Check that `winhttp.dll` and the `BepInEx` folder are right next to `DEATH NOTE Killer Within.exe`, not in a subfolder. If not, drag the zip's contents in again. |
 | Nothing happens in a match | Everyone needs the mod, the room must be private, and the roles must be Enabled or Random. A role also needs a free player of its base role (an Investigator for Naomi, Raye, Matsuda and the Successor; a Kira Follower for Misa and Takada). |
 
 Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder.

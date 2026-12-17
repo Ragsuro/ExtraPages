@@ -27,7 +27,6 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
 | `assets/` | Icons (white PNGs, tinted by the game), loading images, `hints/hints.txt`. |
-| `installer/` | The player installer (`.bat` files plus `setup.ps1`). |
 
 ## Rules
 - **Mod features run only offline (Training) or in private rooms** (`ShinigamiBehaviour.InPrivateRoom`). Never let them reach public matchmaking.

@@ -51,10 +51,9 @@ The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Co
 | `assets/hints/hints.txt` | Hint lines, plus one section per mod role. |
 | `assets/letters/` | Player badges K to P (our own art), for if lobbies ever grow past 10. Not used yet. |
 | `assets/cutin/`, `assets/menu/`, `assets/opening/`, `assets/sounds/` | The Successor's cut-in, the menu background frames, the opening movie, Matsuda's gunshot. |
-| `installer/` | The player installer: two `.bat` files that run `setup.ps1`. |
 | `CLAUDE.md`, `.claude/skills/dnkw-modding/` | Guide to the game's internals and how to patch them (for people and for Claude Code). `scripts/decompile.ps1` there decompiles the game into `decompiled/`, which is git-ignored. |
 
-The release zip contains the `.bat` files, plus a `files\` folder holding `setup.ps1`, BepInEx 6.0.0-be.793 (copied from your install, without the interop, cache, config and logs it generated) and the mod.
+The release zip is laid out like the game folder, so players drag its contents straight in. It holds BepInEx 6.0.0-be.793 (copied from your install, without the interop, cache, config and logs it generated) and the mod.
 
 ## Adding a role
 Add an entry to `Core/Roles.cs`, following Misa Amane:

@@ -32,8 +32,8 @@
     <Copy SourceFiles="@(Assets)" DestinationFiles="@(Assets->'$(GameDir)\BepInEx\plugins\ExtraPages\assets\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
-  <!-- Release builds also make dist\ExtraPages.zip for players: the two .bat files at the top, and in files\ the
-       installer script, BepInEx (taken from your install, minus everything it generated on your PC) and the mod. -->
+  <!-- Release builds also make dist\ExtraPages.zip for players, laid out like the game folder so they can drag its
+       contents in: BepInEx (taken from your install, minus everything it generated on your PC) and the mod. -->
   <Target Name="PackageRelease" AfterTargets="CopyToPlugins" Condition="'$(Configuration)' == 'Release'">
     <PropertyGroup>
       <Stage>$(BaseIntermediateOutputPath)package\</Stage>
@@ -44,13 +44,11 @@
       <Loader Include="$(GameDir)\winhttp.dll;$(GameDir)\doorstop_config.ini;$(GameDir)\.doorstop_version;$(GameDir)\changelog.txt" />
     </ItemGroup>
     <RemoveDir Directories="$(Stage)" />
-    <Copy SourceFiles="installer\Install Extra Pages.bat;installer\Uninstall Extra Pages.bat" DestinationFolder="$(Stage)" />
-    <Copy SourceFiles="installer\setup.ps1" DestinationFolder="$(Stage)files" />
-    <Copy SourceFiles="@(Loader)" DestinationFolder="$(Stage)files" />
-    <Copy SourceFiles="@(BepInExCore)" DestinationFiles="@(BepInExCore->'$(Stage)files\BepInEx\core\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Copy SourceFiles="@(DotnetRuntime)" DestinationFiles="@(DotnetRuntime->'$(Stage)files\dotnet\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(Stage)files\BepInEx\plugins" />
-    <Copy SourceFiles="@(Assets)" DestinationFiles="@(Assets->'$(Stage)files\BepInEx\plugins\ExtraPages\assets\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(Loader)" DestinationFolder="$(Stage)" />
+    <Copy SourceFiles="@(BepInExCore)" DestinationFiles="@(BepInExCore->'$(Stage)BepInEx\core\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(DotnetRuntime)" DestinationFiles="@(DotnetRuntime->'$(Stage)dotnet\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(Stage)BepInEx\plugins" />
+    <Copy SourceFiles="@(Assets)" DestinationFiles="@(Assets->'$(Stage)BepInEx\plugins\ExtraPages\assets\%(RecursiveDir)%(Filename)%(Extension)')" />
     <MakeDir Directories="dist" />
     <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="dist\ExtraPages.zip" Overwrite="true" />
     <Message Importance="high" Text="Release zip: $(MSBuildProjectDirectory)\dist\ExtraPages.zip" />
