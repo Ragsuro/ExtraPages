@@ -97,12 +97,59 @@ static class GroupTrainingSpawnPatch
                 parts.Add($"{no.ObjectID}:{d.ActorID}:{PlayScene.GetDummyModelID(d.ActorID)}");
             }
             var props = new PhotonHashtable();
-            Il2CppSystem.Object key = GroupTraining.Key, value = string.Join(";", parts);
+            var list = string.Join(";", parts);
+            Il2CppSystem.Object key = GroupTraining.Key, value = list;
             props[key] = value;
             PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
-            Plugin.Logger.LogInfo($"Group Training: {players} players, added {parts.Count} dummies ({value})");
+            Plugin.Logger.LogInfo($"Group Training: {players} players, added {parts.Count} dummies ({list})");
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Group Training: spawning dummies failed: {e}"); }
+    }
+}
+
+// The "near danger" tracker lists the players once, before our dummies join, then throws every frame on a player it doesn't
+// know (NearConditionService.GetProximityPlayerData). Give it the missing ones first.
+[HarmonyPatch(typeof(NearConditionService), nameof(NearConditionService.GetProximityPlayerData))]
+static class GroupTrainingNearPatch
+{
+    static void Prefix(NearConditionService __instance, Il2CppSystem.Collections.Generic.List<PlayerMovement> playerList)
+    {
+        var data = __instance.proximityPlayerTimeData;
+        if (playerList == null || data == null || !__instance.isInitialized || !ShinigamiBehaviour.InPrivateRoom) return;
+        foreach (var p in playerList)
+            if (p != null && !data.ContainsKey(p)) data[p] = new NearConditionService.TimeData(0f);
+    }
+}
+
+// Host: dummies vote in meetings only when the host is alone (MeetingWindow.Tick_SelectVote checks PlayerCount == 1).
+// With friends there, make every living dummy vote Skip, the same message the game sends for its own dummies.
+[HarmonyPatch(typeof(MeetingWindow))]
+static class GroupTrainingVotePatch
+{
+    static readonly HashSet<int> sent = new(); // once per meeting: wasVoted is set only when the vote comes back
+
+    [HarmonyPostfix, HarmonyPatch(nameof(MeetingWindow.Enter_SelectVote))]
+    static void NewMeeting() => sent.Clear();
+
+    [HarmonyPostfix, HarmonyPatch(nameof(MeetingWindow.Tick_SelectVote))]
+    static void SkipForDummies(MeetingWindow __instance)
+    {
+        try
+        {
+            if (!GroupTraining.On || !PhotonNetwork.IsMasterClient) return;
+            var gsm = EngineStrictSingleton<GameStateManager>.Instance;
+            var list = __instance.InputContent?.MeetingPlayerList;
+            if (gsm == null || gsm.PlayerCount <= 1 || list == null) return; // alone: the game votes for them
+            foreach (var mp in list)
+            {
+                var p = mp?.AssignedPlayer;
+                if (p == null || !p.IsDummy || p.IsDead || mp.wasVoted || !sent.Add(p.ActorID)) continue;
+                var msg = __instance.GetNewMsg();
+                msg.MsgType = 2; msg.InputSet = true; msg.InputValue = MeetingInputContent.SkipSelectIndex; msg.SenderID = p.ActorID;
+                __instance.SendMyMessage(msg);
+            }
+        }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Group Training: dummy skip votes failed: {e}"); }
     }
 }
 
