@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.1.65"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.1.7"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -104,6 +104,7 @@ static class TimelineTextPatch
     static float introUntil;
     static bool searched;
     static TMPro.TMP_Text[] texts = System.Array.Empty<TMPro.TMP_Text>();
+    static TMPro.TMP_Text[] partnerTexts = System.Array.Empty<TMPro.TMP_Text>(); // the "partner" line (Naomi and Raye's intro)
 
     static void Postfix(TimelineText __instance, string timelineKey)
     {
@@ -130,9 +131,17 @@ static class TimelineTextPatch
             {
                 searched = true;
                 texts = intro.transform.root.GetComponentsInChildren<TMPro.TMP_Text>(true).ToArray();
+                partnerTexts = intro.transform.root.GetComponentsInChildren<TimelineText>(true)
+                    .Where(t => t.ConditionalTextType == TimelineText.EConditionalTextTypes.RoleDecision_Partner && t.textMesh != null)
+                    .Select(t => (TMPro.TMP_Text)t.textMesh).ToArray();
             }
             if (string.IsNullOrEmpty(plain)) return;
-            foreach (var t in texts.Where(t => t != null && t.text.Contains(plain)))
+            // The partner line is L's ("Watari <icon><name>", see NaomiRayePartnerTextPatch): Watari becomes the partner's role.
+            var partner = NaomiRayeIntro.PartnerRole;
+            var watari = RoleNameUtils.GetRoleNameByRoleDetail(EPlayerRoleDetail.Detective_Help, true);
+            if (partner != null && !string.IsNullOrEmpty(watari))
+                foreach (var t in partnerTexts.Where(t => t != null && t.text.Contains(watari))) t.text = t.text.Replace(watari, partner.Name);
+            foreach (var t in texts.Where(t => t != null && t.text.Contains(plain) && !partnerTexts.Any(pt => pt != null && pt.Pointer == t.Pointer)))
                 // English intro: "You are an Investigator" -> "<IntroVerb> <Name>" (the role part may sit in a color tag).
                 t.text = t.text.Replace("You are", introRole.IntroVerb).Replace("an " + plain, introRole.Name)
                                .Replace("a " + plain, introRole.Name).Replace(plain, introRole.Name);
@@ -164,7 +173,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();

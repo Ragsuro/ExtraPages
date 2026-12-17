@@ -32,7 +32,7 @@ class CustomRole
     internal bool IsUpgrade => Upgrades != null;
     // No card: the host gives it to one random player of the base role each match (role selection doesn't apply).
     public bool NoCard;
-    public bool InTraining; // a NoCard role that still gets a Training card, for testing
+    public bool InTraining = false; // a NoCard role that still gets a Training card, for testing ("= false": the build warns while no role sets it)
     internal static IEnumerable<CustomRole> Cards => Active.Where(r => !r.IsUpgrade && !r.NoCard); // roles with a card
     internal static IEnumerable<CustomRole> TrainingCards => Active.Where(r => !r.IsUpgrade && (!r.NoCard || r.InTraining));
     internal static IEnumerable<CustomRole> HandedOut => Active.Where(r => !r.IsUpgrade);         // one player per match
@@ -47,7 +47,11 @@ class CustomRole
     internal bool IsOn => Mode != RoleMode.Disabled;
     // Random: the host rolls once per match whether the role is handed out at all (upgrades just count as on).
     bool? rolledIn;
-    bool InThisMatch => Mode != RoleMode.Random || (rolledIn ??= UnityEngine.Random.value < 0.5f);
+    bool InThisMatch => Mode != RoleMode.Random || (rolledIn ??= Rng.NextDouble() < 0.5);
+    // Our own random: Unity's may be reseeded by the game (spawn seeds), which made the picks repeat from match to match.
+    static readonly System.Random Rng = new();
+    // Roles in a fresh order each time, so the first in Roles.cs doesn't always get first pick of the players.
+    static List<CustomRole> Shuffled(IEnumerable<CustomRole> roles) => roles.OrderBy(_ => Rng.Next()).ToList();
     internal static IEnumerable<CustomRole> Active => All.Where(r => r.IsOn);
 
     // Called by the entries in Roles.cs.
@@ -89,24 +93,35 @@ class CustomRole
     // Once a second during a match, from ShinigamiBehaviour.
     internal static void RefreshAll(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
     {
+        pickedAtStart = false; // the match is on: from here on ResetMatch may clear its picks when it ends
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient)
-            foreach (var role in HandedOut) role.AssignIfNeeded(players);
-        foreach (var role in All)
-            role.ActorId = !role.IsOn ? -1
-                : ShinigamiBehaviour.Offline ? (TrainingCard.TrainingRole == role && me != null ? me.ActorID : role.NoCard ? role.PickOffline(players) : -1)
-                : role.RoomHolder();
+            foreach (var role in Shuffled(HandedOut)) role.AssignIfNeeded(players);
+        foreach (var role in All) role.ActorId = role.HolderNow(players, me);
     }
+
+    // Who has it right now. Also usable before RefreshAll has run (the start-of-match intro asks for it).
+    internal int HolderNow(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me) =>
+        !IsOn ? -1
+        : ShinigamiBehaviour.Offline ? (TrainingCard.TrainingRole == this && me != null ? me.ActorID : NoCard ? PickOffline(players) : -1)
+        : RoomHolder();
 
     internal static void ClearAll() { foreach (var r in All) r.ActorId = -1; }
 
     // Training: a no-card role goes to a random player of its base role, dummies included, so it can be tested alone.
     int offlinePick = -1;
+    bool offlineForced; // set by ForceOffline: kept whatever role that dummy ends up with
+    // Training: hands it to this actor now and keeps it there (used before the dummies have roles; see NaomiRayeIntro).
+    internal void ForceOffline(int actor)
+    {
+        offlinePick = actor; offlineForced = true;
+        Plugin.Logger.LogInfo($"{Name} goes to actor {actor} (training, set before the intro)");
+    }
     int PickOffline(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
     {
-        if (players.Any(p => p.ActorID == offlinePick && (p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return offlinePick; // keeps it when promoted to L
+        if (players.Any(p => p.ActorID == offlinePick && (offlineForced || p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return offlinePick; // keeps it when promoted to L
         if (!InThisMatch) return offlinePick = -1;
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !(p.IsMyPlayer && TrainingCard.TrainingRole != null) && All.All(r => r == this || (r.ActorId != p.ActorID && r.offlinePick != p.ActorID))).ToList();
-        offlinePick = pool.Count == 0 ? -1 : pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
+        offlinePick = pool.Count == 0 ? -1 : pool[Rng.Next(pool.Count)].ActorID;
         if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).CharacterName}, actor {offlinePick} (training)");
         return offlinePick;
     }
@@ -115,7 +130,8 @@ class CustomRole
     // The host also clears the holders, or last match's holder keeps the role (and a Random role never rolls out).
     internal static void ResetMatch()
     {
-        foreach (var r in All) { r.offlinePick = r.pendingPick = -1; r.rolledIn = null; }
+        if (pickedAtStart) return; // between the host's start-of-game picks and the match itself: keep them
+        foreach (var r in All) { r.offlinePick = r.pendingPick = -1; r.offlineForced = false; r.rolledIn = null; }
         if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient) return;
         PhotonHashtable props = null;
         foreach (var r in All.Where(r => r.RoomHolder() >= 0))
@@ -125,6 +141,44 @@ class CustomRole
             props[key] = null; // null removes the property
         }
         if (props != null) PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+    }
+
+    // Host, as it starts the game (still in the lobby; MatchmakerObject.StartPlayGame): every role is handed out now, from the
+    // base roles the game has already put in each player's properties, so the room property reaches every PC before its
+    // start-of-match intro (which can then show the role, e.g. Naomi and Raye together). Players who aren't found here
+    // are still covered by AssignIfNeeded once the match runs.
+    static bool pickedAtStart;
+    internal static void AssignAtStart()
+    {
+        if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient || !ShinigamiBehaviour.InPrivateRoom) return;
+        pickedAtStart = false;
+        ResetMatch(); // a fresh roll and fresh holders for this match (also after a failed start)
+        var net = GRNetwork.NetworkManager.GetPlayerList()?.ToArray() ?? new GRNetwork.IPlayer[0];
+        var bases = new Dictionary<int, EPlayerRoleDetail>(); // actor number -> base role
+        foreach (var p in PhotonNetwork.PlayerList)
+        {
+            var ip = net.FirstOrDefault(i => i.UserId == p.UserId);
+            if (int.TryParse(ip?.GetCustomProperty(GRNetwork.ENetworkProperties.RoleDetailPropertyName)?.ToString(), out var d))
+                bases[p.ActorNumber] = (EPlayerRoleDetail)d;
+        }
+        var taken = new HashSet<int>();
+        var props = new PhotonHashtable();
+        foreach (var role in Shuffled(HandedOut))
+        {
+            if (!role.InThisMatch) continue;
+            var pool = bases.Where(b => b.Value == role.BaseRole && !taken.Contains(b.Key)
+                                        && (role.NoCard || !RoleSelectionOn || Wished(b.Key, role))).Select(b => b.Key).ToList();
+            if (pool.Count == 0) continue;
+            var pick = role.pendingPick = pool[Rng.Next(pool.Count)];
+            taken.Add(pick);
+            Il2CppSystem.Object key = role.HolderKey;
+            Il2CppSystem.Object value = pick.ToString();
+            props[key] = value;
+            Plugin.Logger.LogInfo($"{role.Name} goes to actor {pick} (at game start)");
+        }
+        Plugin.Logger.LogInfo($"Roles at game start: {bases.Count} players' base roles read");
+        if (props.Count > 0) PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+        pickedAtStart = true;
     }
 
     // The host's own last pick: the room property only arrives a moment later, and until then another role must not take that player.
@@ -142,7 +196,7 @@ class CustomRole
                                       && (NoCard || !RoleSelectionOn || Wished(p.ActorID, this))).ToList();
         if (pool.Count == 0) return;
 
-        var pick = pendingPick = pool[UnityEngine.Random.Range(0, pool.Count)].ActorID;
+        var pick = pendingPick = pool[Rng.Next(pool.Count)].ActorID;
         Plugin.Logger.LogInfo($"{Name} goes to actor {pick} ({(!NoCard && RoleSelectionOn ? "picked the card" :$"random {BaseRole}")})");
         var props = new PhotonHashtable();
         Il2CppSystem.Object key = HolderKey;
@@ -227,4 +281,15 @@ class CustomRole
     // Base role's card in a menu's card list (not the "random" card).
     internal SelectRolePairObject FindBasePair(Il2CppSystem.Collections.Generic.List<SelectRolePairObject> pairs) =>
         pairs.ToArray().FirstOrDefault(p => p.RoleType == BaseRole && !p.IsRandom);
+}
+
+// The host hands mod roles out as the game starts, before anyone's intro plays (see CustomRole.AssignAtStart).
+[HarmonyLib.HarmonyPatch(typeof(LunaOutGame.MatchmakerObject), nameof(LunaOutGame.MatchmakerObject.StartPlayGame))]
+static class RolesAtStartPatch
+{
+    static void Postfix()
+    {
+        try { CustomRole.AssignAtStart(); }
+        catch (Exception e) { Plugin.Logger.LogError($"Roles at game start failed: {e}"); }
+    }
 }

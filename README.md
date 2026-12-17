@@ -29,7 +29,7 @@ Everyone in the room needs the mod. The host creates a **private room**, and you
 One Investigator per match secretly carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and she gets her ID back. After that, her real ID can be stolen like anyone else's.
 
 ### Raye Penber
-Another Investigator is Naomi's fiancé. If Naomi really dies, he gets a copy of her notebook, whether or not anyone picks it up. Kira's team is only told that her notes were passed on, not to whom. Raye can't pass her notes on, and they're lost when he dies.
+Another Investigator is Naomi's fiancé. If Naomi really dies, he gets a copy of her notebook, whether or not anyone picks it up. Kira's team is only told that her notes were passed on, not to whom. Raye can't pass her notes on, and they're lost when he dies. Naomi and Raye know each other: the start-of-match intro shows them together, each sees the other's role above their head, and like L and Watari they get a blue arrow and a map icon pointing to each other.
 
 ### Kiyomi Takada
 Kira's spokesperson hides a scrap of the Death Note. She starts with a scrap item. Her Death Note Scrap button opens the game's Death Note screen with it and write one name, the same way Kira does. She can write anyone whose ID Kira has, and NPCs. Writing an investigator's name uses up the scrap for good; criminals are free (they still count toward the NPC kill limit). NPCs in the same room when she writes remember it: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.

@@ -7,6 +7,7 @@ namespace ExtraPages;
 
 // Raye Penber: when Naomi really dies (her fake death never sets IsDead), Raye gets a copy of her notebook, whether or not
 // anyone picks hers up. Kira's team is told her notes were passed on, not to whom. Only if Raye is in the match and alive.
+// They know each other: each sees the other's role above their head (only on their own PC).
 static class RayeNotebook
 {
     static bool done; // once per match
@@ -15,6 +16,7 @@ static class RayeNotebook
     internal static void Tick(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
     {
         ForgetWhenRayeDies(players);
+        KnowEachOther(players, me);
         if (done || Roles.Naomi.ActorId < 0 || Roles.Raye.ActorId < 0) return;
         var naomi = players.FirstOrDefault(p => p.ActorID == Roles.Naomi.ActorId);
         if (naomi == null || !naomi.IsDead) return;
@@ -35,6 +37,18 @@ static class RayeNotebook
             Plugin.Logger.LogInfo($"Raye: {raye.CharacterName} received Naomi's notebook ({notes.PlayerDataList?.Length ?? 0} entries)");
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Raye: notebook copy failed: {e.Message}"); }
+    }
+
+    // On Naomi's or Raye's PC: the other one's head label shows their role, like a teammate's (NameLabelPatch.Known).
+    static void KnowEachOther(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
+    {
+        int naomiId = Roles.Naomi.ActorId, rayeId = Roles.Raye.ActorId;
+        if (me == null || naomiId < 0 || rayeId < 0) return;
+        var other = me.ActorID == naomiId ? rayeId : me.ActorID == rayeId ? naomiId : -1;
+        if (other < 0 || !NameLabelPatch.Known.Add(other)) return;
+        var p = players.FirstOrDefault(x => x.ActorID == other);
+        if (p?.nameUI != null) NameLabelPatch.Apply(p.nameUI);
+        Plugin.Logger.LogInfo($"Raye: showing {p?.CharacterName} to {me.CharacterName}");
     }
 
     // The game's document popup with Naomi's picture and name. Notices have no free-text type, so we replace its line

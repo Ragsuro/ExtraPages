@@ -17,10 +17,10 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 |---|---|
 | `Plugin.cs` | Entry point (`BasePlugin.Load`): settings, patches one `[HarmonyPatch]` class at a time, name-label and intro-text patches, and `ShinigamiBehaviour`, the per-frame loop (once a second: find players, hand out roles, refresh abilities). |
 | `Core/Roles.cs` | **The list of roles.** Add a role here. |
-| `Core/CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property), renaming, cards, role-selection picks (`mod_role` player property). |
+| `Core/CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property, set as the game starts so intros can use it), renaming, cards, role-selection picks (`mod_role` player property). |
 | `Core/Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses (`mod_uses:*` room property when shared), lock syncing. |
 | `UI/TrainingCard.cs`, `UI/RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
-| `Roles/` | Role-specific mechanics: `NaomiFakeIdPatch`, `RayeNotebook`, `TakadaScrap`, `TakadaWitness`, `Successor`(`CutIn`), `MatsudaGun`. |
+| `Roles/` | Role-specific mechanics: `NaomiFakeIdPatch`, `RayeNotebook`, `TakadaScrap`, `TakadaWitness`, `Successor`(`CutIn`), `MatsudaGun`, `NaomiRayeIntro` (their shared start-of-match intro). |
 | `Core/RoomRoleSettings.cs` | The role rows (Disabled/Enabled/Random) in the room and Training settings. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
 | `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |

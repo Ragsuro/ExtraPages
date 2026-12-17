@@ -34,7 +34,7 @@ static class Roles
         Name = "Naomi Misora",
         BaseRole = EPlayerRoleDetail.Investigator,
         NoCard = true,
-        Description = "One Investigator carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and her real ID comes back; after that it can be stolen normally.",
+        Description = "One Investigator carries a fake ID, and knows who Raye Penber is. The first time Kira writes the name from her stolen ID, nothing happens and her real ID comes back; after that it can be stolen normally.",
     });
 
     // Naomi's fiancé: when she really dies, he gets a copy of her notebook (see RayeNotebook). No card: the host picks at random.
@@ -43,7 +43,7 @@ static class Roles
         Name = "Raye Penber",
         BaseRole = EPlayerRoleDetail.Investigator,
         NoCard = true,
-        Description = "Naomi Misora's fiancé. If Naomi really dies, he receives a copy of her notebook, whether or not anyone picks it up. Kira's team only learns that her notes were passed on.",
+        Description = "Naomi Misora's fiancé, and he knows who she is. If Naomi really dies, he receives a copy of her notebook, whether or not anyone picks it up. Kira's team only learns that her notes were passed on.",
     });
 
     // Kira's spokesperson carries a one-use Death Note scrap (see TakadaScrap). No card: the host picks at random.
@@ -72,7 +72,6 @@ static class Roles
         Name = "Touta Matsuda",
         BaseRole = EPlayerRoleDetail.Investigator,
         NoCard = true,
-        InTraining = true, // testing: pick him directly in Training
         Description = "An Investigator with a gun. Once per match, during a meeting, he can shoot any player. If they are on Kira's team, they die. If not, Matsuda pays with his own life.",
     });
 

@@ -203,20 +203,20 @@ Hint: Tell Kira what your eyes saw, you will only be able to see them during the
 
 === Naomi Misora ===
 Hint: Your ID is *fake*. The first time Kira writes the name from it, nothing happens.
-Hint: Let Kira steal your ID. A wasted page is a page that didn't kill anyone.
+Hint: Let Kira steal your *fake* ID. A wasted page is a page that didn't kill anyone.
 
 === Raye Penber ===
-Hint: If Naomi dies, *her notebook* comes to you. Read it before the next meeting.
+Hint: If Naomi dies, her *Investigation Log* comes to you.
 Hint: Keep an eye on Naomi. Whoever was near her when she died is worth asking about.
 
 === Kiyomi Takada ===
-Hint: Your *scrap of the Death Note* writes one name, once. Use it when Kira can't.
-Hint: NPCs nearby can see you writing on the scrap. Check the room before you use it.
+Hint: Your *scrap of the Death Note* can write the name of criminals. Use it when Kira can't.
+Hint: NPCs nearby can see you *writing on the scrap*. Check the room before you use it.
 
 === L's Successor ===
-Hint: If Kira kills L, *you take over*. Stay alive and stay quiet.
+Hint: If L dies, *you take over*. Stay alive and stay quiet.
 Hint: Don't let anyone know you're the Successor, or Kira will come for you next.
 
 === Touta Matsuda ===
 Hint: In a meeting, hover a player's card and press *Shoot*. You only get one bullet.
-Hint: Shoot someone on Kira's team during a meeting and they die. Miss, and *you* die instead.
+Hint: Shoot someone on Kira's team during a meeting and they die. Guess incorrectly, and *you* die instead.
