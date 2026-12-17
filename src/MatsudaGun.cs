@@ -11,16 +11,38 @@ namespace ExtraPages;
 // Matsuda's gun: once per match, during a meeting, he shoots any player with a Shoot button on the card he's hovering.
 // A Kira-team target dies; anyone else, Matsuda dies, right there in the meeting. Only the host knows every role for sure
 // and a kill must run on the host, so his PC posts the shot in a room property and the host fires it. KillPlayer is
-// networked; shooting Kira ends the match with the Investigators' win.
+// networked; every PC hears the gunshot. Shooting Kira plays Kira's death scene (the one Mello's kill plays) on every PC,
+// then ends the match with the Investigators' win.
 // shortcut: the game has no mid-meeting death of its own (only a player leaving), so the meeting screen isn't built for
 // it: every PC hides the dead player's buttons, but votes they already cast stay. Go back to firing after the meeting if
 // it misbehaves.
 static class MatsudaGun
 {
-    const string Key = "mod_matsuda_shot"; // room property: "<shooterId>:<targetId>"; the host removes it once fired
+    // Room properties. Key: "<shooterId>:<targetId>", the host removes it once fired. BangKey: the shot the host fired, so
+    // every PC plays the gunshot. KiraKey: Kira's actor id once he was shot, so every PC plays his death scene.
+    const string Key = "mod_matsuda_shot", BangKey = "mod_matsuda_bang", KiraKey = "mod_matsuda_kira";
+    static string heardBang;   // the last bang this PC played
+    static string seenKira;    // the Kira death scene this PC already started
+    static AudioClip shotClip; // assets/sounds/matsuda_shot.wav, loaded on first use
+    static AudioSource speaker;
     static bool used;          // this PC's Matsuda has fired this match
     static string offlineShot; // Training has no room: the shot waits here
-    static readonly Dictionary<System.IntPtr, GameObject> buttons = new(); // meeting card -> our Shoot button
+    static readonly Dictionary<System.IntPtr, Slot> buttons = new(); // meeting card -> our Shoot button
+
+    // The Shoot button and the card's Vote button. Something in the card (its animator, most likely) puts Vote back
+    // in place every frame, so the layout is redone each frame in LateUpdate, from wherever the game put Vote.
+    class Slot
+    {
+        public GameObject Shoot;
+        public RectTransform Vote;
+        public Vector3 VoteScale; // Vote's own scale
+        public Vector3 Base;      // where the game put Vote, before our layout
+        public Vector3 Written;   // where we put it last
+        public bool Active;
+        public bool Logged;
+    }
+    const float Gap = 12f;   // between Vote and Shoot, in the Vote button's units
+    const float Scale = 0.7f; // each button's size: the largest that fits both between the card's left edge and the portrait
 
     static bool Meeting => ShinigamiBehaviour.Hud?.IsMeetingOpen == true;
     static bool CanShoot(PlayerMovement me) => !used && me != null && !me.IsDead && Roles.Matsuda.Has(me) && Meeting;
@@ -30,9 +52,11 @@ static class MatsudaGun
         var me = ShinigamiBehaviour.Me;
         if (!CanShoot(me) || target == null || target.IsDead || target.ActorID == me.ActorID) return;
         used = true;
-        ShowButtons(false);
+        HideButtons();
         var shot = $"{me.ActorID}:{target.ActorID}";
-        if (ShinigamiBehaviour.Offline) offlineShot = shot; else Set(shot);
+        if (ShinigamiBehaviour.Offline) offlineShot = shot; else Set(Key, shot);
+        heardBang = shot; // the host's bang for this shot won't play twice here
+        PlayGunshot();
         Ability.Show($"You shot {target.CharacterName}!", 5f);
         Plugin.Logger.LogInfo($"Matsuda: aiming at {target.CharacterName}");
     }
@@ -40,26 +64,69 @@ static class MatsudaGun
     // Once a second: dead players' meeting buttons go away, and the host fires a waiting shot.
     internal static void Tick(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
     {
-        if (!CanShoot(me)) ShowButtons(false);
+        if (!CanShoot(me)) HideButtons();
         if (Meeting && players.Any(p => p.IsDeadToday)) // skips the search in meetings with no death that day
             foreach (var card in Object.FindObjectsOfType<MeetingPlayer>())
                 if (card.AssignedPlayer?.IsDead == true || me?.IsDead == true) card.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
         if (!ShinigamiBehaviour.Offline && !PhotonNetwork.IsMasterClient) return;
-        var shot = ShinigamiBehaviour.Offline ? offlineShot : Get();
+        var shot = ShinigamiBehaviour.Offline ? offlineShot : Get(Key);
         if (shot == null) return;
-        if (ShinigamiBehaviour.Offline) offlineShot = null; else Set(null); // first, so a failed shot can't repeat
+        if (ShinigamiBehaviour.Offline) offlineShot = null; else Set(Key, null); // first, so a failed shot can't repeat
         var parts = shot.Split(':');
         if (parts.Length != 2 || !int.TryParse(parts[0], out var s) || !int.TryParse(parts[1], out var t)) return;
         var shooter = players.FirstOrDefault(p => p.ActorID == s);
         var target = players.FirstOrDefault(p => p.ActorID == t);
         if (shooter == null || target == null || shooter.IsDead || target.IsDead) return; // e.g. the meeting banished one
         var victim = Ability.KiraTeam(target) ? target : shooter;
+        if (!ShinigamiBehaviour.Offline) Set(BangKey, shot); // everyone else hears the gunshot (LateTick)
+        var isKira = victim.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2;
         Plugin.Logger.LogInfo($"Matsuda: {shooter.CharacterName} shot {target.CharacterName} ({target.RoleDetail}), {victim.CharacterName} dies");
+        if (isKira)
+        {
+            // Kira's death scene, the one the game plays when Mello kills Kira (OnStartTerroristKill -> DeathTimelineController
+            // .AssignToPlayer, which picks TransitionToKillerDeath for Kira). Only the scene: the winner stays L's team (EndMatch).
+            // Started before the kill, as Mello's kill does.
+            shotAt = Time.unscaledTime;
+            endAt = shotAt + EndDelay; // LateTick ends the match after the scene, and never before the gunshot has rung
+            var id = victim.ActorID.ToString();
+            if (ShinigamiBehaviour.Offline) PlayKiraDeath(id); else Set(KiraKey, id); // LateTick plays it on the other PCs
+        }
         // deathLocId -1: not one of the map's death spots (the game passes -1 for its own direct kills too).
-        victim.KillPlayer(false, shooter.ActorID, EDeathType.Gun, -1, CharacterModelBase.EDeathAnim.Gun);
         // The game only checks for a winner when L dies (Kira never dies in a normal match), so Kira's death is ours to end.
-        // Same winner and reason as the game's own arrest of Kira in a meeting, so the end screen is one it already knows.
-        if (victim.RoleDetail is not (EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2)) return;
+        victim.KillPlayer(false, shooter.ActorID, EDeathType.Gun, -1, CharacterModelBase.EDeathAnim.Gun);
+    }
+
+    const float EndDelay = 3.5f; // the gunshot reaches the other PCs about a second after the host fires, and rings for about 2s
+    const float SceneMax = 30f;  // host: end the match by then even if the death scene never reports its end
+    static float endAt = -1f;    // host: the earliest the match ends after Kira was shot
+    static float shotAt = -1f;   // host: when Kira was shot
+    static bool sceneEnded;      // host: the "Kira was killed" timeline finished (MatsudaSceneEndPatch)
+
+    // The death controller stays in TransitionToKillerDeath after the timeline ends (it waits for the end of the match),
+    // so its IsPlaying never drops: the timeline's own end event is the signal instead.
+    internal static void TimelineEnded(string key)
+    {
+        if (endAt > 0 && key == TimelineKeys.TransitionToKillerDeath) sceneEnded = true;
+    }
+
+    // Every PC: the death scene Mello's kill plays for Kira.
+    static void PlayKiraDeath(string id)
+    {
+        seenKira = id;
+        try
+        {
+            var kira = GameStateManager.Instance?.PlayerList?.ToArray().FirstOrDefault(p => p.ActorID.ToString() == id);
+            var dtc = GameContext.Instance?.DeathTimelineController;
+            if (kira == null || dtc == null) { Plugin.Logger.LogWarning($"Matsuda: no Kira death scene (Kira {kira != null}, controller {dtc != null})"); return; }
+            if (dtc.IsPlaying) dtc.EndDeathTimelineControllerRoutine(); // the game does the same before its own
+            dtc.AssignToPlayer(kira);
+            Plugin.Logger.LogInfo($"Matsuda: Kira death scene for {kira.CharacterName}");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning($"Matsuda: Kira death scene failed: {e.Message}"); }
+    }
+
+    static void EndMatch()
+    {
         var gsm = GameStateManager.Instance;
         gsm.SetWinner(GameStateManager.EWinner.Detective, GameStateManager.EWinReason.BurnedNote, 0, false);
         // The game itself ends the match only from Day/Night (PlayScene.CheckWinner: host, winner set -> ChangeState(EndGame)),
@@ -72,20 +139,77 @@ static class MatsudaGun
     // card is picked, not on deselect, since clicking the button itself takes the selection off the card.
     internal static void Hover(MeetingPlayer card)
     {
-        ShowButtons(false);
+        HideButtons();
         var me = ShinigamiBehaviour.Me;
         var target = card.AssignedPlayer;
         if (!CanShoot(me) || target == null || target.IsDead || target.ActorID == me.ActorID) return;
-        if (!buttons.TryGetValue(card.Pointer, out var go) || go == null)
+        if (!buttons.TryGetValue(card.Pointer, out var slot) || slot.Shoot == null || slot.Vote == null)
         {
-            go = Make(card);
-            if (go == null) return;
-            buttons[card.Pointer] = go;
+            slot = Make(card);
+            if (slot == null) return;
+            buttons[card.Pointer] = slot;
         }
-        go.SetActive(true);
+        slot.Active = true;
+        Layout(slot);
     }
 
-    static GameObject Make(MeetingPlayer card)
+    // Every frame (ShinigamiBehaviour.LateUpdate), after the game's own animation has placed the card's buttons.
+    internal static void LateTick()
+    {
+        if (endAt > 0 && Time.unscaledTime >= endAt && (sceneEnded || Time.unscaledTime - shotAt >= SceneMax))
+        {
+            Plugin.Logger.LogInfo($"Matsuda: ending the match {Time.unscaledTime - shotAt:0.0}s after the shot");
+            endAt = -1f;
+            EndMatch();
+        }
+        // The host fires in a meeting: everyone in the room hears the shot (the shooter played it on the click already)
+        // and sees Kira's death scene. Both keys are set in the same moment, so the meeting check covers both.
+        if (!ShinigamiBehaviour.Offline && PhotonNetwork.InRoom && Meeting)
+        {
+            if (Get(BangKey) is { } bang && bang != heardBang) { heardBang = bang; PlayGunshot(); }
+            if (Get(KiraKey) is { } kiraId && kiraId != seenKira) PlayKiraDeath(kiraId);
+        }
+        foreach (var slot in buttons.Values)
+            if (slot.Active && slot.Shoot != null && slot.Vote != null) Layout(slot);
+    }
+
+    // Vote and Shoot side by side, each at Scale, right-aligned to Vote's own right edge so nothing reaches the portrait;
+    // the pair grows to the left, into the card's empty part. Same middle line as Vote.
+    static void Layout(Slot slot)
+    {
+        var vote = slot.Vote;
+        if (vote.localPosition != slot.Written) slot.Base = vote.localPosition; // the game moved it: lay out from there
+        var s = slot.VoteScale.x;
+        var w = vote.rect.width * s;
+        var h = vote.rect.height * slot.VoteScale.y;
+        var right = slot.Base.x + (0.5f - vote.pivot.x) * w + w / 2;
+        var midY = slot.Base.y + (0.5f - vote.pivot.y) * h;
+        var kw = w * Scale;
+        var gap = Gap * s;
+        var small = slot.VoteScale * Scale;
+        var rt = slot.Shoot.GetComponent<RectTransform>();
+        var votePos = new Vector3(right - 2 * kw - gap + vote.pivot.x * kw, midY - (0.5f - vote.pivot.y) * h * Scale, slot.Base.z);
+        var shootPos = new Vector3(right - kw + rt.pivot.x * kw, midY - (0.5f - rt.pivot.y) * h * Scale, slot.Base.z);
+        vote.localScale = small;
+        vote.localPosition = votePos;
+        slot.Written = votePos;
+        rt.localScale = small;
+        rt.localPosition = shootPos;
+        slot.Shoot.SetActive(true);
+        if (slot.Logged) return;
+        slot.Logged = true;
+        Plugin.Logger.LogInfo($"Matsuda: layout Vote {vote.rect.width}x{vote.rect.height} pivot {vote.pivot} scale {s} at {slot.Base} -> Vote {votePos}, Shoot {shootPos}");
+    }
+
+    static void Restore(Slot slot)
+    {
+        slot.Active = false;
+        slot.Vote.localScale = slot.VoteScale;
+        if (slot.Vote.localPosition == slot.Written) slot.Vote.localPosition = slot.Base;
+        slot.Shoot.SetActive(false);
+    }
+
+    static Slot Make(MeetingPlayer card)
     {
         var vote = card.VoteButtonDefaultSize;
         if (vote == null) return null;
@@ -105,31 +229,84 @@ static class MatsudaGun
         btn.SetInteractByPauseTime(true); btn.SetInteractByTutorial(true);
         foreach (var t in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) if (t.Pointer != btn.KeyText?.Pointer) t.text = "Shoot";
 
-        // Half size, just left of the Vote button. shortcut: placed by guess from a screenshot; adjust if it covers the card.
-        var rt = go.GetComponent<RectTransform>();
-        var w = vote.GetComponent<RectTransform>().rect.width;
-        rt.localScale = vote.transform.localScale * 0.5f;
-        rt.anchoredPosition = vote.GetComponent<RectTransform>().anchoredPosition - new Vector2(w * 0.75f + 10, 0);
-        Plugin.Logger.LogInfo($"Matsuda: Shoot button added for {target?.CharacterName}");
-        return go;
+        var voteRt = vote.GetComponent<RectTransform>();
+        Plugin.Logger.LogInfo($"Matsuda: Shoot button added for {target?.CharacterName} (Vote {voteRt.rect.width}x{voteRt.rect.height})");
+        go.SetActive(false);
+        return new Slot { Shoot = go, Vote = voteRt, VoteScale = voteRt.localScale, Base = voteRt.localPosition, Written = new Vector3(float.NaN, 0, 0) };
     }
 
-    static void ShowButtons(bool on)
+    // Every Shoot button goes, and each Vote button gets its full size back.
+    static void HideButtons()
     {
-        foreach (var go in buttons.Values) if (go != null) go.SetActive(on);
+        foreach (var slot in buttons.Values)
+            if (slot.Active && slot.Shoot != null && slot.Vote != null) Restore(slot);
     }
 
-    static string Get()
+    // The gunshot, from a plain 16-bit PCM WAV read by hand: no Unity loader or codec involved, which keeps it working under Proton.
+    static void PlayGunshot()
     {
-        Il2CppSystem.Object key = Key;
+        try
+        {
+            shotClip ??= LoadWav(System.IO.Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "sounds", "matsuda_shot.wav"));
+            if (shotClip == null) return;
+            if (speaker == null)
+            {
+                var go = new GameObject("ExtraPages_MatsudaSpeaker");
+                Object.DontDestroyOnLoad(go);
+                go.hideFlags = HideFlags.HideAndDontSave;
+                speaker = go.AddComponent<AudioSource>();
+                speaker.spatialBlend = 0f; // 2D: same loudness for everyone, wherever the camera is
+                speaker.playOnAwake = false;
+            }
+            speaker.PlayOneShot(shotClip, SeVolume());
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning($"Matsuda: gunshot failed: {e.Message}"); }
+    }
+
+    // The game's Master and Sound Effects sliders (Options), read when the shot plays.
+    static float SeVolume()
+    {
+        var data = GR.SaveDataManager.Instance?.SystemData;
+        if (data == null) return 1f;
+        return Mathf.Clamp01(Unit(data.MasterVolume) * Unit(data.SEVolume));
+    }
+
+    // shortcut: the save's slider scale isn't documented; 0-1 is assumed, and 0-10 or 0-100 values are scaled down.
+    static float Unit(float v) => v <= 1f ? v : v <= 10f ? v / 10f : v / 100f;
+
+    static AudioClip LoadWav(string path)
+    {
+        if (!System.IO.File.Exists(path)) { Plugin.Logger.LogWarning($"Matsuda: no gunshot sound at {path}"); return null; }
+        var b = System.IO.File.ReadAllBytes(path);
+        int channels = 0, rate = 0, bits = 0, dataAt = -1, dataLen = 0;
+        for (var i = 12; i + 8 <= b.Length;) // RIFF chunks after the "RIFF....WAVE" header
+        {
+            var id = System.Text.Encoding.ASCII.GetString(b, i, 4);
+            var len = System.BitConverter.ToInt32(b, i + 4);
+            if (id == "fmt ") { channels = System.BitConverter.ToInt16(b, i + 10); rate = System.BitConverter.ToInt32(b, i + 12); bits = System.BitConverter.ToInt16(b, i + 22); }
+            else if (id == "data") { dataAt = i + 8; dataLen = System.Math.Min(len, b.Length - dataAt); break; }
+            i += 8 + len + (len & 1);
+        }
+        if (bits != 16 || channels < 1 || rate <= 0 || dataAt < 0) { Plugin.Logger.LogWarning($"Matsuda: {path} isn't 16-bit PCM WAV"); return null; }
+        var samples = new float[dataLen / 2];
+        for (var i = 0; i < samples.Length; i++) samples[i] = System.BitConverter.ToInt16(b, dataAt + i * 2) / 32768f;
+        var clip = AudioClip.Create("matsuda_shot", samples.Length / channels, channels, rate, false);
+        clip.SetData(new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<float>(samples), 0);
+        clip.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        return clip;
+    }
+
+    static string Get(string name)
+    {
+        Il2CppSystem.Object key = name;
         var props = PhotonNetwork.CurrentRoom.CustomProperties;
         return props.ContainsKey(key) ? props[key]?.ToString() : null;
     }
 
-    static void Set(string value)
+    static void Set(string name, string value)
     {
         var props = new ExitGames.Client.Photon.Hashtable();
-        Il2CppSystem.Object key = Key;
+        Il2CppSystem.Object key = name;
         props[key] = value == null ? null : (Il2CppSystem.Object)value; // null removes the property
         PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
     }
@@ -137,9 +314,12 @@ static class MatsudaGun
     // Between matches: the host drops a shot that never fired.
     internal static void ResetMatch()
     {
-        used = false; offlineShot = null; buttons.Clear();
-        if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient || Get() == null) return;
-        Set(null);
+        used = false; offlineShot = null; buttons.Clear(); heardBang = seenKira = null;
+        endAt = shotAt = -1f; sceneEnded = false;
+        if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient) return;
+        if (Get(Key) != null) Set(Key, null);
+        if (Get(BangKey) != null) Set(BangKey, null);
+        if (Get(KiraKey) != null) Set(KiraKey, null);
     }
 }
 
@@ -148,4 +328,11 @@ static class MatsudaGun
 static class MatsudaHoverPatch
 {
     static void Postfix(MeetingPlayer __instance) => MatsudaGun.Hover(__instance);
+}
+
+// The end of each death timeline (the game's own handler, on every PC): tells the host when Kira's death scene is over.
+[HarmonyPatch(typeof(DeathTimelineController), nameof(DeathTimelineController.OnPlayEndEvent))]
+static class MatsudaSceneEndPatch
+{
+    static void Postfix(string timelineKey) => MatsudaGun.TimelineEnded(timelineKey);
 }

@@ -3,18 +3,20 @@ using HarmonyLib;
 using LunaOutGame;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Video;
+using System.Linq;
+using Il2CppInterop.Runtime.Injection;
 
 namespace ExtraPages;
 
-// Title screen and main menu background: loops plugins/ExtraPages/assets/menu/menu.mp4 (a GIF converted with ffmpeg; Unity can't play GIFs)
-// over the 3D room behind the menu, if that file exists. It's a canvas on the menu's UI camera, ordered under the menu (TopUI, 101),
+// Title screen and main menu background: loops the PNG frames in plugins/ExtraPages/assets/menu/frames (a GIF split with ffmpeg; Unity can't play GIFs)
+// over the 3D room behind the menu, if there are frames. It's a canvas on the menu's UI camera, ordered under the menu (TopUI, 101),
 // parented to the title scene's UI so it goes away with that scene.
 [HarmonyPatch(typeof(TitleScene))]
 static class MenuBackgroundPatch
 {
-    static readonly string File_ = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "menu", "menu.mp4");
+    static readonly string Dir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "menu", "frames");
     static GameObject root;
+    static bool registered;
 
     [HarmonyPostfix, HarmonyPatch(nameof(TitleScene.Title_Enter))]
     static void AfterTitleEnter(TitleScene __instance) => Create(__instance);
@@ -24,7 +26,7 @@ static class MenuBackgroundPatch
 
     static void Create(TitleScene __instance)
     {
-        if (root != null || !File.Exists(File_) || __instance.uiMain == null) return;
+        if (root != null || !Directory.Exists(Dir) || Directory.GetFiles(Dir, "*.png").Length == 0 || __instance.uiMain == null) return;
         var top = __instance.uiMain.TopUI != null ? __instance.uiMain.TopUI.GetComponentInParent<Canvas>(true) : null;
         // The menu's canvas gets its camera only once the menu shows, so on the title screen look the UI camera up.
         // Without a camera the canvas would draw over everything (it hid the title screen's login prompt), so then skip.
@@ -50,22 +52,33 @@ static class MenuBackgroundPatch
         var fitter = img.AddComponent<AspectRatioFitter>();
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; // fill the screen, cropping the edges if needed
 
-        var vp = root.AddComponent<VideoPlayer>();
-        vp.playOnAwake = false;
-        vp.source = VideoSource.Url;
-        vp.url = File_;
-        vp.isLooping = true;
-        vp.audioOutputMode = VideoAudioOutputMode.None;
-        vp.renderMode = VideoRenderMode.RenderTexture;
-        vp.add_prepareCompleted((VideoPlayer.EventHandler)new System.Action<VideoPlayer>(v =>
+        var frames = Directory.GetFiles(Dir, "*.png").OrderBy(f => f).Select(f =>
         {
-            v.targetTexture = new RenderTexture((int)v.width, (int)v.height, 0); // shortcut: one small texture leaks per menu visit, fine unless menus are re-entered hundreds of times
-            raw.texture = v.targetTexture;
-            raw.color = Color.white;
-            fitter.aspectRatio = (float)v.width / v.height;
-            v.Play();
-        }));
-        vp.Prepare();
-        Plugin.Logger.LogInfo($"Menu background: {File_} on {cam.name}");
+            var tex = new Texture2D(2, 2);
+            ImageConversion.LoadImage(tex, File.ReadAllBytes(f));
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return tex;
+        }).ToArray();
+        raw.texture = frames[0];
+        raw.color = Color.white;
+        fitter.aspectRatio = (float)frames[0].width / frames[0].height;
+        if (!registered) { ClassInjector.RegisterTypeInIl2Cpp<MenuFrames>(); registered = true; }
+        var anim = img.AddComponent<MenuFrames>();
+        anim.Frames = frames;
+        anim.Image = raw;
+        Plugin.Logger.LogInfo($"Menu background: {frames.Length} frames from {Dir} on {cam.name}");
+    }
+}
+
+// Steps through the frames at the GIF's rate. Unity's VideoPlayer stalled under Proton (froze on one frame), so frames are plain PNGs.
+public class MenuFrames : MonoBehaviour
+{
+    const float Fps = 10f; // shortcut: the L GIF's rate; read it from a file if GIFs with other rates are added
+    internal Texture2D[] Frames;
+    internal RawImage Image;
+    public MenuFrames(System.IntPtr ptr) : base(ptr) { }
+    void Update()
+    {
+        if (Frames != null && Image != null) Image.texture = Frames[(int)(Time.unscaledTime * Fps) % Frames.Length];
     }
 }

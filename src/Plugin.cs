@@ -179,6 +179,8 @@ public class ShinigamiBehaviour : MonoBehaviour
         labelledRole = mine;
     }
 
+    void LateUpdate() => MatsudaGun.LateTick(); // after the game's animators: Matsuda's meeting buttons, gunshot and Kira's death scene
+
     void Update()
     {
         TrainingCard.PollConfirm();

@@ -32,7 +32,9 @@ class CustomRole
     internal bool IsUpgrade => Upgrades != null;
     // No card: the host gives it to one random player of the base role each match (role selection doesn't apply).
     public bool NoCard;
+    public bool InTraining; // a NoCard role that still gets a Training card, for testing
     internal static IEnumerable<CustomRole> Cards => Active.Where(r => !r.IsUpgrade && !r.NoCard); // roles with a card
+    internal static IEnumerable<CustomRole> TrainingCards => Active.Where(r => !r.IsUpgrade && (!r.NoCard || r.InTraining));
     internal static IEnumerable<CustomRole> HandedOut => Active.Where(r => !r.IsUpgrade);         // one player per match
 
     internal BepInEx.Configuration.ConfigEntry<string> Setting; // bound in Plugin.Load; older configs say true/false

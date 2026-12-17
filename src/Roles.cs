@@ -72,6 +72,7 @@ static class Roles
         Name = "Touta Matsuda",
         BaseRole = EPlayerRoleDetail.Investigator,
         NoCard = true,
+        InTraining = true, // testing: pick him directly in Training
         Description = "An Investigator with a gun. Once per match, during a meeting, he can shoot any player. If they are on Kira's team, they die. If not, Matsuda pays with his own life.",
     });
 

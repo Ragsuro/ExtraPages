@@ -41,7 +41,7 @@ Another Investigator is secretly trained to take over. If Kira kills L while the
 One Kira Follower has the Shinigami Eyes. **Once per match** she can look at a player and press `1` (or the eye button) to see their true role above their head.
 
 ### Touta Matsuda
-One Investigator carries a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot**. If the target is on Kira's team, they die. If not, Matsuda dies instead.
+One Investigator carries a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot**. If the target is on Kira's team, they die. If not, Matsuda dies instead. Everyone hears the shot, and if he shoots Kira himself, Kira's death scene plays and the Investigators win.
 
 ## Something wrong?
 
