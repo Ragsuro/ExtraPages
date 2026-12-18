@@ -71,7 +71,7 @@ static class Roles
     {
         Name = "Mello",
         Upgrades = new[] { EPlayerRoleDetail.Terrorist },
-        Description = $"Once both teams reach level {MelloConcealCarry.UnlockLevel}, Mello can conceal carry once per match. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match.",
+        Description = $"Once both teams reach level {MelloConcealCarry.UnlockLevel}, Mello can conceal carry once per match. He can't use his gun that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the round after either.",
         Abilities =
         {
             new Ability
