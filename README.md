@@ -50,6 +50,9 @@ A Kira Follower with the Shinigami Eyes. **Once per match** she can look at a pl
 ### Kiyomi Takada
 Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap** button opens the game's Death Note screen, where she writes names the same way Kira does. She can write anyone whose ID Kira has, and NPCs. Each match she can write **one player** and up to **5 criminals**, in any order; the scrap is gone once both are used. The room can change both numbers in the Team Kira settings ("Takada Maximum Investigator Judgements" and "Takada Maximum Criminal Judgements"). Her scrap kills can't be delayed. An ID she takes herself can only be written the next day, and she carries it until then (so she can be arrested with it). NPCs in the same room remember seeing her: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. Anyone can also pick that line as a made-up testimony in the meeting chat, so hearing it doesn't prove she exists. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
 
+### Mello (changed)
+Once both teams reach level 20, Mello can **conceal carry** once per match (a new button on his HUD). If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match. After that meeting he's Mello again. If the meeting passes without arresting him, it's used up anyway.
+
 ## Other changes
 
 - **Delayed deaths:** whoever writes in the Death Note picks when the victim dies: at once, or after 10, 30 or 60 seconds. Every death still waiting happens right before the next meeting.

@@ -58,7 +58,7 @@ static class RoomRoleSettings
         if (ShinigamiBehaviour.Offline || !ShinigamiBehaviour.InPrivateRoom) return;
         var props = PhotonNetwork.CurrentRoom.CustomProperties;
         PhotonHashtable changes = null;
-        foreach (var role in CustomRole.All)
+        foreach (var role in CustomRole.All.Where(r => !r.IsUpgrade)) // upgrades have no setting (always on)
         {
             Il2CppSystem.Object key = Key(role);
             var shared = props.ContainsKey(key) ? props[key]?.ToString() : null;

@@ -70,7 +70,7 @@ static class Successor
 
     // During the kill: only the role fields, without the game's role-change refresh (OnPlayerRoleChange redoes tasks, groups
     // and the HUD), which stopped non-heart-attack deaths: L was walked to the death spot and never died until the round ended.
-    static void MaskRole(PlayerMovement p, EPlayerRoles role, EPlayerRoleDetail detail)
+    internal static void MaskRole(PlayerMovement p, EPlayerRoles role, EPlayerRoleDetail detail)
     {
         if (p.IsDummy || p.isNPC) { p.roleForDummy = role; p.roleDetailForDummy = detail; return; }
         p._role = role; p._roleDetail = detail; p.hasSetRoleAndRoleDetail = true; // get_Role/RoleDetail read these once set

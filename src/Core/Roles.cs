@@ -66,6 +66,26 @@ static class Roles
         Description = "An Investigator with a gun. Once per match, during a meeting, he can shoot any player. If they are on Kira's team, they die. If not, Matsuda pays with his own life.",
     });
 
+    // Changes the game's own Mello (see MelloConcealCarry): no card, every Mello gets it.
+    internal static readonly CustomRole Mello = CustomRole.Add(new CustomRole
+    {
+        Name = "Mello",
+        Upgrades = new[] { EPlayerRoleDetail.Terrorist },
+        Description = $"Once both teams reach level {MelloConcealCarry.UnlockLevel}, Mello can conceal carry once per match. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match.",
+        Abilities =
+        {
+            new Ability
+            {
+                Name = "Conceal Carry",
+                IconFile = "conceal_carry.png",
+                Cooldown = 0f,
+                UsesPerMatch = 1,
+                CanUse = MelloConcealCarry.CanUse,
+                Use = MelloConcealCarry.Use,
+            },
+        },
+    });
+
     static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()
     {
         SharedUses = shared,
