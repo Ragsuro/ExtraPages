@@ -24,7 +24,7 @@ static class LoadingScreenPatch
         "Takada can write a limited number of players and criminals on her scrap each match.",
         "An ID Takada takes can only be written on her scrap the next day.",
         "NPCs who see Takada writing will say \"I saw someone writing on a piece of paper.\"",
-        "Whoever writes in the Death Note can delay the death by 10, 30 or 60 seconds, to build an alibi.",
+        "Whoever writes in the Death Note can delay the death by 5, 10 or 15 seconds, to build an alibi.",
     };
     static Sprite[] sprites;
     static Sprite sprite;
