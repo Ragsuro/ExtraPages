@@ -8,15 +8,6 @@ static class Roles
 {
     static Roles() { } // forces the entries below to register before Plugin.Load reads CustomRole.All
     internal static void Register() { }
-    
-    // internal static readonly CustomRole ShinigamiEyes = CustomRole.Add(new CustomRole
-    // {
-    //     Name = "Shinigami Eyes",
-    //     BaseRole = EPlayerRoleDetail.Investigator,
-    //     IntroVerb = "You possess",
-    //     Description = "An Investigator with the eyes of a Shinigami. Look at a player and press the Eyes key to reveal their true role. Recharges after use.",
-    //     Abilities = { ShinigamiEyesAbility(cooldown: 10f) },
-    // });
 
     // The Kira Follower with the Shinigami Eyes. No card: the host picks one Follower at random (Takada is the other kind).
     internal static readonly CustomRole Misa = CustomRole.Add(new CustomRole
@@ -46,13 +37,13 @@ static class Roles
         Description = "Naomi Misora's fiancé, and he knows who she is. If Naomi really dies, he receives a copy of her notebook, whether or not anyone picks it up. Kira's team only learns that her notes were passed on.",
     });
 
-    // Kira's spokesperson carries a one-use Death Note scrap (see TakadaScrap). No card: the host picks at random.
+    // Kiyomi Takada carries a Death Note scrap (see TakadaScrap). No card: the host picks at random.
     internal static readonly CustomRole Takada = CustomRole.Add(new CustomRole
     {
         Name = "Kiyomi Takada",
         BaseRole = EPlayerRoleDetail.KillerHelp_2,
         NoCard = true,
-        Description = "Kira's spokesperson hides a scrap of the Death Note. Once per match she can open the Death Note with it and write one name. Anyone nearby can see her writing, the scrap is gone once used, and the victim dies in a random way.",
+        Description = "Kiyomi Takada hides a scrap of the Death Note. Each match she can write a limited number of players and criminals on it (1 and 5 unless the room changes it). An ID she takes can only be written the next day. Anyone nearby can see her writing, and the victim dies in a random way.",
     });
 
     // L's successor: takes over as N when Kira kills L (see Successor). No card: the host picks at random, never someone

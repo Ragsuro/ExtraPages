@@ -33,6 +33,7 @@ public class Plugin : BasePlugin
                 a.KeySetting = Config.Bind(role.Name, prefix + "Key", a.Key, $"Key for {a.Name}.");
             }
         }
+        foreach (var c in RoomRoleSettings.Counters) c.Bind(Config);
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
         // One patch class at a time, so a patch broken by a game update only loses that feature, not the whole mod.

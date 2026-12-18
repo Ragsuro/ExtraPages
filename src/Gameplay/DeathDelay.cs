@@ -90,7 +90,7 @@ static class DeathDelay
             catch (System.Exception e) { Plugin.Logger.LogError($"Death delay: picker failed: {e}"); }
             if (row == null) { builtFor = null; return; }
         }
-        row.SetActive(ShinigamiBehaviour.InPrivateRoom);
+        row.SetActive(ShinigamiBehaviour.InPrivateRoom && !TakadaScrap.Open); // Takada's scrap kills can't be delayed
         PollClick();
         for (var i = 0; i < frames.Length; i++) if (frames[i] != null) frames[i].SetActive(Options[i] == selected);
     }
@@ -189,7 +189,7 @@ static class DeathDelayMarkPatch
     static void Prefix(WrittenDeathMsg death)
     {
         var me = ShinigamiBehaviour.Me;
-        if (death != null && me != null && death.WriterId == me.ActorID && ShinigamiBehaviour.InPrivateRoom) DeathDelay.Mark(death);
+        if (death != null && me != null && death.WriterId == me.ActorID && ShinigamiBehaviour.InPrivateRoom && !TakadaScrap.HasScrap(me)) DeathDelay.Mark(death);
     }
 }
 
