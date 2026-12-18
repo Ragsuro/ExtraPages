@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.1"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.1-dev"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -96,10 +96,11 @@ static class RoleNamePatch
     static void Postfix(PlayerMovement __instance, bool withoutColor, ref string __result)
     {
         if (string.IsNullOrEmpty(__result)) return;
-        if (WatariReveal.Hide(__instance)) { __result = WatariReveal.Investigator(withoutColor); return; }
+        var announcing = RevealAnnouncementPatch.Active && __instance.IsRoleRevealed; // the public reveal line: what the evidence showed
+        if (WatariReveal.Hide(__instance, announcing)) { __result = WatariReveal.Investigator(withoutColor); return; }
         if (CustomRole.Of(__instance) is not { } role) return;
         if (CustomRole.ShowsFakeRole(__instance)) return; // the game shows a faked role here: renaming it would give the real one away
-        if (CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
+        if (announcing || CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
         __result = withoutColor ? role.Name : role.Rename(__result);
     }
 }

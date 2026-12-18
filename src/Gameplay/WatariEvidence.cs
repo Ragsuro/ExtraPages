@@ -19,14 +19,28 @@ static class WatariEvidencePatch
 // it shouldn't tell Kira who L's helper is. Watari, L's team and anyone who saw him with the Shinigami Eyes still see "Watari".
 static class WatariReveal
 {
-    internal static bool Hide(PlayerMovement p)
+    // forEveryone: the public "role revealed to be" line, which says what the evidence showed, whoever reads it.
+    internal static bool Hide(PlayerMovement p, bool forEveryone = false)
     {
-        if (p == null || !p.IsRoleRevealed || p.IsMyPlayer || p.RoleDetail != EPlayerRoleDetail.Detective_Help
+        if (p == null || !p.IsRoleRevealed || p.RoleDetail != EPlayerRoleDetail.Detective_Help
             || p.RevealedRoleDetail != p.RoleDetail || !ShinigamiBehaviour.InPrivateRoom) return false;
+        if (forEveryone) return true;
+        if (p.IsMyPlayer) return false;
         var me = ShinigamiBehaviour.Me;
         if (me != null && me.Role == EPlayerRoles.Detective) return false;
         return !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
     }
 
     internal static string Investigator(bool withoutColor) => RoleNameUtils.GetRoleNameByRoleDetail(EPlayerRoleDetail.Investigator, withoutColor);
+}
+
+// The evidence's announcement ("X's role revealed to be Y!") comes from TaskProcessor.GetCommandEndedText, which asks
+// GetRoleName. It reports what everyone learned, so while it's built a cleared Watari or mod role reads "Investigator"
+// even for themselves and their partner (RoleNamePatch reads Active).
+[HarmonyPatch(typeof(TaskProcessor), nameof(TaskProcessor.GetCommandEndedText))]
+static class RevealAnnouncementPatch
+{
+    internal static bool Active;
+    static void Prefix() => Active = true;
+    static void Finalizer() => Active = false;
 }
