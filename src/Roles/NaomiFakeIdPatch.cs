@@ -41,7 +41,7 @@ static class NaomiFakeIdPatch
         TakeIdBackFromHolder(naomi.ActorID);
         ShowFakeDeathToKira(naomi);
         if (naomi.IsMyPlayer) tellNaomi = naomi; // not at once: she'd know exactly when Kira wrote it
-        Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.CharacterName}; Death Note entry dropped, ID taken back");
+        Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.GetPlayerName(false, false)}; Death Note entry dropped, ID taken back");
         return false;
     }
 
@@ -63,7 +63,7 @@ static class NaomiFakeIdPatch
                 for (int i = known.Count - 1; i >= 0; i--)
                     if (known[i] != null && known[i].ActorID == naomiActor) p.RemoveAtPlayerInfoList(i);
             }
-            catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: taking back her ID from {p.CharacterName} failed: {e.Message}"); }
+            catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: taking back her ID from {p.GetPlayerName(false, false)} failed: {e.Message}"); }
         }
     }
 
@@ -74,8 +74,8 @@ static class NaomiFakeIdPatch
         if (me == null || !Ability.KiraTeam(me)) return;
         try
         {
-            UnityEngine.Object.FindObjectOfType<NoticeInfo>()?.ShowDeadPlayer(naomi);
-            AudioManager.Instance?.PlaySound(EAudioClips.se_220_DeathAnnounceShow, false, 1f, 1f); // the sound a real kill plays for Kira
+            // The game's own DeadPlayer notice (ParamA = actor): same popup, queueing and sound as a real kill.
+            UnityEngine.Object.FindObjectOfType<NoticeInfo>()?.ShowNotice(new SNoticeInfo { Type = ENoticeType.DeadPlayer, ParamA = naomi.ActorID });
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: fake death popup failed: {e.Message}"); }
     }

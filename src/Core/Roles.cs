@@ -85,6 +85,6 @@ static class Roles
         // other players' roles from clients this shows the wrong role and the host must answer instead.
         NameLabelPatch.Revealed.Add(target.ActorID);
         if (target.nameUI != null) NameLabelPatch.Apply(target.nameUI);
-        return $"Eyes used on {target.CharacterName}.";
+        return $"Eyes used on {target.GetPlayerName(false, false)}.";
     }
 }

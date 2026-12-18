@@ -150,7 +150,7 @@ static class TakadaScrap
         if (template == null) { Plugin.Logger.LogWarning("Takada: no scrap or Death Note item data found"); return; }
         var scrap = new ItemData(template) { Type = EItemType.NoteScrap, CanGive = false };
         me.AddItem(scrap, null, GRNetwork.EMsgNoticeType.None);
-        Plugin.Logger.LogInfo($"Takada: gave {me.CharacterName} a scrap (from {(fromScrap ? "the scrap item" : "a Death Note copy")})");
+        Plugin.Logger.LogInfo($"Takada: gave {me.GetPlayerName(false, false)} a scrap (from {(fromScrap ? "the scrap item" : "a Death Note copy")})");
     }
 
     internal static void ResetMatch()
@@ -219,7 +219,7 @@ static class ScrapKnowsKiraNamesPatch
     internal static void LogKnown()
     {
         nextFind = 0; FindKiras();
-        var known = Object.FindObjectsOfType<PlayerMovement>().Where(p => !kiras.Any(k => k.ActorID == p.ActorID) && KiraKnows(p.ActorID)).Select(p => p.CharacterName);
+        var known = Object.FindObjectsOfType<PlayerMovement>().Where(p => !kiras.Any(k => k.ActorID == p.ActorID) && KiraKnows(p.ActorID)).Select(p => p.GetPlayerName(false, false));
         Plugin.Logger.LogInfo($"Takada: scrap opened; Kira ({kiras.Length} found) knows: {string.Join(", ", known)}");
     }
 }

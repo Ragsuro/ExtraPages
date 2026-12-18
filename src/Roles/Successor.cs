@@ -41,7 +41,7 @@ static class Successor
         if (!ShinigamiBehaviour.InPrivateRoom || Roles.Successor.ActorId < 0) return null;
         var heir = players.FirstOrDefault(p => p.ActorID == Roles.Successor.ActorId);
         if (heir != null && !heir.IsDead && !Ability.KiraTeam(heir) && !IsL(heir)) return heir;
-        Plugin.Logger.LogInfo($"Successor: no takeover (successor {(heir == null ? "none" : $"{heir.CharacterName}, dead={heir.IsDead}, role={heir.RoleDetail}")})");
+        Plugin.Logger.LogInfo($"Successor: no takeover (successor {(heir == null ? "none" : $"{heir.GetPlayerName(false, false)}, dead={heir.IsDead}, role={heir.RoleDetail}")})");
         return null;
     }
 
@@ -49,7 +49,7 @@ static class Successor
     {
         if (!Host || Get(PromotedKey, promoted) == heir.ActorID) return;
         Set(PromotedKey, ref promoted, heir.ActorID);
-        Plugin.Logger.LogInfo($"Successor: L died, {heir.CharacterName} takes over");
+        Plugin.Logger.LogInfo($"Successor: L died, {heir.GetPlayerName(false, false)} takes over");
     }
 
     // Every PC, right before it carries out Kira's kill of L: if the successor can take over, L loses the role here, so the
@@ -61,7 +61,7 @@ static class Successor
         deadL = l.RoleDetail;
         masked = l; maskedRole = l.Role; maskedAt = UnityEngine.Time.time; forcedKill = false;
         MaskRole(l, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
-        Plugin.Logger.LogInfo($"Successor: {l.CharacterName} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
+        Plugin.Logger.LogInfo($"Successor: {l.GetPlayerName(false, false)} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
         Promote(heir);
     }
 
@@ -92,7 +92,7 @@ static class Successor
     {
         if (!Host || heir.IsDead || IsL(heir) || retries >= 3) return;
         retries++;
-        Plugin.Logger.LogWarning($"Successor: {heir.CharacterName} lost the role ({heir.RoleDetail}), giving {NextL} again");
+        Plugin.Logger.LogWarning($"Successor: {heir.GetPlayerName(false, false)} lost the role ({heir.RoleDetail}), giving {NextL} again");
         heir.ChangeRole(EPlayerRoles.Detective, NextL);
     }
 
@@ -118,7 +118,7 @@ static class Successor
             EDeathType.Gun => CharacterModelBase.EDeathAnim.Gun,
             _ => CharacterModelBase.EDeathAnim.Normal,
         };
-        Plugin.Logger.LogInfo($"Successor: {masked.CharacterName} still alive 15s after Kira's {type} (stopped walking), killing him directly");
+        Plugin.Logger.LogInfo($"Successor: {masked.GetPlayerName(false, false)} still alive 15s after Kira's {type} (stopped walking), killing him directly");
         masked.KillPlayer(true, masked.KillerId, type, masked.DeathLocId, anim);
     }
 
@@ -130,7 +130,7 @@ static class Successor
         if (masked == null || UnityEngine.Time.time < maskedAt + 15f || !masked.IsDead) return;
         SetLocalRole(masked, maskedRole, deadL);
         masked.OnRevealRole(); // what the game does for L's own death: everyone sees the role (labels, notebook)
-        Plugin.Logger.LogInfo($"Successor: {masked.CharacterName}'s body shows {masked.RoleDetail} again");
+        Plugin.Logger.LogInfo($"Successor: {masked.GetPlayerName(false, false)}'s body shows {masked.RoleDetail} again");
         masked = null;
     }
 
@@ -150,7 +150,7 @@ static class Successor
             if (Host)
             {
                 if (!IsL(heir)) heir.ChangeRole(EPlayerRoles.Detective, NextL);
-                Plugin.Logger.LogInfo($"Successor: {heir.CharacterName} made {NextL} (role now {heir.RoleDetail})");
+                Plugin.Logger.LogInfo($"Successor: {heir.GetPlayerName(false, false)} made {NextL} (role now {heir.RoleDetail})");
             }
             var gsm = UnityEngine.Object.FindObjectOfType<GameStateManager>();
             if (gsm != null) gsm.DetectivePlayer = heir; // SetDetectivePlayerForTutorial only works in the tutorial scene
@@ -308,7 +308,7 @@ static class Successor
             {
                 NameLabelPatch.Known.Add(p.ActorID);
                 p.OnRevealRole(); // the game's local reveal (notebook, meeting, labels); called here only, so only N sees it
-                Plugin.Logger.LogInfo($"Successor: showing Watari ({p.CharacterName}) to the new N");
+                Plugin.Logger.LogInfo($"Successor: showing Watari ({p.GetPlayerName(false, false)}) to the new N");
             }
         foreach (var ui in UnityEngine.Object.FindObjectsOfType<PlayerNameUI>()) NameLabelPatch.Apply(ui);
     }
