@@ -27,7 +27,7 @@ static class SuccessorCutIn
         catch (System.Exception e) { Plugin.Logger.LogError($"Successor: cut-in failed: {e}"); }
     }
 
-    // Every frame, from OnGUI.
+    // Every frame, from Successor.Animate (Update).
     internal static void Tick()
     {
         if (root == null || startedAt < 0f) return;

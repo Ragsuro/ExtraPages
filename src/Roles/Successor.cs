@@ -247,19 +247,21 @@ static class Successor
         else if (UnityEngine.Time.time > holdFrom + HoldFor) { anim.speed = 1f; holding = false; }
     }
 
-    // Every frame, from OnGUI.
-    internal static void Draw()
+    // Every frame, from Update (OnGUI runs several times a frame, so only drawing goes there).
+    internal static void Animate()
     {
         try { HoldDayBanner(); } catch { holding = false; }
         SuccessorCutIn.Tick();
-        var show = banner != null && UnityEngine.Time.time <= bannerUntil;
-        if (show && !bannerPlayed)
-        {
-            bannerPlayed = true;
-            try { if (PlayDayBanner()) { banner = null; return; } }
-            catch (System.Exception e) { Plugin.Logger.LogError($"Successor: day banner failed: {e}"); }
-        }
-        if (show) DrawPlain();
+        if (banner == null || bannerPlayed || UnityEngine.Time.time > bannerUntil) return;
+        bannerPlayed = true;
+        try { if (PlayDayBanner()) banner = null; }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: day banner failed: {e}"); }
+    }
+
+    // From OnGUI: the plain fallback, only if the game's day banner couldn't play.
+    internal static void Draw()
+    {
+        if (banner != null && bannerPlayed && UnityEngine.Time.time <= bannerUntil) DrawPlain();
     }
 
     // shortcut: plain IMGUI fallback, only if the day banner is missing.

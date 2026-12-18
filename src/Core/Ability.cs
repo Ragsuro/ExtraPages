@@ -97,7 +97,7 @@ class Ability
     // Every frame: key, click and the cooldown countdown.
     internal static void TickAll(PlayerMovement me)
     {
-        foreach (var a in All.Where(a => a.root != null)) a.Tick(me);
+        foreach (var a in All) if (a.root != null) a.Tick(me);
     }
 
     // Our copy of the game's locks (loading, popups, cutscenes), kept in step with the Command Card by CardLockPatch.

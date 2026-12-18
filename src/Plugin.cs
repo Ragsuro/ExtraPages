@@ -218,6 +218,7 @@ public class ShinigamiBehaviour : MonoBehaviour
             catch (System.Exception e) { Plugin.Logger.LogError($"Refresh failed: {e}"); }
         }
         Ability.TickAll(Me);
+        Successor.Animate();
     }
 
     // shortcut: plain IMGUI text for ability messages; move into the game's own banner if it looks out of place.
