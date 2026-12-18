@@ -13,6 +13,7 @@ static class MelloConcealCarry
     internal const int UnlockLevel = 20;
     const string Key = "mod_mello_cc"; // room property: actor number of the Mello who armed it
     static int offlineArmed = -1;      // Training has no room
+    static int armed = -1;             // Armed(), cached once a second: the gun checks run often and read this
     static bool sawMeeting;            // the covered meeting has started
     static int noGunActor = -1;        // Mello arrested under conceal carry: no gun until the next meeting starts
     static bool noGunLeftMeeting;      // the arrest's meeting has ended (the next meeting then lifts the ban)
@@ -39,6 +40,7 @@ static class MelloConcealCarry
 
     static void SetArmed(int actor)
     {
+        armed = actor;
         if (ShinigamiBehaviour.Offline) { offlineArmed = actor; return; }
         var props = new ExitGames.Client.Photon.Hashtable();
         Il2CppSystem.Object key = Key;
@@ -47,7 +49,7 @@ static class MelloConcealCarry
     }
 
     // The button: shown once unlocked, outside meetings (it covers the *next* one).
-    internal static bool CanUse(PlayerMovement me) => !me.IsDead && !me.IsArrested && !Meeting && Armed() < 0 && Unlocked();
+    internal static bool CanUse(PlayerMovement me) => armed < 0 && !me.IsDead && !me.IsArrested && !Meeting && Unlocked();
 
     internal static string Use(PlayerMovement me)
     {
@@ -64,7 +66,7 @@ static class MelloConcealCarry
     internal static bool MaskForArrest(PlayerMovement arrested)
     {
         if (arrested == null || !ShinigamiBehaviour.InPrivateRoom || arrested.RoleDetail != EPlayerRoleDetail.Terrorist) return false;
-        if (Armed() != arrested.ActorID) return false;
+        if ((armed = Armed()) != arrested.ActorID) return false; // fresh: the arrest may come right after arming
         maskedRole = arrested.Role; maskedDetail = arrested.RoleDetail;
         noGunActor = arrested.ActorID; noGunLeftMeeting = false;
         Successor.MaskRole(arrested, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
@@ -77,26 +79,30 @@ static class MelloConcealCarry
         Plugin.Logger.LogInfo($"Conceal carry: {arrested.GetPlayerName(false, false)} arrested, treated as an Investigator (result {info?.ArrestResultType})");
     }
 
-    // Once a second, from ShinigamiBehaviour: the covered meeting is over, so the conceal carry is spent.
+    internal static void RefreshArmed() => armed = Armed(); // a shot is rare: read the room fresh then
+
     // Conceal carry costs the gun: from arming it until the covered meeting ends, and if he's arrested there, the whole
     // round after too (until the next meeting). Every PC works this out the same way (room property + the arrest itself).
     internal static bool GunBanned(PlayerMovement p) => p != null && ShinigamiBehaviour.InPrivateRoom &&
-        (p.ActorID == Armed() || p.ActorID == noGunActor || MelloNoShotWhileCuffedPatch.Cuffed(p));
+        p.RoleDetail == EPlayerRoleDetail.Terrorist && (p.ActorID == armed || p.ActorID == noGunActor || MelloNoShotWhileCuffedPatch.Cuffed(p));
 
+    // Once a second, from ShinigamiBehaviour.
     internal static void Tick()
     {
-        if (!Meeting) noGunLeftMeeting = true;
+        armed = Armed();
+        var meeting = Meeting;
+        if (!meeting) noGunLeftMeeting = true;
         else if (noGunLeftMeeting && noGunActor >= 0) { Plugin.Logger.LogInfo("Conceal carry: gun ban over (next meeting)"); noGunActor = -1; }
-        if (GunBanned(ShinigamiBehaviour.Me) && ShinigamiBehaviour.Hud?.TerroristBtn is { } btn) btn.SetVisible(false);
-        if (Meeting) { if (Armed() >= 0) sawMeeting = true; return; }
+        if (GunBanned(ShinigamiBehaviour.Me)) ShinigamiBehaviour.Hud?.TerroristBtn?.SetVisible(false);
+        if (meeting) { sawMeeting |= armed >= 0; return; }
         if (!sawMeeting) return;
-        sawMeeting = false;
-        if (ShinigamiBehaviour.Offline || PhotonNetwork.IsMasterClient) SetArmed(-1); // used up, arrested or not
+        sawMeeting = false; // the covered meeting is over: the conceal carry is spent, arrested or not
+        if (ShinigamiBehaviour.Offline || PhotonNetwork.IsMasterClient) SetArmed(-1);
     }
 
     internal static void ResetMatch()
     {
-        offlineArmed = -1; sawMeeting = false; noGunActor = -1; noGunLeftMeeting = false;
+        offlineArmed = armed = -1; sawMeeting = false; noGunActor = -1; noGunLeftMeeting = false;
         if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient && Armed() >= 0) SetArmed(-1);
     }
 }
@@ -125,9 +131,12 @@ static class MelloNoShotWhileCuffedPatch
 
     static bool Block(PlayerMovement p, string where)
     {
+        if (!ShinigamiBehaviour.InPrivateRoom) return true;
+        MelloConcealCarry.RefreshArmed();
         if (!MelloConcealCarry.GunBanned(p)) return true;
-        if (p.IsMyPlayer) Ability.Show(Cuffed(p) ? "You can't shoot while handcuffed." : "Conceal carry: you can't use your gun this round.");
-        Plugin.Logger.LogInfo($"Conceal carry: blocked {p.GetPlayerName(false, false)}'s shot ({where}, {(Cuffed(p) ? "handcuffed" : "conceal carry")})");
+        var cuffed = Cuffed(p);
+        if (p.IsMyPlayer) Ability.Show(cuffed ? "You can't shoot while handcuffed." : "Conceal carry: you can't use your gun this round.");
+        Plugin.Logger.LogInfo($"Conceal carry: blocked {p.GetPlayerName(false, false)}'s shot ({where}, {(cuffed ? "handcuffed" : "conceal carry")})");
         return false;
     }
 
@@ -141,9 +150,14 @@ static class MelloNoShotWhileCuffedPatch
     static bool BeforeStart(PlayerMovement __instance) => Block(__instance, "start");
 }
 
-// Keeps Mello's shoot button hidden while his gun is banned (conceal carry or handcuffs) (the game shows it again whenever it refreshes the HUD).
+// Keeps Mello's shoot button hidden while his gun is banned (the game shows it again whenever it refreshes the HUD).
 [HarmonyPatch(typeof(TerroristKillBtn), nameof(TerroristKillBtn.SetVisible))]
 static class MelloHideShotWhileCuffedPatch
 {
-    static void Prefix(ref bool set) { if (set && MelloConcealCarry.GunBanned(ShinigamiBehaviour.Me)) set = false; }
+    // Only the HUD's own shoot button: other prompts (tasks, testimony) may use this class too, and hiding them all
+    // left task key prompts and the testimony window empty.
+    static void Prefix(TerroristKillBtn __instance, ref bool set)
+    {
+        if (set && ShinigamiBehaviour.Hud?.TerroristBtn is { } gun && gun.Pointer == __instance.Pointer && MelloConcealCarry.GunBanned(ShinigamiBehaviour.Me)) set = false;
+    }
 }
