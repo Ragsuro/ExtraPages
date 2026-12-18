@@ -11,7 +11,21 @@ namespace ExtraPages;
 [HarmonyPatch]
 static class LoadingScreenPatch
 {
-    static readonly string[] Tips = { "The great death note renaissance" };
+    static readonly string[] Tips =
+    {
+        "The great death note renaissance",
+        "Naomi Misora carries a fake ID. The first time Kira writes the name on her stolen ID, nothing happens.",
+        "If Naomi dies, Raye Penber gets a copy of her notebook. Kira's team is only told her notes were passed on.",
+        "Naomi and Raye know each other: a blue arrow and a map icon point them to each other.",
+        "Matsuda can shoot once per match during a meeting. If he hits someone on Kira's team they die; if not, he does.",
+        "If Matsuda shoots Kira himself, the Investigators win at once.",
+        "If L dies while L's Successor is alive, the Successor takes over and the match goes on.",
+        "Misa's Shinigami Eyes show one player's true role, once per match.",
+        "Takada can write a limited number of players and criminals on her scrap each match.",
+        "An ID Takada takes can only be written on her scrap the next day.",
+        "NPCs who see Takada writing will say \"I saw someone writing on a piece of paper.\"",
+        "Whoever writes in the Death Note can delay the death by 10, 30 or 60 seconds, to build an alibi.",
+    };
     static Sprite[] sprites;
     static Sprite sprite;
     static string tip;
