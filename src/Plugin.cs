@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.0"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.1"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -33,9 +33,6 @@ public class Plugin : BasePlugin
                 a.KeySetting = Config.Bind(role.Name, prefix + "Key", a.Key, $"Key for {a.Name}.");
             }
         }
-        GroupTraining.Enabled = Config.Bind("Group Training", "Enabled", true,
-            "When you host a private room with fewer players than the game needs, fill the empty slots with training dummies, so 1 or 2 players can start a match. Also a button in the room settings.");
-        GroupTraining.Dummies = Config.Bind("Group Training", "Dummies", 0, "How many dummies to add; 0 fills every empty slot.");
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
         // One patch class at a time, so a patch broken by a game update only loses that feature, not the whole mod.
@@ -186,11 +183,10 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); GroupTraining.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
-        GroupTraining.Tick(players); // before roles, so other PCs know which characters are dummies
         CustomRole.RefreshAll(players, Me);
         RayeNotebook.Tick(players, Me);
         TakadaWitness.Tick();
