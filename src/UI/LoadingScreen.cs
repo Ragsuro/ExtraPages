@@ -11,7 +11,7 @@ namespace ExtraPages;
 [HarmonyPatch]
 static class LoadingScreenPatch
 {
-    static readonly string[] Tips = { "Zyrezu is gay", "The great death note renaissance" };
+    static readonly string[] Tips = { "The great death note renaissance" };
     static Sprite[] sprites;
     static Sprite sprite;
     static string tip;
