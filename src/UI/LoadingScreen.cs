@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ExtraPages;
 
 // Loading screen: a random PNG from plugins/ExtraPages/assets/loading/ and a random tip from Tips, in place of the game's tips.
-// No PNGs in that folder: the game's own tip images stay. Images in the repo's assets/loading/ ship with the mod; add your own to the folder.
+// No PNGs in that folder: our tips show text-only. Images in the repo's assets/loading/ ship with the mod; add your own to the folder.
 // The game fills the tip in steps (image arrives async), so a new pick is made per SetTips and reapplied after each step.
 [HarmonyPatch]
 static class LoadingScreenPatch
@@ -38,10 +38,11 @@ static class LoadingScreenPatch
         // ChangeTips sizes uniqueRandom to the game's tip list before calling SetTips.
         var r = __instance.uniqueRandom;
         int game = r == null ? 0 : Mathf.Max(0, r.max - r.min);
-        int pick = Random.Range(0, sprites.Length + game);
-        if (pick >= sprites.Length) { sprite = null; tip = null; return; } // the game's own tip stays
-        sprite = sprites[pick];
-        tip = Tips[Random.Range(0, Tips.Length)];
+        // Counted by our tips, not our images: with no images shipped, an image count of 0 meant our tips never showed.
+        int pick = Random.Range(0, Tips.Length + game);
+        if (pick >= Tips.Length) { sprite = null; tip = null; return; } // the game's own tip stays
+        tip = Tips[pick];
+        sprite = sprites.Length > 0 ? sprites[Random.Range(0, sprites.Length)] : null;
         Apply(__instance);
     }
 
@@ -58,6 +59,14 @@ static class LoadingScreenPatch
         {
             if (t.imageRoot != null) t.imageRoot.SetActive(true);
             if (t.image != null && t.image.sprite != sprite) { t.image.sprite = sprite; t.image.preserveAspect = true; }
+        }
+        else
+        {
+            // No image of ours: the game's text-only layout (what SetTips does for a tip without an image), so our tip
+            // doesn't sit next to the picture of the game's tip.
+            if (t.imageRoot != null) t.imageRoot.SetActive(false);
+            if (t.content != null) t.content.gameObject.SetActive(false);
+            if (t.contentForTextOnly != null) t.contentForTextOnly.gameObject.SetActive(true);
         }
         if (t.content != null && t.content.text != tip) t.content.text = tip;
         if (t.contentForTextOnly != null) t.contentForTextOnly.text = tip;
