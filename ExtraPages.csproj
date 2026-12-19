@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- Must stay net6.0: the game runs the mod on the .NET 6 runtime bundled with BepInEx (the dotnet folder). Ignore "upgrade target framework" prompts. -->
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
@@ -8,6 +9,9 @@
     <SteamPath>$([MSBuild]::GetRegistryValue('HKEY_CURRENT_USER\Software\Valve\Steam', 'SteamPath'))</SteamPath>
     <GameDir>$(SteamPath)\steamapps\common\DEATH NOTE Killer Within</GameDir>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Plugin.Version goes into the DLL's product version, so the launcher can read which version is installed. -->
+    <InformationalVersion>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/src/Plugin.cs')), '(?s).*?const string Version = "([^"]+)".*', '$1'))</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(GameDir)\DEATH NOTE Killer Within.exe')" Text="Game not found at '$(GameDir)'. Set your game folder in ExtraPages.csproj.user (see CONTRIBUTING.md)." />
@@ -16,6 +20,8 @@
   <ItemGroup>
     <!-- decompiled/ is the local game decompile (see the dnkw-modding skill): reference only, never built or committed -->
     <Compile Remove="decompiled/**" />
+    <!-- launcher/ is a separate app with its own project (see launcher/README.md) -->
+    <Compile Remove="launcher/**" />
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll" Private="false" />

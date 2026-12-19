@@ -7,7 +7,7 @@ using EGameState = Game.GameStateManager.EGameState;
 
 namespace ExtraPages;
 
-// Delayed Death Note kills: whoever writes a name picks Instant / 10s / 15s / 20s on the Death Note screen.
+// Delayed Death Note kills: whoever writes a name picks Instant / 5s / 10s / 15s on the Death Note screen.
 // A written name already waits in GameStateManager.DeathList until the host's TickWrittenDeathList finds it due
 // (TargetDay <= today). A delayed write is sent with TargetDay = Marker + seconds/10, so the game itself skips it;
 // once the time is up the host sets TargetDay back to today and the game's normal kill runs (same death, same place).
@@ -15,7 +15,7 @@ namespace ExtraPages;
 static class DeathDelay
 {
     const byte Marker = 200; // no match reaches day 200
-    static readonly int[] Options = { 0, 10, 15, 20 };
+    static readonly int[] Options = { 0, 5, 10, 15 };
     static int selected; // seconds; this PC's choice, kept for the rest of the match
     static readonly Dictionary<(byte, byte, byte), float> due = new(); // (writer, victim, location) -> Time.time it fires
 
@@ -90,7 +90,7 @@ static class DeathDelay
             catch (System.Exception e) { Plugin.Logger.LogError($"Death delay: picker failed: {e}"); }
             if (row == null) { builtFor = null; return; }
         }
-        row.SetActive(ShinigamiBehaviour.InPrivateRoom);
+        row.SetActive(ShinigamiBehaviour.InPrivateRoom && !TakadaScrap.Open); // Takada's scrap kills can't be delayed
         PollClick();
         for (var i = 0; i < frames.Length; i++) if (frames[i] != null) frames[i].SetActive(Options[i] == selected);
     }
@@ -189,7 +189,7 @@ static class DeathDelayMarkPatch
     static void Prefix(WrittenDeathMsg death)
     {
         var me = ShinigamiBehaviour.Me;
-        if (death != null && me != null && death.WriterId == me.ActorID && ShinigamiBehaviour.InPrivateRoom) DeathDelay.Mark(death);
+        if (death != null && me != null && death.WriterId == me.ActorID && ShinigamiBehaviour.InPrivateRoom && !TakadaScrap.HasScrap(me)) DeathDelay.Mark(death);
     }
 }
 

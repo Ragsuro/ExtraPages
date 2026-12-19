@@ -34,7 +34,7 @@ static class RayeNotebook
         {
             var notes = naomi.GetMyNoteBookData();
             raye.AddNoteBookData(notes, GRNetwork.EMsgNoticeType.Notice_Received, naomi); // GetMyNoteBookData already returns a copy
-            Plugin.Logger.LogInfo($"Raye: {raye.CharacterName} received Naomi's notebook ({notes.PlayerDataList?.Length ?? 0} entries)");
+            Plugin.Logger.LogInfo($"Raye: {raye.GetPlayerName(false, false)} received Naomi's notebook ({notes.PlayerDataList?.Length ?? 0} entries)");
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Raye: notebook copy failed: {e.Message}"); }
     }
@@ -48,7 +48,7 @@ static class RayeNotebook
         if (other < 0 || !NameLabelPatch.Known.Add(other)) return;
         var p = players.FirstOrDefault(x => x.ActorID == other);
         if (p?.nameUI != null) NameLabelPatch.Apply(p.nameUI);
-        Plugin.Logger.LogInfo($"Raye: showing {p?.CharacterName} to {me.CharacterName}");
+        Plugin.Logger.LogInfo($"Raye: showing {p?.GetPlayerName(false, false)} to {me.GetPlayerName(false, false)}");
     }
 
     // The game's document popup with Naomi's picture and name, through ShowNotice so it plays (ShowDocNotice only fills

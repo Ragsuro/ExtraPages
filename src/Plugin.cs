@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.1"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.1-dev"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -24,6 +24,7 @@ public class Plugin : BasePlugin
         // Cooldowns are not settings: they'd let each player pick their own.
         foreach (var role in CustomRole.All)
         {
+            if (!role.IsUpgrade) // changes to the game's own roles (Mello...) have no line: the game's own settings already turn them on or off
             role.Setting = Config.Bind("Roles", role.Id, nameof(RoleMode.Enabled),
                 $"{(role.Key != null ? role.Name + ": " : "")}{role.Description} (Disabled, Enabled or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
             role.Mode = role.Mode; // rewrites an old value (true/false, Off/Guaranteed) as Enabled/Disabled
@@ -33,6 +34,7 @@ public class Plugin : BasePlugin
                 a.KeySetting = Config.Bind(role.Name, prefix + "Key", a.Key, $"Key for {a.Name}.");
             }
         }
+        foreach (var c in RoomRoleSettings.Counters) c.Bind(Config);
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
         // One patch class at a time, so a patch broken by a game update only loses that feature, not the whole mod.
@@ -96,10 +98,11 @@ static class RoleNamePatch
     static void Postfix(PlayerMovement __instance, bool withoutColor, ref string __result)
     {
         if (string.IsNullOrEmpty(__result)) return;
-        if (WatariReveal.Hide(__instance)) { __result = WatariReveal.Investigator(withoutColor); return; }
+        var announcing = RevealAnnouncementPatch.Active && __instance.IsRoleRevealed; // the public reveal line: what the evidence showed
+        if (WatariReveal.Hide(__instance, announcing)) { __result = WatariReveal.Investigator(withoutColor); return; }
         if (CustomRole.Of(__instance) is not { } role) return;
         if (CustomRole.ShowsFakeRole(__instance)) return; // the game shows a faked role here: renaming it would give the real one away
-        if (CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
+        if (announcing || CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
         __result = withoutColor ? role.Name : role.Rename(__result);
     }
 }
@@ -183,7 +186,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); MelloConcealCarry.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
@@ -193,6 +196,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         Successor.Tick(players);
         MatsudaGun.Tick(players, Me);
         NaomiFakeIdPatch.Tick();
+        MelloConcealCarry.Tick();
         // Relabel once when we get a role, since the game may not refresh the label by itself.
         var mine = CustomRole.Of(Me);
         if (mine != null && mine != labelledRole && Me.nameUI != null) NameLabelPatch.Apply(Me.nameUI);
@@ -214,6 +218,7 @@ public class ShinigamiBehaviour : MonoBehaviour
             catch (System.Exception e) { Plugin.Logger.LogError($"Refresh failed: {e}"); }
         }
         Ability.TickAll(Me);
+        Successor.Animate();
     }
 
     // shortcut: plain IMGUI text for ability messages; move into the game's own banner if it looks out of place.

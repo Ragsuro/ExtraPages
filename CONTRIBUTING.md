@@ -28,8 +28,9 @@ This does two things:
 - Every patch logs `Patched X.Y` at startup in `BepInEx\LogOutput.log`. A missing line means a game update changed that method.
 
 ## Release
-1. Bump `Version` in `Plugin.cs`. Players compare it in rooms, so bump it for every release. Then build.
-2. On GitHub: **Releases** → **Draft a new release**. Make a tag like `v0.2.0` and attach `dist\ExtraPages.zip`.
+1. Bump `Version` in `Plugin.cs`. Players compare it in rooms, so bump it for every release.
+2. Close the game and run `powershell -ExecutionPolicy Bypass -File release.ps1`. It builds the mod and the launcher (see `launcher/README.md`) and lists the files to attach.
+3. On GitHub: **Releases** → **Draft a new release**. Make a tag like `v0.2.0` and attach `dist\ExtraPages.zip`, `dist\ExtraPagesLauncher.exe` and `dist\ExtraPagesLauncher-linux`. Don't tick "Set as a pre-release": the launcher only sees full releases, and downloads `ExtraPages.zip` by that name.
 
 ## Layout
 The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Core/` (frameworks and settings), `Roles/` (each role's own mechanics), `Gameplay/` (changes for everyone) and `UI/` (cards and cosmetics).

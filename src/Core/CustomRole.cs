@@ -122,7 +122,7 @@ class CustomRole
         if (!InThisMatch) return offlinePick = -1;
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !(p.IsMyPlayer && TrainingCard.TrainingRole != null) && All.All(r => r == this || (r.ActorId != p.ActorID && r.offlinePick != p.ActorID))).ToList();
         offlinePick = pool.Count == 0 ? -1 : pool[Rng.Next(pool.Count)].ActorID;
-        if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).CharacterName}, actor {offlinePick} (training)");
+        if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).GetPlayerName(false, false)}, actor {offlinePick} (training)");
         return offlinePick;
     }
 
