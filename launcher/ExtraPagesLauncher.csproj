@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Extra Pages launcher (see README.md). Built by release.ps1 in the repo root; not part of the mod's own build. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ExtraPagesLauncher</AssemblyName>
+    <!-- One file per OS, with .NET inside, so players need nothing else installed. -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The .exe's icon in Explorer and the taskbar (Windows only), when art/ has it. -->
+    <ApplicationIcon Condition="Exists('art/icon.ico')">art/icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+    <!-- Avalonia pulls in 0.20.0, which has a known vulnerability; drop this once Avalonia brings 0.21.3 or newer itself. -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Official game art, kept locally (git-ignored). Missing art: plain colors. -->
+    <AvaloniaResource Include="art/*.png" />
+  </ItemGroup>
+</Project>
