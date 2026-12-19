@@ -4,16 +4,42 @@ A fan-made mod for **DEATH NOTE Killer Within** that adds new roles. It only wor
 
 ## Install
 
+### With the launcher (easiest)
+
+1. Download the launcher from the [latest release](../../releases/latest): **`ExtraPagesLauncher.exe`** on Windows, **`ExtraPagesLauncher-linux`** on Linux.
+2. Open it. It finds the game through Steam (if it can't, click **Find the game** and pick the game folder).
+3. Click **Install the mod**, then **Play**.
+
+**The first launch takes a few minutes, and the game window may stay blank. That's normal, just wait.** After that, the game starts at its usual speed.
+
+The launcher checks for new versions every time you open it: when one is out, click **Update to vX**. In its corner you'll also find **Repair** (reinstalls the mod), **Uninstall**, **Open log** and **Game folder**. Untick **Show launcher** to have it start the game on its own after 3 seconds (it still stops to show you an update).
+
+Windows may warn that the launcher is from an unknown publisher: click **More info** → **Run anyway**. On Linux, make the file executable first (right-click → Properties → Permissions, or `chmod +x ExtraPagesLauncher-linux`).
+
+### By hand
+
 1. Download **`ExtraPages.zip`** from the [latest release](../../releases/latest).
 2. Open your game folder: in Steam, right-click **DEATH NOTE Killer Within** → **Manage** → **Browse local files**.
 3. Open the zip and drag **everything inside it** into the game folder (next to `DEATH NOTE Killer Within.exe`). If Windows asks, choose **Replace the files**.
 
-Then start the game from Steam. **The first launch takes a few minutes, and the window may stay blank. That's normal, just wait.** After that, the game starts at its usual speed.
-
-To check it worked, open **Training**: the settings list has a row for each mod role (Naomi Misora, Raye Penber and so on), each set to Disabled, Enabled or Random.
+Then start the game from Steam (the first launch is slow, as above).
 
 **Update:** close the game, download the new zip and drag its contents in again, replacing the files.
 **Uninstall:** close the game and delete these from the game folder: the `BepInEx` and `dotnet` folders, and `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt`. The game is then back to normal.
+
+### Linux (Steam Deck, Proton)
+
+The mod works through Proton, but Steam has to be told to load it. In Steam, right-click the game → **Properties** → **Launch Options**, and paste:
+
+```
+WINEDLLOVERRIDES="winhttp=n,b" %command%
+```
+
+The Linux launcher shows this line with a **Copy** button.
+
+### Did it work?
+
+Open **Training**: the settings list has a row for each mod role (Naomi Misora, Raye Penber and so on), each set to Disabled, Enabled or Random.
 
 ## Playing with friends
 
@@ -49,6 +75,10 @@ A Kira Follower with the Shinigami Eyes. **Once per match** she can look at a pl
 
 ### Kiyomi Takada
 Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap** button opens the game's Death Note screen, where she writes one name the same way Kira does. She can write anyone whose ID Kira has, and NPCs. Writing an Investigator's name uses up the scrap for good; criminals are free (they still count toward the NPC kill limit). NPCs in the same room remember seeing her: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
+Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap** button opens the game's Death Note screen, where she writes names the same way Kira does. She can write anyone whose ID Kira has, and NPCs. Each match she can write **one player** and up to **5 criminals**, in any order; the scrap is gone once both are used. The room can change both numbers (up to 5 players and 8 criminals, the same daily criminal limit as Kira) in the Team Kira settings ("Takada Maximum Investigator Judgements" and "Takada Maximum Criminal Judgements"). Her scrap kills can't be delayed. An ID she takes herself can only be written the next day, and she carries it until then (so she can be arrested with it). NPCs in the same room remember seeing her: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. Anyone can also pick that line as a made-up testimony in the meeting chat, so hearing it doesn't prove she exists. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
+
+### Mello (changed)
+Once both teams reach level 20, Mello can **conceal carry** once per match (a new button on his HUD). Using it costs him his gun for the rest of that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the following round either. If the meeting passes without arresting him, it's used up anyway.
 
 ## Other changes
 
@@ -61,10 +91,12 @@ Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap
 | Problem | Fix |
 |---|---|
 | The first launch is stuck on a blank window | Wait 5 minutes. If it's still stuck, close the game and start it again. |
-| No mod roles in the Training settings | Check that `winhttp.dll` and the `BepInEx` folder are right next to `DEATH NOTE Killer Within.exe`, not in a subfolder. If not, drag the zip's contents in again. |
+| The launcher says "Close the game first." | Quit the game completely, then click again. The mod's files can't be replaced while the game is running. |
+| On Linux, no mod roles in Training | Add the launch option from [Linux](#linux-steam-deck-proton) above. |
+| No mod roles in the Training settings | Check that `winhttp.dll` and the `BepInEx` folder are right next to `DEATH NOTE Killer Within.exe`, not in a subfolder. If not, click **Repair** in the launcher, or drag the zip's contents in again. |
 | Nothing happens in a match | Everyone needs the mod, the room must be private, and the roles must be Enabled or Random. A role also needs a free player of its base role (an Investigator for Naomi, Raye, Matsuda and the Successor; a Kira Follower for Misa and Takada). |
 
-Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder.
+Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder (the launcher's **Open log** opens it).
 
 ## Settings (optional)
 After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folder with Notepad:
