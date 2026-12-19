@@ -75,6 +75,7 @@ static class DeathDelay
     // (DeathNoteWhoPageUI.WhoSelectPrefab: grainy panel, dark name band, red corner-bracket frame when selected).
     static DeathNoteUI builtFor;
     static GameObject row;
+    static TMPro.TMP_Text labelText;
     static readonly GameObject[] frames = new GameObject[Options.Length];
     static readonly RectTransform[] cards = new RectTransform[Options.Length];
 
@@ -92,6 +93,7 @@ static class DeathDelay
         }
         row.SetActive(ShinigamiBehaviour.InPrivateRoom && !TakadaScrap.Open); // Takada's scrap kills can't be delayed
         PollClick();
+        PollPad();
         for (var i = 0; i < frames.Length; i++) if (frames[i] != null) frames[i].SetActive(Options[i] == selected);
     }
 
@@ -116,8 +118,8 @@ static class DeathDelay
         var label = Object.Instantiate(title.gameObject, rt, false);
         TrainingCard.StripLocalizers(label);
         Place(label.GetComponent<RectTransform>(), new Vector2(-2 * step - 80, 36), new Vector2(240, 60));
-        var labelText = label.GetComponent<TMPro.TMP_Text>();
-        labelText.text = "Death in:";
+        labelText = label.GetComponent<TMPro.TMP_Text>();
+        labelText.text = Lang.T("delay.label");
         labelText.alignment = TMPro.TextAlignmentOptions.Right;
         labelText.fontSize = 32;
 
@@ -151,7 +153,7 @@ static class DeathDelay
                 name.fontSize = 64;
                 name.fontStyle = TMPro.FontStyles.Bold;
                 name.color = new Color(0.922f, 0.243f, 0.196f); // the select frame's red
-                name.text = s == 0 ? "Instant" : s + "s";
+                name.text = s == 0 ? Lang.T("delay.instant") : Lang.T("delay.seconds", s);
             }
             var band = c.transform.Find("NameRoot");
             if (band != null) Object.DestroyImmediate(band.gameObject);
@@ -171,6 +173,16 @@ static class DeathDelay
         var cam = row.GetComponentInParent<Canvas>()?.worldCamera;
         for (var i = 0; i < cards.Length; i++)
             if (cards[i] != null && RectTransformUtility.RectangleContainsScreenPoint(cards[i], pos, cam)) { selected = Options[i]; return; }
+    }
+
+    // A controller has no pointer here, and the stick, D-pad, bumpers and triggers already move around the notebook:
+    // L3 (Open Map, unused while the notebook is open) steps to the next delay.
+    static void PollPad()
+    {
+        var pad = UnityEngine.InputSystem.Gamepad.current;
+        if (labelText != null) labelText.text = Lang.T(pad != null ? "delay.label_pad" : "delay.label");
+        if (pad == null || !row.activeInHierarchy || !pad.leftStickButton.wasPressedThisFrame) return;
+        selected = Options[(System.Array.IndexOf(Options, selected) + 1) % Options.Length];
     }
 
     static void Place(RectTransform r, Vector2 pos, Vector2 size)

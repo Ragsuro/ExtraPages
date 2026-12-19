@@ -156,8 +156,8 @@ static class Successor
             if (gsm != null) gsm.DetectivePlayer = heir; // SetDetectivePlayerForTutorial only works in the tutorial scene
             var isMe = ShinigamiBehaviour.Me?.ActorID == id;
             if (isMe) ShowWatari(players);
-            banner = "L is dead";
-            bannerSub = isMe ? "You take over the investigation." : "Someone has taken over the investigation.";
+            banner = Lang.T("successor.banner");
+            bannerSub = Lang.T(isMe ? "successor.you" : "successor.someone");
             bannerUntil = UnityEngine.Time.time + 6f; bannerPlayed = false;
             SuccessorCutIn.Play();
         }

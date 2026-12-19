@@ -65,15 +65,16 @@ internal static readonly CustomRole Misa = CustomRole.Add(new CustomRole
     Name = "Misa Amane",
     BaseRole = EPlayerRoleDetail.KillerHelp,     // what the game treats the player as
     NoCard = true,                               // handed out at random, no role-selection card
-    Description = "...",                         // shown on the role card and in the settings file
     Abilities = { ShinigamiEyesAbility(cooldown: 0f, usesPerMatch: 1) },
 });
 ```
 
+Then add its name and description to `assets/lang/en.txt`: `MisaAmane.name = ...` and `MisaAmane.desc = ...` (the role's `Key` or `Name` without spaces or apostrophes). Ability names go there too, as `ability.<Name without spaces>`.
+
 That's all. The role automatically gets:
 - a Disabled/Enabled/Random line in the settings file and a row in the room and Training settings,
 - handed out by the host as the match starts, to one random free player of the base role (in a random role order, so no role always gets first pick). Without `NoCard`, it also gets a card in the Training menu and in role selection, and a player who picked that card gets it,
-- its name on the name tag and in the start-of-match intro (`IntroVerb`, default "You are"),
+- its name on the name tag and in the start-of-match intro,
 - its ability buttons, shown only to the player who has the role.
 
 The host stores who has each role in a `mod_holder:<role>` room property, so every PC knows. `Roles.Naomi.ActorId` and `Roles.Naomi.Has(player)` read it.
@@ -87,6 +88,11 @@ The host stores who has each role in a `mod_holder:<role>` room property, so eve
 The effect itself is up to you, usually in its own file in `Roles/`. Info-only effects (like Misa's eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host (or the PC that owns the object) and need networking code. Read the `dnkw-modding` skill first: it explains the game's Send/On message pairs and who runs what.
 
 **Clean up between matches:** give your feature a `ResetMatch()` and call it from the reset line in `Plugin.Refresh`. The host clears its `mod_*` room properties there.
+
+## Text and translations
+Every line players see is in `assets/lang/en.txt` as `key = text`. In code, use `Lang.T("key")`, or `Lang.T("key", name, number)` to fill `{0}`, `{1}`. Never write player-facing English in a `.cs` file.
+
+The mod follows the game's language setting. A translation is a copy of `en.txt` named after the language (`ja`, `fr`, `it`, `de`, `es`, `ko`, `zh_TW`), with only the text after ` = ` translated; lines it leaves out stay English. The file's header explains this for translators. Role hints (`hint.<role>.N`) are in the language files too. The game's own hints are separate: `assets/hints/hints.txt` replaces them in English, and `hints.<language>.txt` is used for another language (without one, the game's own translated hints stay).
 
 ## Rules
 - Features run only offline (Training) or in private rooms (`ShinigamiBehaviour.InPrivateRoom`). Keep it that way.

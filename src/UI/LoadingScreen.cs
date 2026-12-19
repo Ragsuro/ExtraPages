@@ -5,27 +5,12 @@ using UnityEngine;
 
 namespace ExtraPages;
 
-// Loading screen: a random PNG from plugins/ExtraPages/assets/loading/ and a random tip from Tips, in place of the game's tips.
-// No PNGs in that folder: the game's own tip images stay. Images in the repo's assets/loading/ ship with the mod; add your own to the folder.
+// Loading screen: a random tip ("tip.N" lines in assets/lang) in place of the game's, with a random PNG from
+// plugins/ExtraPages/assets/loading/. No PNGs in that folder: our tip shows over the game's own image. Images in the repo's assets/loading/ ship with the mod; add your own to the folder.
 // The game fills the tip in steps (image arrives async), so a new pick is made per SetTips and reapplied after each step.
 [HarmonyPatch]
 static class LoadingScreenPatch
 {
-    static readonly string[] Tips =
-    {
-        "The great death note renaissance",
-        "Naomi Misora carries a fake ID. The first time Kira writes the name on her stolen ID, nothing happens.",
-        "If Naomi dies, Raye Penber gets a copy of her notebook. Kira's team is only told her notes were passed on.",
-        "Naomi and Raye know each other: a blue arrow and a map icon point them to each other.",
-        "Matsuda can shoot once per match during a meeting. If he hits someone on Kira's team they die; if not, he does.",
-        "If Matsuda shoots Kira himself, the Investigators win at once.",
-        "If L dies while L's Successor is alive, the Successor takes over and the match goes on.",
-        "Misa's Shinigami Eyes show one player's true role, once per match.",
-        "Takada can write a limited number of players and criminals on her scrap each match.",
-        "An ID Takada takes can only be written on her scrap the next day.",
-        "NPCs who see Takada writing will say \"I saw someone writing on a piece of paper.\"",
-        "Whoever writes in the Death Note can delay the death by 5, 10 or 15 seconds, to build an alibi.",
-    };
     static Sprite[] sprites;
     static Sprite sprite;
     static string tip;
@@ -34,14 +19,16 @@ static class LoadingScreenPatch
     static void AfterSetTips(TipsController __instance)
     {
         Load();
-        // One draw over the game's tips and ours together, so neither side is favoured.
+        // One draw over the game's tips and ours together, so neither side is favoured. (It used to count our images
+        // instead, so with no images in the folder our tips never showed.)
         // ChangeTips sizes uniqueRandom to the game's tip list before calling SetTips.
         var r = __instance.uniqueRandom;
         int game = r == null ? 0 : Mathf.Max(0, r.max - r.min);
-        int pick = Random.Range(0, sprites.Length + game);
-        if (pick >= sprites.Length) { sprite = null; tip = null; return; } // the game's own tip stays
-        sprite = sprites[pick];
-        tip = Tips[Random.Range(0, Tips.Length)];
+        var tips = Lang.List("tip");
+        int pick = Random.Range(0, tips.Length + game);
+        if (pick >= tips.Length) { sprite = null; tip = null; return; } // the game's own tip stays
+        tip = tips[pick];
+        sprite = sprites.Length == 0 ? null : sprites[Random.Range(0, sprites.Length)];
         Apply(__instance);
     }
 

@@ -29,7 +29,9 @@ static class RoomRoleSettings
     // Number settings (the Team Kira tab), shared the same way as the role rows.
     internal sealed class Counter
     {
-        internal string Id, Title, Detail, Section;
+        internal string Id, TextKey, Section; // texts: "<TextKey>.title" and ".desc" in assets/lang
+        internal string Title => Lang.T(TextKey + ".title");
+        internal string Detail => Lang.T(TextKey + ".desc");
         internal int Default, Min, Max;
         internal System.Action<BepInEx.Configuration.ConfigEntry<int>> Bound;
         internal BepInEx.Configuration.ConfigEntry<int> Entry;
@@ -37,18 +39,16 @@ static class RoomRoleSettings
         internal string Key => "mod_count:" + Id;
         internal void Bind(BepInEx.Configuration.ConfigFile config)
         {
-            Entry = config.Bind(Section, Id, Default, $"{Detail} ({Min} to {Max}. In a room, everyone's setting follows the host's.)");
+            Entry = config.Bind(Section, Id, Default, $"{Lang.En(TextKey + ".desc")} ({Min} to {Max}. In a room, everyone's setting follows the host's.)");
             Value = Entry.Value; // clamps a hand-edited value
             Bound?.Invoke(Entry);
         }
     }
     internal static readonly Counter[] Counters =
     {
-        new() { Id = "Max criminal judgements", Section = "Kiyomi Takada", Title = "Takada Maximum Criminal Judgements",
-            Detail = "How many criminals Takada can write on her scrap in one match.", Default = 5, Min = 0, Max = 8, // 8 = the game's per-day criminal cap for Kira
+        new() { Id = "Max criminal judgements", Section = "Kiyomi Takada", TextKey = "settings.takada_criminals", Default = 5, Min = 0, Max = 8, // 8 = the game's per-day criminal cap for Kira
             Bound = e => TakadaScrap.MaxCriminals = e },
-        new() { Id = "Max investigator judgements", Section = "Kiyomi Takada", Title = "Takada Maximum Investigator Judgements",
-            Detail = "How many players Takada can write on her scrap in one match. An ID she takes can only be written the next day.", Default = 1, Min = 0, Max = 5,
+        new() { Id = "Max investigator judgements", Section = "Kiyomi Takada", TextKey = "settings.takada_players", Default = 1, Min = 0, Max = 5,
             Bound = e => TakadaScrap.MaxPlayers = e },
     };
 
@@ -164,8 +164,7 @@ static class RoomRoleSettings
         if (counter != null) return key.Contains("Title:") ? counter.Title : counter.Detail;
         var role = CustomRole.All.FirstOrDefault(r => key == TitleKey(r) || key == DetailKey(r));
         if (role == null) return null;
-        return key == TitleKey(role) ? role.Name
-            : $"{role.Description}\nEnabled: in every match. Random: in about half of the matches. Disabled: never.";
+        return key == TitleKey(role) ? role.Title : $"{role.Description}\n{Lang.T("settings.modes")}";
     }
 }
 

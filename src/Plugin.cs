@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.1"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.2-dev"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -26,7 +26,7 @@ public class Plugin : BasePlugin
         {
             if (!role.IsUpgrade) // changes to the game's own roles (Mello...) have no line: the game's own settings already turn them on or off
             role.Setting = Config.Bind("Roles", role.Id, nameof(RoleMode.Enabled),
-                $"{(role.Key != null ? role.Name + ": " : "")}{role.Description} (Disabled, Enabled or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
+                $"{(role.Key != null ? role.Name + ": " : "")}{Lang.En(role.TextKey + ".desc", role.DescriptionArgs)} (Disabled, Enabled or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
             role.Mode = role.Mode; // rewrites an old value (true/false, Off/Guaranteed) as Enabled/Disabled
             foreach (var a in role.Abilities)
             {
@@ -85,7 +85,7 @@ static class NameLabelPatch
         if (!revealed) return;
         // withoutColor: false = the game's own team color (Kira red, L blue, Mello purple); the tag marks it as an eyes reveal.
         var name = RoleNameUtils.GetRoleNameByRoleDetail(chara.RoleDetail, false);
-        ui.RoleText.text = (role != null ? role.Rename(name) : name) + (eyes ? " <size=70%>(Revealed)</size>" : "");
+        ui.RoleText.text = (role != null ? role.Rename(name) : name) + (eyes ? $" <size=70%>{Lang.T("misa.revealed")}</size>" : "");
         ui.RoleText.gameObject.SetActive(true);
         ui.RoleText.enabled = true;
     }
@@ -103,7 +103,7 @@ static class RoleNamePatch
         if (CustomRole.Of(__instance) is not { } role) return;
         if (CustomRole.ShowsFakeRole(__instance)) return; // the game shows a faked role here: renaming it would give the real one away
         if (announcing || CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
-        __result = withoutColor ? role.Name : role.Rename(__result);
+        __result = withoutColor ? role.Title : role.Rename(__result);
     }
 }
 
@@ -153,11 +153,11 @@ static class TimelineTextPatch
             var partner = NaomiRayeIntro.PartnerRole;
             var watari = RoleNameUtils.GetRoleNameByRoleDetail(EPlayerRoleDetail.Detective_Help, true);
             if (partner != null && !string.IsNullOrEmpty(watari))
-                foreach (var t in partnerTexts.Where(t => t != null && t.text.Contains(watari))) t.text = t.text.Replace(watari, partner.Name);
+                foreach (var t in partnerTexts.Where(t => t != null && t.text.Contains(watari))) t.text = t.text.Replace(watari, partner.Title);
             foreach (var t in texts.Where(t => t != null && t.text.Contains(plain) && !partnerTexts.Any(pt => pt != null && pt.Pointer == t.Pointer)))
-                // English intro: "You are an Investigator" -> "<IntroVerb> <Name>" (the role part may sit in a color tag).
-                t.text = t.text.Replace("You are", introRole.IntroVerb).Replace("an " + plain, introRole.Name)
-                               .Replace("a " + plain, introRole.Name).Replace(plain, introRole.Name);
+                // "You are an Investigator" -> "You are Naomi Misora" (the role part may sit in a color tag). The article
+                // fix only matches English; other languages just get the name swapped.
+                t.text = t.text.Replace("an " + plain, introRole.Title).Replace("a " + plain, introRole.Title).Replace(plain, introRole.Title);
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Intro text patch failed: {e}"); intro = null; }
     }
@@ -214,7 +214,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 1f;
-            try { RoomRoleSettings.Sync(); Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
+            try { Lang.Refresh(); RoomRoleSettings.Sync(); Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
             catch (System.Exception e) { Plugin.Logger.LogError($"Refresh failed: {e}"); }
         }
         Ability.TickAll(Me);

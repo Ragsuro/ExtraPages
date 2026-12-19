@@ -113,7 +113,7 @@ static class NaomiFakeIdPatch
 [HarmonyPatch(typeof(IDCardStolenWindow), nameof(IDCardStolenWindow.Hide))]
 static class FakeIdWindowText
 {
-    const string Text = "Hmm, appears your fake ID has been stolen.\nWhoever you came in contact with must've taken it.";
+    static string Text => Lang.T("naomi.fake_id_stolen");
     static TMPro.TextMeshProUGUI label;
     static string original;
 

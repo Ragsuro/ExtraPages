@@ -12,10 +12,10 @@ namespace ExtraPages;
 static class TakadaWitness
 {
     const string Key = "mod_takada_seen"; // room property: "<token>:<actorId>:<areaId>:<testimonyRegionId>", a new token per write
-    // The game's text boxes are TextMeshPro, so rich-text color tags work. shortcut: the red is a guess at the game's own.
-    const string Line = "I saw someone writing on a <color=#E8383D>piece of paper</color>.";
-    // Like the game's own testimonies, it says when: the phase the NPC saw it in.
-    internal static string Text(GameStateManager.EGameState phase) => (phase == GameStateManager.EGameState.Night ? "During the night, " : "During the day, ") + Line;
+    // Like the game's own testimonies, it says when: the phase the NPC saw it in. The texts (assets/lang) use TextMeshPro
+    // color tags. shortcut: the red is a guess at the game's own.
+    static bool Night(GameStateManager.EGameState phase) => phase == GameStateManager.EGameState.Night;
+    internal static string Text(GameStateManager.EGameState phase) => Lang.T(Night(phase) ? "takada.seen.night" : "takada.seen.day");
     const string Marker = "mod_takada_scrap"; // LogText of a testimony log made from our memory
     static string lastSeen;
 
@@ -108,8 +108,8 @@ static class TakadaWitness
     // The meeting chat's sentence, in the game's own shape: "I saw someone <what> during the <time> at <place>."
     internal static string ChatSentence(GameStateManager.EGameState phase, string place)
     {
-        var text = $"I saw someone writing on a <color=#E8383D>piece of paper</color> during the {(phase == GameStateManager.EGameState.Night ? "night" : "day")}";
-        return string.IsNullOrEmpty(place) ? text + "." : $"{text} at <color=#E8383D>{place}</color>.";
+        var key = Night(phase) ? "takada.chat.night" : "takada.chat.day";
+        return string.IsNullOrEmpty(place) ? Lang.T(key) : Lang.T(key + "_at", place);
     }
     internal static void Mark(ActivityLog.LogData log) { if (log != null) log.LogText = Marker; }
     // Between matches. The host clears the property so the next match starts clean.
@@ -344,6 +344,6 @@ static class ScrapFakeTestimonyPatch
     [HarmonyPostfix, HarmonyPatch(typeof(ResourceManager), nameof(ResourceManager.GetText), typeof(GRLocalization.ELocalizeTable), typeof(string), typeof(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>))]
     static void Label(string keyName, ref string __result)
     {
-        if (keyName == Key) __result = "I saw someone write on a piece of paper.";
+        if (keyName == Key) __result = Lang.T("takada.chat.pick");
     }
 }

@@ -1,0 +1,128 @@
+# Extra Pages: English text. Every line the mod shows to players.
+#
+# To translate: copy this file, name the copy after the game's language and translate the text after " = ".
+#   ja.txt Japanese   fr.txt French   it.txt Italian   de.txt German
+#   es.txt Spanish    ko.txt Korean   zh_TW.txt Traditional Chinese
+# Keep the part before " = " (the key) exactly as it is. A line you leave out stays English.
+# {0} and {1} are filled in by the mod (a name, a number...): keep them. \n is a line break.
+# <color=...>...</color> and <size=...>...</size> are formatting: keep the tags, translate the words between them.
+# Role names are character names from the series: use the official spelling in your language.
+
+# ---- Roles: name and description (cards, room settings) ----
+MisaAmane.name = Misa Amane
+MisaAmane.desc = A Kira Follower with the Shinigami Eyes. Once per match she can look at a player and see their true role.
+NaomiMisora.name = Naomi Misora
+NaomiMisora.desc = One Investigator carries a fake ID, and knows who Raye Penber is. The first time Kira writes the name from her stolen ID, nothing happens and her real ID comes back; after that it can be stolen normally.
+RayePenber.name = Raye Penber
+RayePenber.desc = Naomi Misora's fiancé, and he knows who she is. If Naomi really dies, he receives a copy of her notebook, whether or not anyone picks it up. Kira's team only learns that her notes were passed on.
+KiyomiTakada.name = Kiyomi Takada
+KiyomiTakada.desc = Kiyomi Takada hides a scrap of the Death Note. Each match she can write a limited number of players and criminals on it (1 and 5 unless the room changes it). An ID she takes can only be written the next day. Anyone nearby can see her writing, and the victim dies in a random way.
+LSuccessor.name = L's Successor
+LSuccessor.desc = An Investigator trained to take over from L. If Kira kills L while the Successor lives, the match goes on and the Successor becomes N (or L, after N). Killing the new N ends the match.
+ToutaMatsuda.name = Touta Matsuda
+ToutaMatsuda.desc = An Investigator with a gun. Once per match, during a meeting, he can shoot any player. If they are on Kira's team, they die. If not, Matsuda pays with his own life.
+Mello.name = Mello
+# {0} = the level both teams must reach
+Mello.desc = Once both teams reach level {0}, Mello can conceal carry once per match. He can't use his gun that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the round after either.
+
+# ---- Room settings ----
+settings.modes = Enabled: in every match. Random: in about half of the matches. Disabled: never.
+settings.takada_criminals.title = Takada Maximum Criminal Judgements
+settings.takada_criminals.desc = How many criminals Takada can write on her scrap in one match.
+settings.takada_players.title = Takada Maximum Investigator Judgements
+settings.takada_players.desc = How many players Takada can write on her scrap in one match. An ID she takes can only be written the next day.
+
+# ---- Ability buttons ----
+ability.ShinigamiEyes = Shinigami Eyes
+ability.ConcealCarry = Conceal Carry
+# {0} = the ability's name
+ability.used = {0} (used)
+ability.used_up = {0} is used up for this match.
+ability.used_shared = {0} was already used this match.
+# {0} = the ability's name, {1} = seconds left
+ability.recharging = {0} recharging: {1}s
+
+# ---- Misa ----
+misa.look_first = Look at a player first.
+# {0} = a player's name
+misa.used = Eyes used on {0}.
+misa.revealed = (Revealed)
+
+# ---- Naomi and Raye ----
+naomi.fake_id_stolen = Hmm, appears your fake ID has been stolen.\nWhoever you came in contact with must've taken it.
+raye.notes_passed = Naomi Misora's notes have been passed on.
+
+# ---- Matsuda ----
+matsuda.shoot = Shoot
+# {0} = a player's name
+matsuda.shot = You shot {0}!
+
+# ---- Mello ----
+mello.ready = Conceal carry ready: no gun this round. If you're arrested at the next meeting, you'll be treated as an Investigator.
+mello.no_gun = Conceal carry: you can't use your gun this round.
+mello.cuffed = You can't shoot while handcuffed.
+
+# ---- L's Successor ----
+successor.banner = L is dead
+successor.you = You take over the investigation.
+successor.someone = Someone has taken over the investigation.
+
+# ---- Takada ----
+takada.scrap = Death Note Scrap
+takada.no_players = Cannot judge more players.
+takada.no_criminals = Cannot judge more criminals.
+# What an NPC who saw her writing says (logbook):
+takada.seen.day = During the day, I saw someone writing on a <color=#E8383D>piece of paper</color>.
+takada.seen.night = During the night, I saw someone writing on a <color=#E8383D>piece of paper</color>.
+# The same in the meeting chat. {0} = the room's name
+takada.chat.day = I saw someone writing on a <color=#E8383D>piece of paper</color> during the day.
+takada.chat.night = I saw someone writing on a <color=#E8383D>piece of paper</color> during the night.
+takada.chat.day_at = I saw someone writing on a <color=#E8383D>piece of paper</color> during the day at <color=#E8383D>{0}</color>.
+takada.chat.night_at = I saw someone writing on a <color=#E8383D>piece of paper</color> during the night at <color=#E8383D>{0}</color>.
+# The line in the meeting chat's testimony list:
+takada.chat.pick = I saw someone write on a piece of paper.
+
+# ---- Delayed deaths (Death Note screen) ----
+delay.label = Death in:
+# shown instead when a controller is plugged in (L3 = press the left stick)
+delay.label_pad = Death in (L3):
+delay.instant = Instant
+# {0} = seconds
+delay.seconds = {0}s
+
+# ---- Room lobby: mod version check ----
+# {0} = the mod's version, {1} = number of players
+version.all_match = Extra Pages v{0}: all {1} players match
+# {0} = the mod's version, {1} = what's wrong
+version.problems = Extra Pages v{0}: {1}
+# {0} = player names
+version.no_mod = no mod: {0}
+version.different = different version: {0}
+
+# ---- Role hints: about half of the game's in-match pop-ups show one of these instead, for a player with that role.
+# *words* = shown in red. Add more by numbering on (hint.NaomiMisora.2...).
+hint.MisaAmane.1 = Your *Shinigami Eyes* work only once. Save them for the player you suspect is L.
+hint.MisaAmane.2 = Tell Kira what your eyes saw, you will only be able to see them during the match.
+hint.NaomiMisora.1 = Your ID is *fake*. The first time Kira writes the name from it, nothing happens.
+hint.RayePenber.1 = If Naomi dies, her *Investigation Log* comes to you.
+hint.RayePenber.2 = Keep an eye on Naomi. Whoever was near her when she died is worth asking about.
+hint.KiyomiTakada.1 = Your *scrap of the Death Note* can write the name of criminals. Use it when Kira can't.
+hint.KiyomiTakada.2 = NPCs nearby can see you *writing on the scrap*. Check the room before you use it.
+hint.LSuccessor.1 = If L dies, *you take over*. Stay alive and stay quiet.
+hint.LSuccessor.2 = Don't let anyone know you're the Successor, or Kira will come for you next.
+hint.ToutaMatsuda.1 = In a meeting, hover a player's card and press *Shoot*. You only get one bullet.
+hint.ToutaMatsuda.2 = Shoot someone on Kira's team during a meeting and they die. Guess incorrectly, and *you* die instead.
+
+# ---- Loading screen tips (add or remove lines freely; keep the numbering going) ----
+tip.1 = The great death note renaissance
+tip.2 = Naomi Misora carries a fake ID. The first time Kira writes the name on her stolen ID, nothing happens.
+tip.3 = If Naomi dies, Raye Penber gets a copy of her notebook. Kira's team is only told her notes were passed on.
+tip.4 = Naomi and Raye know each other: a blue arrow and a map icon point them to each other.
+tip.5 = Matsuda can shoot once per match during a meeting. If he hits someone on Kira's team they die; if not, he does.
+tip.6 = If Matsuda shoots Kira himself, the Investigators win at once.
+tip.7 = If L dies while L's Successor is alive, the Successor takes over and the match goes on.
+tip.8 = Misa's Shinigami Eyes show one player's true role, once per match.
+tip.9 = Takada can write a limited number of players and criminals on her scrap each match.
+tip.10 = An ID Takada takes can only be written on her scrap the next day.
+tip.11 = NPCs who see Takada writing will say "I saw someone writing on a piece of paper."
+tip.12 = Whoever writes in the Death Note can delay the death by 5, 10 or 15 seconds, to build an alibi.

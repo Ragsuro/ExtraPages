@@ -168,7 +168,7 @@ static class ScrapButtonLabelPatch
 {
     static void Postfix(string keyName, ref string __result)
     {
-        if (keyName == "NoteScrap_Btn") __result = "Death Note Scrap";
+        if (keyName == "NoteScrap_Btn") __result = Lang.T("takada.scrap");
     }
 }
 
@@ -298,10 +298,10 @@ static class ScrapLimitsPatch
         string why = null;
         if (__instance.IsPlayer && target != null)
         {
-            if (TakadaScrap.PlayersLeft <= 0) why = "Cannot judge more players.";
+            if (TakadaScrap.PlayersLeft <= 0) why = Lang.T("takada.no_players");
             else if (TakadaScrap.IdTakenToday(target.ActorID)) why = __instance.cantKillNextDay; // the game's "Cannot judge until the next day."
         }
-        else if (!__instance.IsFakeDetective && !__instance.IsRevealIdentity && TakadaScrap.CriminalsLeft <= 0) why = "Cannot judge more criminals."; // task targets aren't criminals
+        else if (!__instance.IsFakeDetective && !__instance.IsRevealIdentity && TakadaScrap.CriminalsLeft <= 0) why = Lang.T("takada.no_criminals"); // task targets aren't criminals
         if (why == null) return;
         __instance.cantKillType = DeathNotePlayerSelectUI.CantKillType.KillChargeMax;
         if (__instance.CantKillRoot != null) __instance.CantKillRoot.SetActive(true);

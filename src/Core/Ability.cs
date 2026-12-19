@@ -25,6 +25,7 @@ class Ability
     public int UsesPerMatch;      // 0 = unlimited
     public bool SharedUses;       // the uses are shared by everyone with the role (a new holder can't start fresh)
     internal string Id;           // "<role>/<ability>", set by CustomRole.Add
+    string Title => Lang.T("ability." + Name.Replace(" ", "")); // Name is English (settings file); players see this
     int used;                     // local count (and the only count offline)
     bool Shared => SharedUses && !ShinigamiBehaviour.Offline;
     string UsesKey => "mod_uses:" + Id; // room property: shared use count this match
@@ -199,7 +200,7 @@ class Ability
     void Tick(PlayerMovement me)
     {
         var cooling = Time.time < readyAt;
-        if (label != null) label.text = UsedUp ? $"{Name} (used)" : cooling ? $"{Name} {readyAt - Time.time:0}s" : Name;
+        if (label != null) label.text = UsedUp ? Lang.T("ability.used", Title) : cooling ? $"{Title} {readyAt - Time.time:0}s" : Title;
         if (button != null) button.interactable = Unlocked && !UsedUp && !cooling && me != null && !me.IsDead;
 
         var keyboard = Keyboard.current; var mouse = Mouse.current;
@@ -218,8 +219,8 @@ class Ability
     {
         if (lastUseFrame == Time.frameCount || me == null || me.IsDead || root == null || !root.activeInHierarchy || !Unlocked) return;
         lastUseFrame = Time.frameCount; // key, click and the game's own click can all arrive in one frame
-        if (UsedUp) { Show(SharedUses ? $"{Name} was already used this match." : $"{Name} is used up for this match."); return; }
-        if (Time.time < readyAt) { Show($"{Name} recharging: {readyAt - Time.time:0}s"); return; }
+        if (UsedUp) { Show(Lang.T(SharedUses ? "ability.used_shared" : "ability.used_up", Title)); return; }
+        if (Time.time < readyAt) { Show(Lang.T("ability.recharging", Title, (readyAt - Time.time).ToString("0"))); return; }
         var msg = Use(me);
         if (msg == null) return;
         CountUse();

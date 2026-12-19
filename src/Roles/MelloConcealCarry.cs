@@ -57,7 +57,7 @@ static class MelloConcealCarry
         sawMeeting = false;
         var gsm = Gsm;
         Plugin.Logger.LogInfo($"Conceal carry: armed by {me.GetPlayerName(false, false)} (group levels L {gsm.DetectiveGroup.GroupLevel}, Kira {gsm.KillerGroup.GroupLevel}, target {gsm.DetectiveGroup.TargetGroupLevel})");
-        return "Conceal carry ready: no gun this round. If you're arrested at the next meeting, you'll be treated as an Investigator.";
+        return Lang.T("mello.ready");
     }
 
     // Every PC builds its own ArrestInfo when the arrest arrives (OnSetToArrest -> ArrestInfo.Set). Set decides HandCuff or
@@ -135,7 +135,7 @@ static class MelloNoShotWhileCuffedPatch
         MelloConcealCarry.RefreshArmed();
         if (!MelloConcealCarry.GunBanned(p)) return true;
         var cuffed = Cuffed(p);
-        if (p.IsMyPlayer) Ability.Show(cuffed ? "You can't shoot while handcuffed." : "Conceal carry: you can't use your gun this round.");
+        if (p.IsMyPlayer) Ability.Show(Lang.T(cuffed ? "mello.cuffed" : "mello.no_gun"));
         Plugin.Logger.LogInfo($"Conceal carry: blocked {p.GetPlayerName(false, false)}'s shot ({where}, {(cuffed ? "handcuffed" : "conceal carry")})");
         return false;
     }

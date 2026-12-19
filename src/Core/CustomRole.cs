@@ -19,13 +19,17 @@ namespace ExtraPages;
 // Underneath, the player plays the base role, so the game's own rules and networking are unchanged.
 class CustomRole
 {
-    public string Name, Description;
+    public string Name; // English: the settings file and the hints file go by it. Players see Title.
+    public object[] DescriptionArgs = System.Array.Empty<object>(); // fills {0}... in its description text
     // Config key and network id; defaults to Name. Set it when Name has characters a config key can't take (an apostrophe
     // stops the whole mod loading).
     public string Key;
     internal string Id => Key ?? Name;
+    // Its texts in assets/lang: "<Id without spaces or apostrophes>.name" and ".desc".
+    internal string TextKey => Id.Replace(" ", "").Replace("'", "");
+    internal string Title => Lang.T(TextKey + ".name");
+    internal string Description => Lang.T(TextKey + ".desc", DescriptionArgs);
     public EPlayerRoleDetail BaseRole;
-    public string IntroVerb = "You are";            // start-of-match intro: "<IntroVerb> <Name>"
     public List<Ability> Abilities = new();         // shown to the player who has the role
     // Set to change one of the game's own roles instead: every player of these roles has it. No card, no handing out, no renaming.
     public EPlayerRoleDetail[] Upgrades = null; // "= null": no role uses it right now, which made the build warn
@@ -217,7 +221,7 @@ class CustomRole
     internal string Rename(string colored)
     {
         var plain = RoleNameUtils.GetRoleNameByRoleDetail(BaseRole, true);
-        return string.IsNullOrEmpty(plain) || !colored.Contains(plain) ? Name : colored.Replace(plain, Name);
+        return string.IsNullOrEmpty(plain) || !colored.Contains(plain) ? Title : colored.Replace(plain, Title);
     }
 
     // ---- Multiplayer: which role each player picked in role selection (a Photon player property) ----
@@ -267,7 +271,7 @@ class CustomRole
         card.interactable = true;
         TrainingCard.StripLocalizers(card.gameObject); // or the game renames it back to the base role
         card.SetEventOnSelectedCallback(onSelected);
-        if (card.roleNameText != null) card.roleNameText.text = Name;
+        if (card.roleNameText != null) card.roleNameText.text = Title;
 
         SelectRoleDescription desc = null;
         if (pair.Description != null)
@@ -278,7 +282,7 @@ class CustomRole
             desc.gameObject.SetActive(false);
             var plain = RoleNameUtils.GetRoleNameByRoleDetail(BaseRole, true);
             var texts = desc.GetComponentsInChildren<TextMeshProUGUI>(true).ToArray();
-            foreach (var t in texts.Where(t => !string.IsNullOrEmpty(plain) && t.text.Contains(plain))) t.text = t.text.Replace(plain, Name);
+            foreach (var t in texts.Where(t => !string.IsNullOrEmpty(plain) && t.text.Contains(plain))) t.text = t.text.Replace(plain, Title);
             var body = texts.OrderByDescending(t => t.text.Length).FirstOrDefault(); // longest text = the explanation
             if (body != null && body.text.Length > 40) body.text = Description;
         }

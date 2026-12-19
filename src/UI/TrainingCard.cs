@@ -57,7 +57,7 @@ static class TrainingCard
     static (CustomRole role, SelectRoleButton card) Selected =>
         menu?.currentSelectedButton == null ? default : cards.FirstOrDefault(c => c.card != null && menu.currentSelectedButton.Pointer == c.card.Pointer);
 
-    // The menu's own confirm input never reaches our copied cards, so we read E / left click ourselves.
+    // The menu's own confirm input never reaches our copied cards, so we read E / left click / controller A ourselves.
     // Called every frame from ShinigamiBehaviour.Update.
     internal static void PollConfirm()
     {
@@ -66,12 +66,13 @@ static class TrainingCard
             var (role, card) = Selected;
             if (started || role == null || !card.gameObject.activeInHierarchy) return;
             var keyboard = Keyboard.current; var mouse = Mouse.current;
-            var pressedE = keyboard != null && keyboard.eKey.wasPressedThisFrame;
+            var pad = Gamepad.current;
+            var pressedE = keyboard != null && keyboard.eKey.wasPressedThisFrame || pad != null && pad.buttonSouth.wasPressedThisFrame;
             // GetComponent, not a C# cast: under IL2CPP casting Transform to RectTransform throws.
             var clicked = mouse != null && mouse.leftButton.wasPressedThisFrame &&
                 RectTransformUtility.RectangleContainsScreenPoint(card.GetComponent<RectTransform>(), mouse.position.ReadValue(), card.GetComponentInParent<Canvas>()?.worldCamera);
             if (!pressedE && !clicked) return;
-            Plugin.Logger.LogInfo($"Training card confirmed by {(pressedE ? "E" : "click")}");
+            Plugin.Logger.LogInfo($"Training card confirmed by {(pressedE ? "E/A" : "click")}");
             started = true; // don't fire twice
             menu.StartTraining(card.AssignRoleData);
         }

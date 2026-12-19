@@ -57,7 +57,7 @@ static class MatsudaGun
         if (ShinigamiBehaviour.Offline) offlineShot = shot; else Set(Key, shot);
         heardBang = shot; // the host's bang for this shot won't play twice here
         PlayGunshot();
-        Ability.Show($"You shot {target.GetPlayerName(false, false)}!", 5f);
+        Ability.Show(Lang.T("matsuda.shot", target.GetPlayerName(false, false)), 5f);
         Plugin.Logger.LogInfo($"Matsuda: aiming at {target.GetPlayerName(false, false)}");
     }
 
@@ -232,7 +232,7 @@ static class MatsudaGun
         btn.onSubmit.AddListener((UnityEngine.Events.UnityAction)(() => Shoot(target)));
         btn.SetInteractBySystem(true); btn.SetInteractByEngine(true); btn.SetInteractByGameRule(true);
         btn.SetInteractByPauseTime(true); btn.SetInteractByTutorial(true);
-        foreach (var t in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) if (t.Pointer != btn.KeyText?.Pointer) t.text = "Shoot";
+        foreach (var t in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) if (t.Pointer != btn.KeyText?.Pointer) t.text = Lang.T("matsuda.shoot");
 
         var voteRt = vote.GetComponent<RectTransform>();
         Plugin.Logger.LogInfo($"Matsuda: Shoot button added for {target?.GetPlayerName(false, false)} ({why})");

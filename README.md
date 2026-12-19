@@ -81,7 +81,7 @@ Once both teams reach level 20, Mello can **conceal carry** once per match (a ne
 
 ## Other changes
 
-- **Delayed deaths:** whoever writes in the Death Note picks when the victim dies: at once, or after 10, 30 or 60 seconds. Every death still waiting happens right before the next meeting.
+- **Delayed deaths:** whoever writes in the Death Note picks when the victim dies: at once, or after 5, 10 or 15 seconds. Every death still waiting happens right before the next meeting.
 - **Vindicating evidence:** Watari can now take it too. Whoever it clears (Watari, Naomi, Raye, Matsuda or the Successor) shows as a plain **Investigator** to everyone else, so it proves their side without telling Kira who they really are. They still see their own role, their partner still sees it (L's team for Watari, Naomi and Raye for each other), and so does anyone who saw it with Misa's eyes. A faked reveal shows what the game shows.
 - **Look:** hints and loading tips for the new roles, new loading images, an animated menu background and a new opening movie.
 
@@ -101,6 +101,9 @@ Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder (the
 After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folder with Notepad:
 - `[Misa Amane]`: `Shinigami Eyes Key`, the key for her eyes (default `Digit1`). Every role with a key has a section like this.
 - `[Roles]`: one line per mod role, e.g. `Naomi Misora = Enabled`. Each is `Disabled`, `Enabled` or `Random` (about half of the matches). The host can also change them in the game's room settings, next to Mello, Watari and NPA Chief. In a room, every player's settings are switched to the host's, so a role the host turned off can't appear.
+
+## Translations
+The mod uses the language you picked in the game. For now its own text is English only. Want to translate it? Copy `BepInEx\plugins\ExtraPages\assets\lang\en.txt`, rename the copy for your language (for example `fr.txt`) and translate the text after each ` = `. The top of the file explains the rest. Send it to us and we'll add it.
 
 ---
 Want to work on the mod? See [CONTRIBUTING.md](CONTRIBUTING.md).

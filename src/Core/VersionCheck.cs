@@ -35,10 +35,10 @@ static class VersionCheck
         var different = players.Where(p => VersionOf(p) is { } v && v != Plugin.Version).Select(p => $"{p.NickName} ({VersionOf(p)})").ToList();
         allMatch = missing.Count == 0 && different.Count == 0;
         status = allMatch
-            ? $"Extra Pages v{Plugin.Version}: all {players.Length} players match"
-            : $"Extra Pages v{Plugin.Version}: " + string.Join("   ",
-                new[] { missing.Count > 0 ? "no mod: " + string.Join(", ", missing) : null,
-                        different.Count > 0 ? "different version: " + string.Join(", ", different) : null }.Where(s => s != null));
+            ? Lang.T("version.all_match", Plugin.Version, players.Length)
+            : Lang.T("version.problems", Plugin.Version, string.Join("   ",
+                new[] { missing.Count > 0 ? Lang.T("version.no_mod", string.Join(", ", missing)) : null,
+                        different.Count > 0 ? Lang.T("version.different", string.Join(", ", different)) : null }.Where(s => s != null)));
     }
 
     static string VersionOf(Photon.Realtime.Player p)

@@ -24,7 +24,7 @@ static class RayeNotebook
         var raye = players.FirstOrDefault(p => p.ActorID == Roles.Raye.ActorId);
         if (raye == null || raye.IsDead) return;
 
-        if (me != null && Ability.KiraTeam(me)) DocNotice(naomi, "Naomi Misora's notes have been passed on.");
+        if (me != null && Ability.KiraTeam(me)) DocNotice(naomi, Lang.T("raye.notes_passed"));
 
         // Her notes only exist on her own PC (for an NPC or dummy Naomi in Training, the host). That PC sends the copy;
         // AddNoteBookData sends it to every player, and Raye's game shows its own "notebook received" notice.

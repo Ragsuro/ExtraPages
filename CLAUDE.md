@@ -37,4 +37,4 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 - Anything that changes the game (kills, items, deaths) must run on the host, or on the PC that owns the object. Info-only effects can run on the local PC. See the skill's networking rules (Send vs On).
 - Bump `Plugin.Version` for every release: players compare it in rooms.
 - Code style: short comments that say *why*; `shortcut:` comments mark known limits; cache scene lookups (IL2CPP `FindObjectsOfType` is slow).
-- Player-facing text (README, role descriptions, messages) is plain English for non-technical players.
+- Player-facing text (README, role descriptions, messages) is plain English for non-technical players. In-game text goes in `assets/lang/en.txt` and is read with `Lang.T("key")` (`Core/Lang.cs`), never hard-coded, so it can be translated.
