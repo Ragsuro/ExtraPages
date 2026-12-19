@@ -57,8 +57,8 @@ static class MatsudaGun
         if (ShinigamiBehaviour.Offline) offlineShot = shot; else Set(Key, shot);
         heardBang = shot; // the host's bang for this shot won't play twice here
         PlayGunshot();
-        Ability.Show($"You shot {target.CharacterName}!", 5f);
-        Plugin.Logger.LogInfo($"Matsuda: aiming at {target.CharacterName}");
+        Ability.Show($"You shot {target.GetPlayerName(false, false)}!", 5f);
+        Plugin.Logger.LogInfo($"Matsuda: aiming at {target.GetPlayerName(false, false)}");
     }
 
     // Once a second: dead players' meeting buttons go away, and the host fires a waiting shot.
@@ -80,7 +80,7 @@ static class MatsudaGun
         var victim = Ability.KiraTeam(target) ? target : shooter;
         if (!ShinigamiBehaviour.Offline) Set(BangKey, shot); // everyone else hears the gunshot (LateTick)
         var isKira = victim.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2;
-        Plugin.Logger.LogInfo($"Matsuda: {shooter.CharacterName} shot {target.CharacterName} ({target.RoleDetail}), {victim.CharacterName} dies");
+        Plugin.Logger.LogInfo($"Matsuda: {shooter.GetPlayerName(false, false)} shot {target.GetPlayerName(false, false)} ({target.RoleDetail}), {victim.GetPlayerName(false, false)} dies");
         if (isKira)
         {
             // Kira's death scene, the one the game plays when Mello kills Kira (OnStartTerroristKill -> DeathTimelineController
@@ -120,7 +120,7 @@ static class MatsudaGun
             if (kira == null || dtc == null) { Plugin.Logger.LogWarning($"Matsuda: no Kira death scene (Kira {kira != null}, controller {dtc != null})"); return; }
             if (dtc.IsPlaying) dtc.EndDeathTimelineControllerRoutine(); // the game does the same before its own
             dtc.AssignToPlayer(kira);
-            Plugin.Logger.LogInfo($"Matsuda: Kira death scene for {kira.CharacterName}");
+            Plugin.Logger.LogInfo($"Matsuda: Kira death scene for {kira.GetPlayerName(false, false)}");
         }
         catch (System.Exception e) { Plugin.Logger.LogWarning($"Matsuda: Kira death scene failed: {e.Message}"); }
     }
@@ -235,7 +235,7 @@ static class MatsudaGun
         foreach (var t in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) if (t.Pointer != btn.KeyText?.Pointer) t.text = "Shoot";
 
         var voteRt = vote.GetComponent<RectTransform>();
-        Plugin.Logger.LogInfo($"Matsuda: Shoot button added for {target?.CharacterName} ({why})");
+        Plugin.Logger.LogInfo($"Matsuda: Shoot button added for {target?.GetPlayerName(false, false)} ({why})");
         go.SetActive(false);
         return new Slot { Shoot = go, Vote = voteRt, VoteScale = voteRt.localScale, Base = voteRt.localPosition, Written = new Vector3(float.NaN, 0, 0) };
     }

@@ -313,3 +313,37 @@ static class ScrapWitnessChatPostPatch
         log.NPCInfo = info;
     }
 }
+
+// Fake testimony: the meeting chat's "[Testimony] at [Place] at [Time]" message offers a list of testimonies, and the
+// pick's EnumData becomes the posted message's testimony type (TextChatDataBuilder.SetNPCTestimonyMsgData). A choice
+// with our ChatType posts a message every PC already renders as the paper sentence, exactly like a real one.
+// The list is the game's shared chat data, so the choice is added or removed each time the list is built.
+[HarmonyPatch(typeof(ChatCreateWindow), nameof(ChatCreateWindow.CreateSelectableBtns))]
+static class ScrapFakeTestimonyPatch
+{
+    const string Key = "mod_Testimony_Paper";
+
+    static void Prefix(string customKey)
+    {
+        if (customKey != "Testimony") return;
+        var list = TextChatManager.ChatContentData?.GetSelectableItemData(customKey)?.ContentNameTextList;
+        if (list == null) return;
+        var ours = list.ToArray().FirstOrDefault(c => c.EnumData == (int)TakadaWitness.ChatType);
+        // Offered whether or not Takada is on, so the list never tells anyone she's in the match.
+        var wanted = ShinigamiBehaviour.InPrivateRoom;
+        if (wanted && ours == null)
+            list.Add(new ContentNameTextWithIndex
+            {
+                Index = list.Count + 1, // the message sends this index; the game reads the list at Index - 1
+                EnumData = (int)TakadaWitness.ChatType,
+                NameText = new STextSetter(GRLocalization.ELocalizeTable.ChatText, Key),
+            });
+        else if (!wanted && ours != null) list.Remove(ours);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(ResourceManager), nameof(ResourceManager.GetText), typeof(GRLocalization.ELocalizeTable), typeof(string), typeof(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>))]
+    static void Label(string keyName, ref string __result)
+    {
+        if (keyName == Key) __result = "I saw someone write on a piece of paper.";
+    }
+}

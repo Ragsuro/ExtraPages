@@ -10,7 +10,8 @@ namespace ExtraPages;
 // Kiyomi Takada's Death Note scrap. The game still has most of an abandoned scrap feature: a NoteScrap item, a HUD
 // button that opens the Death Note for whoever holds one, and a Death Note screen that removes the scrap after a
 // player's name is written. The mod hands her the item and fills the gaps: the button's label and icon, the command
-// buttons, using it up on NPCs too, Kira's names, and a random death.
+// buttons, Kira's names, and a random death. Per match she can write up to MaxPlayers players and MaxCriminals criminals
+// (room settings), in any order; the scrap goes once both are used. An ID she took only becomes writable the next day.
 static class TakadaScrap
 {
     static bool given, seenShowing, loggedImages;
@@ -18,13 +19,27 @@ static class TakadaScrap
     internal static bool Reported; // this opening's write has been reported to the NPC witnesses
     static float nextButtonFix, openedAt;
     static ButtonBase hiddenButton;
+    internal static BepInEx.Configuration.ConfigEntry<int> MaxCriminals, MaxPlayers; // bound in Plugin.Load, synced by RoomRoleSettings
+    internal static int PlayersWritten, CriminalsWritten;
+    static int lastCriminalFrame = -1; // the game may report one write twice in a frame
+    static readonly System.Collections.Generic.Dictionary<int, int> idSince = new(); // actor → day she first held their ID
+    internal static int CriminalsLeft => MaxCriminals.Value - CriminalsWritten;
+    internal static int PlayersLeft => MaxPlayers.Value - PlayersWritten;
+    internal static void CriminalWritten()
+    {
+        if (Time.frameCount == lastCriminalFrame) return;
+        lastCriminalFrame = Time.frameCount;
+        CriminalsWritten++;
+        Plugin.Logger.LogInfo($"Takada: criminal written, {CriminalsLeft} left");
+    }
+    internal static bool IdTakenToday(int actorId) => idSince.TryGetValue(actorId, out var day) && day >= GameStateManager.Instance.CurrentDay;
 
     // Every frame, from ShinigamiBehaviour.Update.
     internal static void Tick(PlayerMovement me)
     {
         if (me == null) return;
         if (!given && Roles.Takada.Has(me)) GiveScrap(me);
-        if (given && Time.time >= nextButtonFix) { nextButtonFix = Time.time + 1f; FixButton(me); }
+        if (given && Time.time >= nextButtonFix) { nextButtonFix = Time.time + 1f; TrackIds(me); UseUp(me); FixButton(me); }
         if (!Open) return;
         var showing = ShinigamiBehaviour.Hud?.IsDeathNoteShowing == true;
         if (showing) seenShowing = true;
@@ -37,6 +52,7 @@ static class TakadaScrap
     // notebook's reading pose showed a magnifying glass and froze her walk cycle, so she glided).
     internal static void Opened()
     {
+        TrackIds(ShinigamiBehaviour.Me); // an ID taken in the last second still counts as today's
         Open = true; Reported = seenShowing = false; openedAt = Time.time;
     }
 
@@ -100,6 +116,29 @@ static class TakadaScrap
         Plugin.Logger.LogInfo("Takada: scrap button moved before the Stash button");
     }
 
+    // Remembers the day each ID she holds first showed up; one she loses and takes again starts over.
+    static void TrackIds(PlayerMovement me)
+    {
+        var gsm = GameStateManager.Instance;
+        if (me == null || gsm?.PlayerList == null) return;
+        foreach (var p in gsm.PlayerList)
+        {
+            if (p == null) continue;
+            if (me.HasInfoItem(p.ActorID)) idSince.TryAdd(p.ActorID, gsm.CurrentDay);
+            else idSince.Remove(p.ActorID);
+        }
+    }
+
+    // The scrap stays after her player write (ScrapKeepPatch) while criminals are left, and goes once both are used.
+    static void UseUp(PlayerMovement me)
+    {
+        if (PlayersLeft > 0 || CriminalsLeft > 0 || Open) return;
+        var scrap = me.GetItemByType(EItemType.NoteScrap);
+        if (scrap == null) return;
+        me.RemoveItem(scrap);
+        Plugin.Logger.LogInfo("Takada: scrap used up (all players and criminals written)");
+    }
+
     static void GiveScrap(PlayerMovement me)
     {
         given = true;
@@ -111,12 +150,13 @@ static class TakadaScrap
         if (template == null) { Plugin.Logger.LogWarning("Takada: no scrap or Death Note item data found"); return; }
         var scrap = new ItemData(template) { Type = EItemType.NoteScrap, CanGive = false };
         me.AddItem(scrap, null, GRNetwork.EMsgNoticeType.None);
-        Plugin.Logger.LogInfo($"Takada: gave {me.CharacterName} a scrap (from {(fromScrap ? "the scrap item" : "a Death Note copy")})");
+        Plugin.Logger.LogInfo($"Takada: gave {me.GetPlayerName(false, false)} a scrap (from {(fromScrap ? "the scrap item" : "a Death Note copy")})");
     }
 
     internal static void ResetMatch()
     {
         given = Open = false;
+        PlayersWritten = CriminalsWritten = 0; lastCriminalFrame = -1; idSince.Clear();
         if (hiddenButton != null) hiddenButton.gameObject.SetActive(true); // in case the HUD outlives the match
         hiddenButton = null;
     }
@@ -179,7 +219,7 @@ static class ScrapKnowsKiraNamesPatch
     internal static void LogKnown()
     {
         nextFind = 0; FindKiras();
-        var known = Object.FindObjectsOfType<PlayerMovement>().Where(p => !kiras.Any(k => k.ActorID == p.ActorID) && KiraKnows(p.ActorID)).Select(p => p.CharacterName);
+        var known = Object.FindObjectsOfType<PlayerMovement>().Where(p => !kiras.Any(k => k.ActorID == p.ActorID) && KiraKnows(p.ActorID)).Select(p => p.GetPlayerName(false, false));
         Plugin.Logger.LogInfo($"Takada: scrap opened; Kira ({kiras.Length} found) knows: {string.Join(", ", known)}");
     }
 }
@@ -199,5 +239,72 @@ static class RandomDeathPatch
         var loc = locs[Random.Range(0, locs.Count)];
         death.DeathID = (byte)loc.LocationID;
         Plugin.Logger.LogInfo($"Takada: scrap death for actor {death.ActorID} at location {loc.LocationID} ({loc.DeathType})");
+    }
+}
+
+// The Death Note's player buttons check the writer's notebook charge (DeathNotePlayerSelectUI.UpdateKillButton →
+// GetMurderWeapon). The game only knows Kira's Death Note and Mello's gun, so for Takada it found nothing and every
+// player read "Cannot judge until the next day", every day; criminals (NPCs) skip that check. While her scrap is open,
+// the scrap is her weapon with one charge (the write takes it, and the game removes the scrap after).
+// Only while it's open and on her PC: the auto-kill and arrest checks also ask for the weapon.
+[HarmonyPatch(typeof(PlayerMovement), nameof(PlayerMovement.GetMurderWeapon))]
+static class ScrapWeaponPatch
+{
+    static void Postfix(PlayerMovement __instance, ref ItemData __result)
+    {
+        if (__result != null || !TakadaScrap.Open || !__instance.IsMyPlayer || !TakadaScrap.HasScrap(__instance)) return;
+        __result = __instance.GetItemByType(EItemType.NoteScrap);
+        if (__result != null && __result.SyncParamA <= 0) __result.SyncParamA = 1;
+    }
+}
+
+// The game removes a held scrap after a player write (DeathNoteUI.KillPlayer). While criminals are left it stays, and
+// only her player write is used up.
+[HarmonyPatch(typeof(DeathNoteUI), nameof(DeathNoteUI.KillPlayer))]
+static class ScrapKeepPatch
+{
+    internal static bool Writing;
+    static void Prefix(DeathNoteUI __instance)
+    {
+        Writing = TakadaScrap.HasScrap(__instance.MyPlayer);
+        if (Writing) TakadaScrap.PlayersWritten++;
+    }
+    static void Finalizer() => Writing = false;
+
+    [HarmonyPrefix, HarmonyPatch(typeof(PlayerStatus), nameof(PlayerStatus.RemoveItem))]
+    static bool KeepScrap(ItemData item) => !(Writing && item?.Type == EItemType.NoteScrap && (TakadaScrap.CriminalsLeft > 0 || TakadaScrap.PlayersLeft > 0));
+}
+
+// Counts her criminal writes. Criminals are "extra" targets with no NPC object, so count where the Death Note writes them.
+[HarmonyPatch(typeof(DeathNoteUI), nameof(DeathNoteUI.KillNPC))]
+static class ScrapCriminalCountPatch
+{
+    static void Prefix(DeathNoteUI __instance)
+    {
+        if (TakadaScrap.Open && TakadaScrap.HasScrap(__instance.MyPlayer)) TakadaScrap.CriminalWritten();
+    }
+}
+
+// Locks the Death Note's buttons the game knows nothing about: players once her player write is used or when she took
+// their ID today, criminals once all are written. The game sets the lock first; ours replaces it, with its own text.
+[HarmonyPatch(typeof(DeathNotePlayerSelectUI), nameof(DeathNotePlayerSelectUI.UpdateKillButton))]
+static class ScrapLimitsPatch
+{
+    static void Postfix(DeathNotePlayerSelectUI __instance)
+    {
+        var me = ShinigamiBehaviour.Me;
+        if (!TakadaScrap.Open || !TakadaScrap.HasScrap(me) || __instance.cantKillType != DeathNotePlayerSelectUI.CantKillType.Can) return;
+        var target = __instance.AssignedPlayer;
+        string why = null;
+        if (__instance.IsPlayer && target != null)
+        {
+            if (TakadaScrap.PlayersLeft <= 0) why = "Cannot judge more players.";
+            else if (TakadaScrap.IdTakenToday(target.ActorID)) why = __instance.cantKillNextDay; // the game's "Cannot judge until the next day."
+        }
+        else if (!__instance.IsFakeDetective && !__instance.IsRevealIdentity && TakadaScrap.CriminalsLeft <= 0) why = "Cannot judge more criminals."; // task targets aren't criminals
+        if (why == null) return;
+        __instance.cantKillType = DeathNotePlayerSelectUI.CantKillType.KillChargeMax;
+        if (__instance.CantKillRoot != null) __instance.CantKillRoot.SetActive(true);
+        if (__instance.CantKillText != null) __instance.CantKillText.text = why;
     }
 }

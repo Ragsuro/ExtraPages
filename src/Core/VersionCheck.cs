@@ -47,10 +47,11 @@ static class VersionCheck
         return p.CustomProperties.ContainsKey(key) ? p.CustomProperties[key]?.ToString() : null;
     }
 
+    static GUIStyle style;
     internal static void Draw()
     {
         if (status == "") return;
-        var style = new GUIStyle { fontSize = 18, alignment = TextAnchor.UpperCenter }; // interop has no GUIStyle copy constructor
+        style ??= new GUIStyle { fontSize = 18, alignment = TextAnchor.UpperCenter }; // made once: OnGUI runs several times a frame
         style.normal.textColor = allMatch ? new Color(0.6f, 1f, 0.6f) : new Color(1f, 0.45f, 0.4f);
         GUI.Label(new Rect(0, 8, Screen.width, 30), status, style);
     }

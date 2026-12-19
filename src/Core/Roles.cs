@@ -8,15 +8,6 @@ static class Roles
 {
     static Roles() { } // forces the entries below to register before Plugin.Load reads CustomRole.All
     internal static void Register() { }
-    
-    // internal static readonly CustomRole ShinigamiEyes = CustomRole.Add(new CustomRole
-    // {
-    //     Name = "Shinigami Eyes",
-    //     BaseRole = EPlayerRoleDetail.Investigator,
-    //     IntroVerb = "You possess",
-    //     Description = "An Investigator with the eyes of a Shinigami. Look at a player and press the Eyes key to reveal their true role. Recharges after use.",
-    //     Abilities = { ShinigamiEyesAbility(cooldown: 10f) },
-    // });
 
     // The Kira Follower with the Shinigami Eyes. No card: the host picks one Follower at random (Takada is the other kind).
     internal static readonly CustomRole Misa = CustomRole.Add(new CustomRole
@@ -46,13 +37,13 @@ static class Roles
         Description = "Naomi Misora's fiancé, and he knows who she is. If Naomi really dies, he receives a copy of her notebook, whether or not anyone picks it up. Kira's team only learns that her notes were passed on.",
     });
 
-    // Kira's spokesperson carries a one-use Death Note scrap (see TakadaScrap). No card: the host picks at random.
+    // Kiyomi Takada carries a Death Note scrap (see TakadaScrap). No card: the host picks at random.
     internal static readonly CustomRole Takada = CustomRole.Add(new CustomRole
     {
         Name = "Kiyomi Takada",
         BaseRole = EPlayerRoleDetail.KillerHelp_2,
         NoCard = true,
-        Description = "Kira's spokesperson hides a scrap of the Death Note. Once per match she can open the Death Note with it and write one name. Anyone nearby can see her writing, the scrap is gone once used, and the victim dies in a random way.",
+        Description = "Kiyomi Takada hides a scrap of the Death Note. Each match she can write a limited number of players and criminals on it (1 and 5 unless the room changes it). An ID she takes can only be written the next day. Anyone nearby can see her writing, and the victim dies in a random way.",
     });
 
     // L's successor: takes over as N when Kira kills L (see Successor). No card: the host picks at random, never someone
@@ -75,6 +66,26 @@ static class Roles
         Description = "An Investigator with a gun. Once per match, during a meeting, he can shoot any player. If they are on Kira's team, they die. If not, Matsuda pays with his own life.",
     });
 
+    // Changes the game's own Mello (see MelloConcealCarry): no card, every Mello gets it.
+    internal static readonly CustomRole Mello = CustomRole.Add(new CustomRole
+    {
+        Name = "Mello",
+        Upgrades = new[] { EPlayerRoleDetail.Terrorist },
+        Description = $"Once both teams reach level {MelloConcealCarry.UnlockLevel}, Mello can conceal carry once per match. He can't use his gun that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the round after either.",
+        Abilities =
+        {
+            new Ability
+            {
+                Name = "Conceal Carry",
+                IconFile = "conceal_carry.png",
+                Cooldown = 0f,
+                UsesPerMatch = 1,
+                CanUse = MelloConcealCarry.CanUse,
+                Use = MelloConcealCarry.Use,
+            },
+        },
+    });
+
     static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()
     {
         SharedUses = shared,
@@ -94,6 +105,6 @@ static class Roles
         // other players' roles from clients this shows the wrong role and the host must answer instead.
         NameLabelPatch.Revealed.Add(target.ActorID);
         if (target.nameUI != null) NameLabelPatch.Apply(target.nameUI);
-        return $"Eyes used on {target.CharacterName}.";
+        return $"Eyes used on {target.GetPlayerName(false, false)}.";
     }
 }
