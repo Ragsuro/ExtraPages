@@ -59,7 +59,7 @@ static class Successor
         var heir = ReadyHeir(UnityEngine.Object.FindObjectsOfType<PlayerMovement>());
         if (heir == null) return;
         deadL = l.RoleDetail;
-        masked = l; maskedRole = l.Role; maskedAt = UnityEngine.Time.time; forcedKill = false;
+        masked = l; maskedRole = l.Role; maskedAt = UnityEngine.Time.time; forcedKill = false; restoreWaitLogged = false;
         MaskRole(l, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
         Plugin.Logger.LogInfo($"Successor: {l.GetPlayerName(false, false)} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
         Promote(heir);
@@ -123,15 +123,28 @@ static class Successor
     }
 
     // Once L's death has played out as an Investigator's, L gets the role back, so the body and the meeting show L.
-    // shortcut: waits a fixed 15s for the death to finish; raise it if anything still reads L's role during the death.
+    // Only in Day or Night: when L died as the day ran out, the role came back during the death replays before the meeting,
+    // and the meeting never started (playtest). Then the body shows L from the next day on.
+    // shortcut: also waits 15s after the kill; raise it if anything still reads L's role during the death.
+    static bool restoreWaitLogged;
     static void RestoreDeadL()
     {
         FinishStuckKill();
-        if (masked == null || UnityEngine.Time.time < maskedAt + 15f || !masked.IsDead) return;
+        if (masked == null || UnityEngine.Time.time < maskedAt + 15f || !masked.IsDead || !masked.IsDeadComplete) return;
+        if (GameStateManager.CurrentState is not (GameStateManager.EGameState.Day or GameStateManager.EGameState.Night))
+        {
+            if (!restoreWaitLogged) Plugin.Logger.LogInfo($"Successor: {masked.GetPlayerName(false, false)} keeps the Investigator role until the next day ({GameStateManager.CurrentState})");
+            restoreWaitLogged = true;
+            return;
+        }
         SetLocalRole(masked, maskedRole, deadL);
         masked.OnRevealRole(); // what the game does for L's own death: everyone sees the role (labels, notebook)
         Plugin.Logger.LogInfo($"Successor: {masked.GetPlayerName(false, false)}'s body shows {masked.RoleDetail} again");
         masked = null;
+        // The role change may point the game's L slot back at the dead L; the living successor keeps it.
+        var heir = Promoted >= 0 ? GameStateManager.Instance?.GetPlayerFromID(Promoted) : null;
+        if (heir != null && !heir.IsDead && GameStateManager.Instance.DetectivePlayer?.Pointer != heir.Pointer)
+            GameStateManager.Instance.DetectivePlayer = heir;
     }
 
     // Once a second on every PC. The host changes the successor's role (ChangeRole does nothing anywhere else, found by
@@ -318,7 +331,7 @@ static class Successor
     // Between matches. The host clears the room properties for the next match.
     internal static void ResetMatch()
     {
-        changedRole = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; dayCopy = null; retries = 0;
+        changedRole = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; dayCopy = null; retries = 0; restoreWaitLogged = false;
         if (!Host) return;
         if (Get(PromotedKey, promoted) >= 0) Set(PromotedKey, ref promoted, -1);
     }

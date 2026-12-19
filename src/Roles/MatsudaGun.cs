@@ -9,24 +9,26 @@ using UnityEngine;
 namespace ExtraPages;
 
 // Matsuda's gun: once per match, during a meeting, he shoots any player with a Shoot button on the card he's hovering.
-// A Kira-team target dies; anyone else, Matsuda dies, right there in the meeting. Only the host knows every role for sure
-// and a kill must run on the host, so his PC posts the shot in a room property and the host fires it. KillPlayer is
-// networked; every PC hears the gunshot. Shooting Kira plays Kira's death scene (the one Mello's kill plays) on every PC,
-// then ends the match with the Investigators' win.
-// shortcut: the game has no mid-meeting death of its own (only a player leaving), so the meeting screen isn't built for
-// it: every PC hides the dead player's buttons, but votes they already cast stay. Go back to firing after the meeting if
-// it misbehaves.
+// A Kira-team target dies; anyone else, Matsuda dies. Only the host knows every role for sure and a kill must run on the
+// host, so his PC posts the shot in a room property and the host fires it. KillPlayer is networked; every PC hears the
+// gunshot. Shooting Kira plays Kira's death scene (the one Mello's kill plays) on every PC, then ends the match with the
+// Investigators' win, right there in the meeting.
+// Every other death waits for the meeting to close: the game has no mid-meeting death of its own, and one stalled the
+// meeting's end (playtest, 7-9 players) and left a Matsuda who shot himself on a black screen. The gunshot still rings.
 static class MatsudaGun
 {
     // Room properties. Key: "<shooterId>:<targetId>", the host removes it once fired. BangKey: the shot the host fired, so
     // every PC plays the gunshot. KiraKey: Kira's actor id once he was shot, so every PC plays his death scene.
     const string Key = "mod_matsuda_shot", BangKey = "mod_matsuda_bang", KiraKey = "mod_matsuda_kira";
+    const string MissKey = "mod_matsuda_miss"; // Matsuda's actor id once he missed: no more voting this meeting
+    static int offlineMiss = -1;
     static string heardBang;   // the last bang this PC played
     static string seenKira;    // the Kira death scene this PC already started
     static AudioClip shotClip; // assets/sounds/matsuda_shot.wav, loaded on first use
     static AudioSource speaker;
     static bool used;          // this PC's Matsuda has fired this match
     static string offlineShot; // Training has no room: the shot waits here
+    static int pendingVictim = -1, pendingShooter = -1; // host: a non-Kira death, fired once the meeting has closed
     static readonly Dictionary<System.IntPtr, Slot> buttons = new(); // meeting card -> our Shoot button
 
     // The Shoot button and the card's Vote button. Something in the card (its animator, most likely) puts Vote back
@@ -65,10 +67,17 @@ static class MatsudaGun
     internal static void Tick(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
     {
         if (!CanShoot(me)) HideButtons();
-        if (Meeting && players.Any(p => p.IsDeadToday)) // skips the search in meetings with no death that day
+        // A Matsuda who missed keeps his seat but loses his vote: his PC shows him every card as a dead player sees it.
+        var locked = Meeting && me != null && Missed() == me.ActorID;
+        if (Meeting && (locked || players.Any(p => p.IsDeadToday))) // skips the search in meetings with no death that day
+        {
             foreach (var card in Object.FindObjectsOfType<MeetingPlayer>())
-                if (card.AssignedPlayer?.IsDead == true || me?.IsDead == true) card.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
+                if (locked || card.AssignedPlayer?.IsDead == true || me?.IsDead == true) card.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
+            if (locked) ShinigamiBehaviour.Hud.MeetingWindow?.InputContent?.MeetingSkipBtn?.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
+        }
         if (!ShinigamiBehaviour.Offline && !PhotonNetwork.IsMasterClient) return;
+        if (pendingVictim >= 0 && !Meeting && GameStateManager.CurrentState is GameStateManager.EGameState.Day or GameStateManager.EGameState.Night)
+            FirePending(players);
         var shot = ShinigamiBehaviour.Offline ? offlineShot : Get(Key);
         if (shot == null) return;
         if (ShinigamiBehaviour.Offline) offlineShot = null; else Set(Key, null); // first, so a failed shot can't repeat
@@ -80,27 +89,55 @@ static class MatsudaGun
         var victim = Ability.KiraTeam(target) ? target : shooter;
         if (!ShinigamiBehaviour.Offline) Set(BangKey, shot); // everyone else hears the gunshot (LateTick)
         var isKira = victim.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2;
-        Plugin.Logger.LogInfo($"Matsuda: {shooter.GetPlayerName(false, false)} shot {target.GetPlayerName(false, false)} ({target.RoleDetail}), {victim.GetPlayerName(false, false)} dies");
-        if (isKira)
+        Plugin.Logger.LogInfo($"Matsuda: {shooter.GetPlayerName(false, false)} shot {target.GetPlayerName(false, false)} ({target.RoleDetail}), {victim.GetPlayerName(false, false)} dies{(isKira ? "" : " after the meeting")}");
+        if (!isKira)
         {
-            // Kira's death scene, the one the game plays when Mello kills Kira (OnStartTerroristKill -> DeathTimelineController
-            // .AssignToPlayer, which picks TransitionToKillerDeath for Kira). Only the scene: the winner stays L's team (EndMatch).
-            // Started before the kill, as Mello's kill does.
-            shotAt = Time.unscaledTime;
-            endAt = shotAt + EndDelay; // LateTick ends the match after the scene, and never before the gunshot has rung
-            var id = victim.ActorID.ToString();
-            if (ShinigamiBehaviour.Offline) PlayKiraDeath(id); else Set(KiraKey, id); // LateTick plays it on the other PCs
+            pendingVictim = victim.ActorID; pendingShooter = shooter.ActorID; // dies once the meeting is over (FirePending)
+            if (victim.ActorID == shooter.ActorID) SetMissed(shooter.ActorID);
+            return;
         }
+        // Kira's death scene, the one the game plays when Mello kills Kira (OnStartTerroristKill -> DeathTimelineController
+        // .AssignToPlayer, which picks TransitionToKillerDeath for Kira). Only the scene: the winner stays L's team (EndMatch).
+        // Started before the kill, as Mello's kill does.
+        shotAt = Time.unscaledTime;
+        endAt = shotAt + EndDelay;
+        sceneMax = SceneLength(); // LateTick ends the match after the scene, and never before the gunshot has rung
+        var id = victim.ActorID.ToString();
+        if (ShinigamiBehaviour.Offline) PlayKiraDeath(id); else Set(KiraKey, id); // LateTick plays it on the other PCs
         // deathLocId -1: not one of the map's death spots (the game passes -1 for its own direct kills too).
         // The game only checks for a winner when L dies (Kira never dies in a normal match), so Kira's death is ours to end.
         victim.KillPlayer(false, shooter.ActorID, EDeathType.Gun, -1, CharacterModelBase.EDeathAnim.Gun);
     }
 
     const float EndDelay = 3.5f; // the gunshot reaches the other PCs about a second after the host fires, and rings for about 2s
-    const float SceneMax = 30f;  // host: end the match by then even if the death scene never reports its end
+    static float sceneMax = 10f; // host: end the match by then even if the death scene never reports its end
     static float endAt = -1f;    // host: the earliest the match ends after Kira was shot
     static float shotAt = -1f;   // host: when Kira was shot
     static bool sceneEnded;      // host: the "Kira was killed" timeline finished (MatsudaSceneEndPatch)
+
+    // The scene's own length (plus a little), so a scene whose end event never comes doesn't hold the meeting for long.
+    static float SceneLength()
+    {
+        try
+        {
+            var d = GameContext.Instance?.TimelineManager?.GetDuraiton(TimelineKeys.TransitionToKillerDeath) ?? 0;
+            if (d > 0) return Mathf.Clamp((float)d + 0.5f, EndDelay, 15f);
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning($"Matsuda: no scene length: {e.Message}"); }
+        return 10f;
+    }
+
+    // Host, back in Day or Night after the meeting: the death the shot decided.
+    static void FirePending(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    {
+        var victim = players.FirstOrDefault(p => p.ActorID == pendingVictim);
+        var shooter = pendingShooter;
+        pendingVictim = pendingShooter = -1;
+        SetMissed(-1);
+        if (victim == null || victim.IsDead) return; // e.g. the meeting banished them
+        Plugin.Logger.LogInfo($"Matsuda: meeting over, {victim.GetPlayerName(false, false)} dies from the shot");
+        victim.KillPlayer(false, shooter, EDeathType.Gun, -1, CharacterModelBase.EDeathAnim.Gun);
+    }
 
     // The death controller stays in TransitionToKillerDeath after the timeline ends (it waits for the end of the match),
     // so its IsPlaying never drops: the timeline's own end event is the signal instead.
@@ -161,7 +198,7 @@ static class MatsudaGun
     // Every frame (ShinigamiBehaviour.LateUpdate), after the game's own animation has placed the card's buttons.
     internal static void LateTick()
     {
-        if (endAt > 0 && Time.unscaledTime >= endAt && (sceneEnded || Time.unscaledTime - shotAt >= SceneMax))
+        if (endAt > 0 && Time.unscaledTime >= endAt && (sceneEnded || Time.unscaledTime - shotAt >= sceneMax))
         {
             Plugin.Logger.LogInfo($"Matsuda: ending the match {Time.unscaledTime - shotAt:0.0}s after the shot");
             endAt = -1f;
@@ -301,6 +338,13 @@ static class MatsudaGun
         return clip;
     }
 
+    static int Missed() => ShinigamiBehaviour.Offline ? offlineMiss : int.TryParse(Get(MissKey), out var id) ? id : -1;
+    static void SetMissed(int id)
+    {
+        if (ShinigamiBehaviour.Offline) offlineMiss = id;
+        else if (Get(MissKey) != (id < 0 ? null : id.ToString())) Set(MissKey, id < 0 ? null : id.ToString());
+    }
+
     static string Get(string name)
     {
         Il2CppSystem.Object key = name;
@@ -319,12 +363,13 @@ static class MatsudaGun
     // Between matches: the host drops a shot that never fired.
     internal static void ResetMatch()
     {
-        used = false; offlineShot = null; buttons.Clear(); heardBang = seenKira = null;
+        used = false; offlineShot = null; pendingVictim = pendingShooter = -1; sceneMax = 10f; offlineMiss = -1; buttons.Clear(); heardBang = seenKira = null;
         endAt = shotAt = -1f; sceneEnded = false;
         if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient) return;
         if (Get(Key) != null) Set(Key, null);
         if (Get(BangKey) != null) Set(BangKey, null);
         if (Get(KiraKey) != null) Set(KiraKey, null);
+        if (Get(MissKey) != null) Set(MissKey, null);
     }
 }
 

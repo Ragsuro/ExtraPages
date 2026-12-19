@@ -19,16 +19,16 @@ static class LoadingScreenPatch
     static void AfterSetTips(TipsController __instance)
     {
         Load();
-        // One draw over the game's tips and ours together, so neither side is favoured. (It used to count our images
-        // instead, so with no images in the folder our tips never showed.)
+        // One draw over the game's tips and ours together, so neither side is favoured.
         // ChangeTips sizes uniqueRandom to the game's tip list before calling SetTips.
         var r = __instance.uniqueRandom;
         int game = r == null ? 0 : Mathf.Max(0, r.max - r.min);
+        // Counted by our tips, not our images: with no images shipped, an image count of 0 meant our tips never showed.
         var tips = Lang.List("tip");
         int pick = Random.Range(0, tips.Length + game);
         if (pick >= tips.Length) { sprite = null; tip = null; return; } // the game's own tip stays
         tip = tips[pick];
-        sprite = sprites.Length == 0 ? null : sprites[Random.Range(0, sprites.Length)];
+        sprite = sprites.Length > 0 ? sprites[Random.Range(0, sprites.Length)] : null;
         Apply(__instance);
     }
 
@@ -45,6 +45,14 @@ static class LoadingScreenPatch
         {
             if (t.imageRoot != null) t.imageRoot.SetActive(true);
             if (t.image != null && t.image.sprite != sprite) { t.image.sprite = sprite; t.image.preserveAspect = true; }
+        }
+        else
+        {
+            // No image of ours: the game's text-only layout (what SetTips does for a tip without an image), so our tip
+            // doesn't sit next to the picture of the game's tip.
+            if (t.imageRoot != null) t.imageRoot.SetActive(false);
+            if (t.content != null) t.content.gameObject.SetActive(false);
+            if (t.contentForTextOnly != null) t.contentForTextOnly.gameObject.SetActive(true);
         }
         if (t.content != null && t.content.text != tip) t.content.text = tip;
         if (t.contentForTextOnly != null) t.contentForTextOnly.text = tip;
