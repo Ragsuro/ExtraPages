@@ -89,7 +89,7 @@ static class Game
     static bool Running() =>
         Process.GetProcesses().Any(p => { try { return p.ProcessName.StartsWith("DEATH NOTE", StringComparison.OrdinalIgnoreCase); } catch { return false; } });
 
-    internal record Release(string Version, string ZipUrl);
+    internal record Release(string Version, string ZipUrl, bool Prerelease = false, DateTime Date = default);
 
     // The latest release on GitHub (prereleases are skipped), or null when offline or there's none.
     internal static async Task<Release> Latest()
@@ -97,12 +97,29 @@ static class Game
         try
         {
             using var doc = JsonDocument.Parse(await http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest"));
-            var root = doc.RootElement;
-            var zip = root.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == Asset);
-            if (zip.ValueKind == JsonValueKind.Undefined) return null;
-            return new Release(root.GetProperty("tag_name").GetString().TrimStart('v'), zip.GetProperty("browser_download_url").GetString());
+            return Parse(doc.RootElement);
         }
         catch { return null; }
+    }
+
+    // Every release that has the mod zip, newest first (prereleases included), or null when offline.
+    // shortcut: first 100 releases only, add paging if there are ever more.
+    internal static async Task<List<Release>> All()
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases?per_page=100"));
+            return doc.RootElement.EnumerateArray().Select(Parse).Where(r => r != null).ToList();
+        }
+        catch { return null; }
+    }
+
+    static Release Parse(JsonElement r)
+    {
+        var zip = r.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == Asset);
+        if (zip.ValueKind == JsonValueKind.Undefined) return null;
+        return new Release(r.GetProperty("tag_name").GetString().TrimStart('v'), zip.GetProperty("browser_download_url").GetString(),
+            r.GetProperty("prerelease").GetBoolean(), r.TryGetProperty("published_at", out var d) && d.TryGetDateTime(out var t) ? t : default);
     }
 
     // True when the release's number is higher than the installed one ("-dev" suffixes are ignored).
@@ -124,6 +141,9 @@ static class Game
             await using (var src = await http.GetStreamAsync(release.ZipUrl))
             await using (var dst = File.Create(tmp)) await src.CopyToAsync(dst);
             status.Report("Installing…");
+            // The mod's own folder goes first, so switching to an older version leaves none of the newer one's files.
+            var own = Path.Combine(Dir, "BepInEx", "plugins", "ExtraPages");
+            if (Directory.Exists(own)) Directory.Delete(own, true);
             await Task.Run(() => ZipFile.ExtractToDirectory(tmp, Dir, overwriteFiles: true));
             File.WriteAllText(InstalledReleaseFile, release.Version);
         }

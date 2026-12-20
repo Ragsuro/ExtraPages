@@ -51,7 +51,8 @@ class MainWindow : Window
     readonly StackPanel linuxNote = new() { Spacing = 4, IsVisible = false };
     readonly TextBlock status = new() { Foreground = Muted, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
     Game.Release latest;
-    bool busy, confirmUninstall;
+    System.Collections.Generic.List<Game.Release> releases; // every release, fetched when Versions first opens
+    bool busy, confirmUninstall, showVersions;
     DispatcherTimer autoPlay;
 
     public MainWindow()
@@ -162,14 +163,17 @@ class MainWindow : Window
             Say("Game not found. Is it installed through Steam?");
             return;
         }
+        if (showVersions) { Versions(); return; }
         menu.Children.Add(Item("Play", Play));
         if (!Game.Installed) menu.Children.Add(Item(latest == null ? "Install the mod" : $"Install the mod (v{latest.Version})", async () => await Install()));
         else if (UpdateReady) menu.Children.Add(Item($"Update to v{latest.Version}", async () => await Install()));
+        menu.Children.Add(Item("Versions", async () => await OpenVersions()));
         menu.Children.Add(Item("Quit", Close));
 
         if (Game.Installed)
         {
-            links.Children.Add(Link("Repair", async () => await Install()));
+            // Reinstalls the same version when Versions has loaded it, so a tester on a pre-release stays on it.
+            links.Children.Add(Link("Repair", async () => await Install(releases?.Find(r => r.Version == Game.InstalledVersion()))));
             links.Children.Add(Link(confirmUninstall ? "Click again to uninstall" : "Uninstall", Uninstall));
             links.Children.Add(Link("Open log", () => Game.Open(Game.LogFile)));
         }
@@ -188,6 +192,37 @@ class MainWindow : Window
         Say(!Game.Installed ? "Game found. The mod isn't installed." : $"Mod v{Game.InstalledVersion() ?? "(older build)"} · game found");
     }
 
+    // The Versions page: every release, newest first; clicking one installs it.
+    void Versions()
+    {
+        var installed = Game.InstalledVersion();
+        var list = new StackPanel { Spacing = 4 };
+        foreach (var r in releases)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            var name = Item($"v{r.Version}", async () => await Install(r));
+            name.FontSize = 20;
+            row.Children.Add(name);
+            var info = r.Prerelease ? "Pre-release" : "Stable";
+            if (r.Date != default) info += $" · {r.Date.ToLocalTime():yyyy-MM-dd}";
+            if (r.Version == installed) info += " · installed";
+            row.Children.Add(new TextBlock { Text = info, Foreground = r.Version == installed ? Red : Muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+            list.Children.Add(row);
+        }
+        menu.Children.Add(new ScrollViewer { Content = list, MaxHeight = 230, Margin = new Thickness(0, 0, 0, 10) });
+        menu.Children.Add(Item("Back", () => { showVersions = false; Refresh(); }));
+        Say(releases.Count == 0 ? "No releases yet." : "Pick a version to install it. Pre-releases are test builds and may have bugs.");
+    }
+
+    async Task OpenVersions()
+    {
+        if (busy) return;
+        if (releases == null) { Say("Loading versions…"); releases = await Game.All(); }
+        if (releases == null) { Fail("Couldn't reach GitHub. Check your connection and try again."); return; }
+        showVersions = true;
+        Refresh();
+    }
+
     // ---- Actions ----
 
     void Play()
@@ -197,18 +232,19 @@ class MainWindow : Window
         catch (Exception e) { Fail("Couldn't start Steam: " + e.Message); }
     }
 
-    async Task Install()
+    // Installs the given release, or the latest stable one.
+    async Task Install(Game.Release release = null)
     {
         if (busy) return;
-        latest ??= await Game.Latest();
-        if (latest == null) { Fail("Couldn't reach GitHub. Check your connection and try again."); return; }
+        if (release == null) { latest ??= await Game.Latest(); release = latest; }
+        if (release == null) { Fail("Couldn't reach GitHub. Check your connection and try again."); return; }
         busy = true;
         try
         {
-            await Game.Install(latest, new Progress<string>(Say));
+            await Game.Install(release, new Progress<string>(Say));
             busy = false; confirmUninstall = false;
             Refresh();
-            Say($"Installed v{latest.Version}.");
+            Say($"Installed v{release.Version}.");
         }
         catch (Exception e) { busy = false; Fail(e.Message); }
     }
