@@ -65,7 +65,7 @@ An Investigator, and Naomi's fiancé. If Naomi really dies, he gets a copy of he
 If only one of them is in a match, there's nothing to share: Naomi's notebook stays on her body as usual.
 
 ### Touta Matsuda
-An Investigator with a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot** (next to Vote). If the target is on Kira's team, they die on the spot. If not, Matsuda dies instead. Everyone hears the shot. If he shoots Kira himself, Kira's death scene plays and the Investigators win at once.
+An Investigator with a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot** (next to Vote). He can't shoot once he has voted or skipped. If the target is on Kira's team, they die when the meeting ends. If not, Matsuda dies instead: for the rest of the meeting he plays dead (his vote counts as a skip, he talks in the dead players' voice chat and his card shows as dead), and he really dies when it ends. Everyone hears the shot. If he shoots Kira himself, Kira's death scene plays and the Investigators win at once.
 
 ### L's Successor
 An Investigator secretly trained to take over. If Kira kills L while the Successor is alive, the match goes on: L's death plays out like an Investigator's, everyone is told someone has taken over (a banner and a Light-and-L cut-in), and the Successor becomes N (or L again, if N was the one killed), with the meeting guidance and Watari's identity that come with it. There's only one takeover per match: killing the new N ends it.

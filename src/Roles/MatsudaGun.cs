@@ -20,7 +20,7 @@ static class MatsudaGun
     // Room properties. Key: "<shooterId>:<targetId>", the host removes it once fired. BangKey: the shot the host fired, so
     // every PC plays the gunshot. KiraKey: Kira's actor id once he was shot, so every PC plays his death scene.
     const string Key = "mod_matsuda_shot", BangKey = "mod_matsuda_bang", KiraKey = "mod_matsuda_kira";
-    const string MissKey = "mod_matsuda_miss"; // Matsuda's actor id once he missed: no more voting this meeting
+    const string MissKey = "mod_matsuda_miss"; // Matsuda's actor id once he missed: he fakes his death until the meeting ends
     static int offlineMiss = -1;
     static string heardBang;   // the last bang this PC played
     static string seenKira;    // the Kira death scene this PC already started
@@ -47,7 +47,10 @@ static class MatsudaGun
     const float Scale = 0.7f; // each button's size: the largest that fits both between the card's left edge and the portrait
 
     static bool Meeting => ShinigamiBehaviour.Hud?.IsMeetingOpen == true;
-    static bool CanShoot(PlayerMovement me) => !used && me != null && !me.IsDead && Roles.Matsuda.Has(me) && Meeting;
+    static MeetingInputContent Input => ShinigamiBehaviour.Hud?.MeetingWindow?.InputContent;
+    // Voting or skipping ends his chance to shoot: the game doesn't hide our button, so we do.
+    static bool Voted => Input?.IsVoted == true;
+    static bool CanShoot(PlayerMovement me) => !used && me != null && !me.IsDead && Roles.Matsuda.Has(me) && Meeting && !Voted;
 
     static void Shoot(PlayerMovement target)
     {
@@ -67,13 +70,25 @@ static class MatsudaGun
     internal static void Tick(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
     {
         if (!CanShoot(me)) HideButtons();
-        // A Matsuda who missed keeps his seat but loses his vote: his PC shows him every card as a dead player sees it.
-        var locked = Meeting && me != null && Missed() == me.ActorID;
-        if (Meeting && (locked || players.Any(p => p.IsDeadToday))) // skips the search in meetings with no death that day
+        // A Matsuda who missed fakes his death for the rest of the meeting (he really dies once it closes, FirePending):
+        // his PC skips his vote, moves his voice to the dead channel and shows him every card as a dead player sees it,
+        // and every PC shows his own card as a dead player's.
+        var missed = Meeting ? Missed() : -1;
+        var locked = missed >= 0 && me != null && missed == me.ActorID;
+        if (Meeting && (missed >= 0 || styled.Count > 0 || players.Any(p => p.IsDeadToday))) // skips the search in meetings with no death that day
         {
             foreach (var card in Object.FindObjectsOfType<MeetingPlayer>())
-                if (locked || card.AssignedPlayer?.IsDead == true || me?.IsDead == true) card.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
-            if (locked) ShinigamiBehaviour.Hud.MeetingWindow?.InputContent?.MeetingSkipBtn?.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
+            {
+                var fake = missed >= 0 && card.AssignedPlayer?.ActorID == missed;
+                if (locked || fake || card.AssignedPlayer?.IsDead == true || me?.IsDead == true) card.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
+                FakeDeadCard(card, fake);
+            }
+            if (locked) Input?.MeetingSkipBtn?.SetActiveMeetingButtons(MeetingPlayerButton.EActiveType.Dead, true);
+        }
+        if (locked)
+        {
+            AutoSkip();
+            DeadVoice();
         }
         if (!ShinigamiBehaviour.Offline && !PhotonNetwork.IsMasterClient) return;
         if (pendingVictim >= 0 && !Meeting && GameStateManager.CurrentState is GameStateManager.EGameState.Day or GameStateManager.EGameState.Night)
@@ -137,6 +152,71 @@ static class MatsudaGun
         if (victim == null || victim.IsDead) return; // e.g. the meeting banished them
         Plugin.Logger.LogInfo($"Matsuda: meeting over, {victim.GetPlayerName(false, false)} dies from the shot");
         victim.KillPlayer(false, shooter, EDeathType.Gun, -1, CharacterModelBase.EDeathAnim.Gun);
+    }
+
+    static bool skipped; // this PC's Matsuda had his vote cast as a skip after his miss
+    static readonly HashSet<System.IntPtr> styled = new(); // meeting cards we drew as dead
+
+    // Matsuda's PC: his vote becomes a skip, the one the game casts for you when the meeting timer runs out
+    // (MeetingInputContent.SkipVotingTimeOut: skips only if no vote was cast yet). Counting as voted is also what lets
+    // the meeting end early once everyone else has voted.
+    static void AutoSkip()
+    {
+        if (skipped) return;
+        var input = Input;
+        if (input == null) return;
+        skipped = true;
+        if (input.IsVoted) return; // he voted between the shot and the host's answer: that vote stands
+        try
+        {
+            input.SkipVotingTimeOut();
+            Plugin.Logger.LogInfo("Matsuda: missed, his vote is cast as a skip");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning($"Matsuda: auto-skip failed: {e.Message}"); }
+    }
+
+    // Matsuda's PC, once a second in the meeting: talk in the dead players' channel and hear everyone, the voice groups a
+    // dead player gets in a meeting (PlayerVCController.SetMeetingVCGroup: send Dead, listen AllDeadChannel = All + Dead).
+    // The game's own switch checks that the player is really dead, so it's done here, and redone if the game puts him back.
+    // When the meeting closes the game resets his voice (SetMeetingVCGroup(false)), and the real death follows.
+    static void DeadVoice()
+    {
+        if (ShinigamiBehaviour.Offline) return;
+        try
+        {
+            if (!GRNetwork.VoiceChatManager.IsConnected) return;
+            if (GRNetwork.VoiceChatManager.GetTargetSendGroup() == (int)GRNetwork.EVCGroups.Dead) return;
+            GRNetwork.VoiceChatManager.SetTargetSendGroup((int)GRNetwork.EVCGroups.Dead);
+            GRNetwork.VoiceChatManager.ResetTargetListenGroups(PlayerVCController.AllDeadChannel);
+            Plugin.Logger.LogInfo("Matsuda: voice moved to the dead players' channel");
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning($"Matsuda: dead voice failed: {e.Message}"); }
+    }
+
+    // Every PC: Matsuda's meeting card as a dead player's. The cross icon (NameplateUI.DeadIcon, which UpdateStateIcon shows
+    // for the dead), the face in the card's dead colour (what ResetVotes does for the dead), the card's dark overlay and a
+    // struck-through name. A card that isn't his any more gets the name back (the game redraws the rest itself).
+    static void FakeDeadCard(MeetingPlayer card, bool fake)
+    {
+        try
+        {
+            var plate = card.NamePlate;
+            if (!fake)
+            {
+                if (!styled.Remove(card.Pointer)) return;
+                if (plate?.PlayerName != null) plate.PlayerName.fontStyle &= ~TMPro.FontStyles.Strikethrough;
+                return;
+            }
+            if (styled.Add(card.Pointer)) Plugin.Logger.LogInfo($"Matsuda: {card.AssignedPlayer?.GetPlayerName(false, false)}'s card shown as dead");
+            if (plate != null)
+            {
+                if (plate.DeadIcon != null && !plate.DeadIcon.activeSelf) plate.DeadIcon.SetActive(true);
+                if (plate.FaceIcon != null) plate.FaceIcon.color = card.DeadPlayerColor;
+                if (plate.PlayerName != null) plate.PlayerName.fontStyle |= TMPro.FontStyles.Strikethrough;
+            }
+            if (card.BlackOut != null && !card.BlackOut.activeSelf) card.BlackOut.SetActive(true);
+        }
+        catch (System.Exception e) { Plugin.Logger.LogWarning($"Matsuda: dead card failed: {e.Message}"); }
     }
 
     // The death controller stays in TransitionToKillerDeath after the timeline ends (it waits for the end of the match),
@@ -211,6 +291,7 @@ static class MatsudaGun
             if (Get(BangKey) is { } bang && bang != heardBang) { heardBang = bang; PlayGunshot(); }
             if (Get(KiraKey) is { } kiraId && kiraId != seenKira) PlayKiraDeath(kiraId);
         }
+        if (buttons.Count > 0 && Voted) { HideButtons(); return; } // he voted or skipped: no more shooting
         foreach (var slot in buttons.Values)
             if (slot.Active && slot.Shoot != null && slot.Vote != null) Layout(slot);
     }
@@ -364,7 +445,7 @@ static class MatsudaGun
     internal static void ResetMatch()
     {
         used = false; offlineShot = null; pendingVictim = pendingShooter = -1; sceneMax = 10f; offlineMiss = -1; buttons.Clear(); heardBang = seenKira = null;
-        endAt = shotAt = -1f; sceneEnded = false;
+        endAt = shotAt = -1f; sceneEnded = false; skipped = false; styled.Clear();
         if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient) return;
         if (Get(Key) != null) Set(Key, null);
         if (Get(BangKey) != null) Set(BangKey, null);
