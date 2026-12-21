@@ -23,12 +23,11 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `Core/Players.cs` | Player helpers: `ById`, `PlainName`, `IsL`, `IsKira`, `IsKiraTeam`, `RunsHere` (this PC owns them), and `PlayerArray`. |
 | `Core/Assets.cs`, `UI/Overlay.cs` | Loading the mod's own files; a full-screen layer above the HUD. |
 | `UI/TrainingCard.cs`, `UI/RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
-| `Roles/` | One file per role: `L` (Profile, his meeting ability), `Matsuda` (gun), `Mello` (conceal carry), `Naomi` (fake ID), `Raye` (her notebook, and what the two share: intro, arrows, map), `Successor` (takeover and cut-in), `Takada` (scrap, NPC witnesses). Misa's eyes are in `Core/Roles.cs`. |
+| `Roles/` | One file per role: `L` (Profile, his meeting ability), `Matsuda` (gun), `Mello` (conceal carry), `Naomi` (fake ID), `Raye` (her notebook, and what the two share: intro, arrows, map), `Successor` (takeover and cut-in), `Takada` (scrap, NPC witnesses), `Watari` (can take vindicating evidence, which the game allows only plain Investigators; once revealed, others see him as an Investigator). Misa's eyes are in `Core/Roles.cs`. |
 | `UI/MeetingButton.cs` | An extra button next to Vote on the hovered meeting card (Matsuda's Shoot, L's Profile). |
 | `UI/FactPanel.cs` | A window with an OK button over the meeting (Profile's result), copied from the game's Today's Tasks window. |
 | `Core/RoomRoleSettings.cs` | The mod's room and Training settings: role rows (Disabled/Enabled/Random) in the Role tab, and the Mod tab with per-role settings (`Counters`) under headings. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
-| `Gameplay/WatariEvidence.cs` | Lets Watari take vindicating evidence (the game allows only plain Investigators); once revealed, others see him as an Investigator. |
 | `Gameplay/FirstPerson.cs` | First-person view: the game's 3D mode with the camera moved to the eyes. A third choice in Training's view picker and the room's Viewpoint Selection (`mod_firstperson` room property). |
 | `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
