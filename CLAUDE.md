@@ -29,6 +29,7 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `Core/RoomRoleSettings.cs` | The mod's room and Training settings: role rows (Disabled/Enabled/Random) in the Role tab, and the Mod tab with per-role settings (`Counters`) under headings. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
 | `Gameplay/WatariEvidence.cs` | Lets Watari take vindicating evidence (the game allows only plain Investigators); once revealed, others see him as an Investigator. |
+| `Gameplay/FirstPerson.cs` | First-person view: the game's 3D mode with the camera moved to the eyes. A third choice in Training's view picker and the room's Viewpoint Selection (`mod_firstperson` room property). |
 | `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
 | `assets/` | Icons (white PNGs, tinted by the game), loading images, `hints/hints.txt`. |

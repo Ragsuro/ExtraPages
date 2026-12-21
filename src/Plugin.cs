@@ -35,6 +35,7 @@ public class Plugin : BasePlugin
             }
         }
         foreach (var c in RoomRoleSettings.Counters) c.Bind(Config);
+        FirstPerson.Bind(Config);
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
         // One patch class at a time, so a patch broken by a game update only loses that feature, not the whole mod.
@@ -208,6 +209,7 @@ public class ShinigamiBehaviour : MonoBehaviour
             NaomiRayeIntro.ResetMatch();
             MelloConcealCarry.ResetMatch();
             Profile.ResetMatch();
+            FirstPersonViewPatch.ResetMatch();
             return;
         }
 
@@ -239,7 +241,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 1f;
-            try { Lang.Refresh(); RoomRoleSettings.Sync(); Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
+            try { Lang.Refresh(); RoomRoleSettings.Sync(); FirstPersonRoomPatch.Sync(); Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
             catch (System.Exception e) { Plugin.Logger.LogError($"Refresh failed: {e}"); }
         }
         Ability.TickAll(Me);

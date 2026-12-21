@@ -86,6 +86,7 @@ Once both teams reach level 20 (the room can change this in the **Mod** tab), Me
 
 - **Delayed deaths:** whoever writes in the Death Note picks when the victim dies: at once, or after 5, 10 or 15 seconds. Every death still waiting happens right before the next meeting.
 - **Vindicating evidence:** Watari can now take it too. Whoever it clears (Watari, Naomi, Raye, Matsuda or the Successor) shows as a plain **Investigator** to everyone else, so it proves their side without telling Kira who they really are. They still see their own role, their partner still sees it (L's team for Watari, Naomi and Raye for each other), and so does anyone who saw it with Misa's eyes. A faked reveal shows what the game shows.
+- **First person:** a third view, next to the game's default and 3D views. Pick **First Person** in Training's view picker, or under **Viewpoint Selection** in the settings of a private room you host: everyone in the room then plays in first person. Meetings, binoculars and watching others after you die keep the game's own camera. In a public room it plays as the normal 3D view.
 - **Look:** hints and loading tips for the new roles, new loading images, an animated menu background and a new opening movie.
 
 ## Something wrong?
@@ -104,6 +105,7 @@ Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder (the
 After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folder with Notepad:
 - `[Misa Amane]`: `Shinigami Eyes Key`, the key for her eyes (default `Digit1`). Every role with a key has a section like this.
 - `[Roles]`: one line per mod role, e.g. `Naomi Misora = Enabled`. Each is `Disabled`, `Enabled` or `Random` (about half of the matches). The host can also change them in the room settings: in a private room, mod roles are in the **Role** tab and their other settings in the **Mod** tab. In a room, every player's settings are switched to the host's, so a role the host turned off can't appear.
+- `[First Person]`: how fast the view tilts with the mouse or a gamepad, whether up and down are swapped, and how much wider the view is than the game's 3D view.
 
 ## Translations
 The mod uses the language you picked in the game. For now its own text is English only. Want to translate it? Copy `BepInEx\plugins\ExtraPages\assets\lang\en.txt`, rename the copy for your language (for example `fr.txt`) and translate the text after each ` = `. The top of the file explains the rest. Send it to us and we'll add it.

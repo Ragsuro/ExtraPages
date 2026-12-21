@@ -44,6 +44,9 @@ settings.mello = Mello's Settings
 settings.mello.level.title = Conceal Carry Level
 settings.mello.level.desc = The level both teams must reach before Mello can conceal carry.
 
+# ---- First person: the third choice in the view pickers (Training, Viewpoint Selection in the room settings) ----
+view.first_person = First Person
+
 # ---- Ability buttons ----
 ability.ShinigamiEyes = Shinigami Eyes
 ability.ConcealCarry = Conceal Carry
