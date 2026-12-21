@@ -1,7 +1,6 @@
 using System.Linq;
 using Photon.Pun;
 using UnityEngine;
-using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
 
 namespace ExtraPages;
 
@@ -20,14 +19,7 @@ static class VersionCheck
         if (ShinigamiBehaviour.Offline || !PhotonNetwork.InRoom || !ShinigamiBehaviour.InPrivateRoom) return;
 
         var me = PhotonNetwork.LocalPlayer;
-        if (VersionOf(me) != Plugin.Version)
-        {
-            var props = new PhotonHashtable();
-            Il2CppSystem.Object key = PropKey;
-            Il2CppSystem.Object value = Plugin.Version;
-            props[key] = value;
-            me.SetCustomProperties(props, null, null);
-        }
+        if (VersionOf(me) != Plugin.Version) Net.SetMine(PropKey, Plugin.Version);
         if (inMatch) return; // only shown in the room's lobby, not during a match
 
         var players = PhotonNetwork.PlayerList.ToArray();
@@ -41,11 +33,7 @@ static class VersionCheck
                         different.Count > 0 ? Lang.T("version.different", string.Join(", ", different)) : null }.Where(s => s != null)));
     }
 
-    static string VersionOf(Photon.Realtime.Player p)
-    {
-        Il2CppSystem.Object key = PropKey;
-        return p.CustomProperties.ContainsKey(key) ? p.CustomProperties[key]?.ToString() : null;
-    }
+    static string VersionOf(Photon.Realtime.Player p) => Net.Get(p, PropKey);
 
     static GUIStyle style;
     internal static void Draw()

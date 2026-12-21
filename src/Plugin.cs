@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.2-dev-1"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.2-dev-2"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -171,6 +171,11 @@ public class ShinigamiBehaviour : MonoBehaviour
     internal static PlaySceneUI Hud;     // the match HUD, found once a second alongside Me
     static CustomRole labelledRole;
 
+    // The meeting on screen, and this player's part in it.
+    internal static bool InMeeting => Hud?.IsMeetingOpen == true;
+    internal static MeetingInputContent MeetingInput => Hud?.MeetingWindow?.InputContent;
+    internal static bool Voted => MeetingInput?.IsVoted == true; // voted or skipped
+
     public ShinigamiBehaviour(System.IntPtr ptr) : base(ptr) { }
 
     // Offline (training) has no other humans, so the mod is always on there.
@@ -186,7 +191,25 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); MelloConcealCarry.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) // not in a match: forget last match's reveals and uses
+        {
+            NameLabelPatch.Revealed.Clear();
+            NameLabelPatch.Known.Clear();
+            labelledRole = null;
+            Ability.ResetMatch();
+            CustomRole.ResetMatch();
+            NaomiFakeIdPatch.ResetMatch();
+            RayeNotebook.ResetMatch();
+            TakadaScrap.ResetMatch();
+            TakadaWitness.ResetMatch();
+            Successor.ResetMatch();
+            DeathDelay.ResetMatch();
+            MatsudaGun.ResetMatch();
+            NaomiRayeIntro.ResetMatch();
+            MelloConcealCarry.ResetMatch();
+            Profile.ResetMatch();
+            return;
+        }
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
@@ -197,13 +220,15 @@ public class ShinigamiBehaviour : MonoBehaviour
         MatsudaGun.Tick(players, Me);
         NaomiFakeIdPatch.Tick();
         MelloConcealCarry.Tick();
+        Profile.Tick(players, Me);
         // Relabel once when we get a role, since the game may not refresh the label by itself.
         var mine = CustomRole.Of(Me);
         if (mine != null && mine != labelledRole && Me.nameUI != null) NameLabelPatch.Apply(Me.nameUI);
         labelledRole = mine;
     }
 
-    void LateUpdate() => MatsudaGun.LateTick(); // after the game's animators: Matsuda's meeting buttons, gunshot and Kira's death scene
+    // After the game's animators: the meeting card buttons, Matsuda's gunshot and Kira's death scene.
+    void LateUpdate() { MatsudaGun.LateTick(); Profile.LateTick(); }
 
     void Update()
     {

@@ -1,18 +1,17 @@
 using Game;
 using HarmonyLib;
-using Photon.Pun;
 using EGameState = Game.GameStateManager.EGameState;
 
 namespace ExtraPages;
 
-// Mello's conceal carry. Once both teams' group level reaches UnlockLevel he gets a one-use button. Using it covers the
+// Mello's conceal carry. Once both teams' group level reaches the unlock level he gets a one-use button. Using it covers the
 // next meeting: if he's arrested there, the arrest is resolved as for an Investigator (handcuffed, not banished), so he
 // stays in the match. A meeting that passes without arresting him uses it up too.
 static class MelloConcealCarry
 {
-    internal const int UnlockLevel = 20;
+    internal const int DefaultLevel = 20;
+    internal static BepInEx.Configuration.ConfigEntry<int> LevelSetting; // bound in Plugin.Load, synced by RoomRoleSettings
     const string Key = "mod_mello_cc"; // room property: actor number of the Mello who armed it
-    static int offlineArmed = -1;      // Training has no room
     static int armed = -1;             // Armed(), cached once a second: the gun checks run often and read this
     static bool sawMeeting;            // the covered meeting has started
     static int noGunActor = -1;        // Mello arrested under conceal carry: no gun until the next meeting starts
@@ -21,32 +20,17 @@ static class MelloConcealCarry
 
     static GameStateManager Gsm => GameStateManager.Instance;
     // The meeting window can be open outside the Arrest phase (it was during a vote), so check both.
-    static bool Meeting => ShinigamiBehaviour.Hud?.IsMeetingOpen == true || GameStateManager.CurrentState == EGameState.Arrest;
+    static bool Meeting => ShinigamiBehaviour.InMeeting || GameStateManager.CurrentState == EGameState.Arrest;
 
     internal static bool Unlocked()
     {
         var gsm = Gsm;
         if (gsm == null || gsm.DetectiveGroup == null || gsm.KillerGroup == null) return false;
-        return gsm.DetectiveGroup.GroupLevel >= UnlockLevel && gsm.KillerGroup.GroupLevel >= UnlockLevel;
+        return gsm.DetectiveGroup.GroupLevel >= LevelSetting.Value && gsm.KillerGroup.GroupLevel >= LevelSetting.Value;
     }
 
-    static int Armed()
-    {
-        if (ShinigamiBehaviour.Offline) return offlineArmed;
-        Il2CppSystem.Object key = Key;
-        var props = PhotonNetwork.CurrentRoom.CustomProperties;
-        return props.ContainsKey(key) && int.TryParse(props[key]?.ToString(), out var id) ? id : -1;
-    }
-
-    static void SetArmed(int actor)
-    {
-        armed = actor;
-        if (ShinigamiBehaviour.Offline) { offlineArmed = actor; return; }
-        var props = new ExitGames.Client.Photon.Hashtable();
-        Il2CppSystem.Object key = Key;
-        props[key] = actor < 0 ? null : (Il2CppSystem.Object)actor.ToString(); // null removes the property
-        PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
-    }
+    static int Armed() => Net.GetId(Key);
+    static void SetArmed(int actor) { armed = actor; Net.SetId(Key, actor); }
 
     // The button: shown once unlocked, outside meetings (it covers the *next* one).
     internal static bool CanUse(PlayerMovement me) => armed < 0 && !me.IsDead && !me.IsArrested && !Meeting && Unlocked();
@@ -56,7 +40,7 @@ static class MelloConcealCarry
         SetArmed(me.ActorID);
         sawMeeting = false;
         var gsm = Gsm;
-        Plugin.Logger.LogInfo($"Conceal carry: armed by {me.GetPlayerName(false, false)} (group levels L {gsm.DetectiveGroup.GroupLevel}, Kira {gsm.KillerGroup.GroupLevel}, target {gsm.DetectiveGroup.TargetGroupLevel})");
+        Plugin.Logger.LogInfo($"Conceal carry: armed by {me.PlainName()} (group levels L {gsm.DetectiveGroup.GroupLevel}, Kira {gsm.KillerGroup.GroupLevel}, target {gsm.DetectiveGroup.TargetGroupLevel})");
         return Lang.T("mello.ready");
     }
 
@@ -76,7 +60,7 @@ static class MelloConcealCarry
     internal static void Unmask(PlayerMovement arrested, ArrestInfo info)
     {
         Successor.MaskRole(arrested, maskedRole, maskedDetail);
-        Plugin.Logger.LogInfo($"Conceal carry: {arrested.GetPlayerName(false, false)} arrested, treated as an Investigator (result {info?.ArrestResultType})");
+        Plugin.Logger.LogInfo($"Conceal carry: {arrested.PlainName()} arrested, treated as an Investigator (result {info?.ArrestResultType})");
     }
 
     internal static void RefreshArmed() => armed = Armed(); // a shot is rare: read the room fresh then
@@ -97,13 +81,13 @@ static class MelloConcealCarry
         if (meeting) { sawMeeting |= armed >= 0; return; }
         if (!sawMeeting) return;
         sawMeeting = false; // the covered meeting is over: the conceal carry is spent, arrested or not
-        if (ShinigamiBehaviour.Offline || PhotonNetwork.IsMasterClient) SetArmed(-1);
+        if (Net.Host) SetArmed(-1);
     }
 
     internal static void ResetMatch()
     {
-        offlineArmed = armed = -1; sawMeeting = false; noGunActor = -1; noGunLeftMeeting = false;
-        if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient && Armed() >= 0) SetArmed(-1);
+        armed = -1; sawMeeting = false; noGunActor = -1; noGunLeftMeeting = false;
+        Net.Clear(Key);
     }
 }
 
@@ -136,7 +120,7 @@ static class MelloNoShotWhileCuffedPatch
         if (!MelloConcealCarry.GunBanned(p)) return true;
         var cuffed = Cuffed(p);
         if (p.IsMyPlayer) Ability.Show(Lang.T(cuffed ? "mello.cuffed" : "mello.no_gun"));
-        Plugin.Logger.LogInfo($"Conceal carry: blocked {p.GetPlayerName(false, false)}'s shot ({where}, {(cuffed ? "handcuffed" : "conceal carry")})");
+        Plugin.Logger.LogInfo($"Conceal carry: blocked {p.PlainName()}'s shot ({where}, {(cuffed ? "handcuffed" : "conceal carry")})");
         return false;
     }
 

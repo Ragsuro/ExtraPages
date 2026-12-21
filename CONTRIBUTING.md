@@ -23,7 +23,7 @@ This does two things:
 - Creates **`dist\ExtraPages.zip`**, the file players download.
 
 ## Testing
-- **Training** is offline: the other characters are dummies your PC runs as the host. Mod roles appear there too. Their rows are in the Training settings.
+- **Training** is offline: the other characters are dummies your PC runs as the host. Mod roles appear there too. Their rows are in the Role tab of the Training settings, as in a room.
 - **A private room with a second PC** is the only way to test anything networked (host vs. client, two real players).
 - Every patch logs `Patched X.Y` at startup in `BepInEx\LogOutput.log`. A missing line means a game update changed that method.
 
@@ -41,9 +41,10 @@ The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Co
 | `Core/Roles.cs` | **The list of roles.** Add new roles here. |
 | `Core/CustomRole.cs` | Role framework: handing roles out, names, cards, and who picked what. |
 | `Core/Ability.cs` | Ability framework: copies the game's HUD button, and handles the icon, key, click, cooldown and uses. |
-| `Core/RoomRoleSettings.cs` | The Disabled/Enabled/Random row for each role in the room and Training settings. |
+| `Core/RoomRoleSettings.cs` | The mod's room and Training settings: a Disabled/Enabled/Random row for each role (Role tab), and each role's own settings in the Mod tab (`Counters`: add a line there and its texts in `en.txt`). |
+| `Core/Net.cs`, `Core/Players.cs`, `Core/Assets.cs` | Shared helpers: values shared with the room (`Net.Get`, `Net.Set`), questions about players (`IsL`, `IsKiraTeam`, `ById`), loading the mod's files. |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
-| `Roles/` | Each role's own mechanics: Naomi's fake ID, Raye's notebook, Naomi and Raye's intro and arrows, Takada's scrap and witnesses, Matsuda's gun, the Successor. |
+| `Roles/` | Each role's own mechanics, one file per role: L's Profile, Matsuda's gun, Mello's conceal carry, Naomi's fake ID, Raye (Naomi's notebook, their intro and arrows), the Successor, Takada's scrap and witnesses. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills. |
 | `Gameplay/WatariEvidence.cs` | Lets Watari take vindicating evidence. |
 | `UI/` | Role cards (Training and role selection), hints, loading screen, menu background, opening movie. |
@@ -85,9 +86,9 @@ The host stores who has each role in a `mod_holder:<role>` room property, so eve
 
 **Abilities:** `UsesPerMatch` limits uses (0 = unlimited); `SharedUses` makes them shared by everyone with the role. `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `assets/icons/`. Each ability goes in the next free HUD slot to the left of Action.
 
-The effect itself is up to you, usually in its own file in `Roles/`. Info-only effects (like Misa's eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host (or the PC that owns the object) and need networking code. Read the `dnkw-modding` skill first: it explains the game's Send/On message pairs and who runs what.
+The effect itself is up to you, usually in the role's file in `Roles/`. Info-only effects (like Misa's eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host (or the PC that owns the object) and need networking code. Read the `dnkw-modding` skill first: it explains the game's Send/On message pairs and who runs what.
 
-**Clean up between matches:** give your feature a `ResetMatch()` and call it from the reset line in `Plugin.Refresh`. The host clears its `mod_*` room properties there.
+**Clean up between matches:** give your feature a `ResetMatch()` and call it from the reset line in `Plugin.Refresh`. The host clears its `mod_*` room properties there with `Net.Clear`.
 
 ## Text and translations
 Every line players see is in `assets/lang/en.txt` as `key = text`. In code, use `Lang.T("key")`, or `Lang.T("key", name, number)` to fill `{0}`, `{1}`. Never write player-facing English in a `.cs` file.

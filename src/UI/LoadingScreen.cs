@@ -61,16 +61,8 @@ static class LoadingScreenPatch
     static void Load()
     {
         if (sprites != null) return;
-        var dir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "loading");
-        sprites = (Directory.Exists(dir) ? Directory.GetFiles(dir, "*.png") : new string[0]).Select(path =>
-        {
-            var tex = new Texture2D(2, 2);
-            ImageConversion.LoadImage(tex, File.ReadAllBytes(path));
-            var s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
-            // Keep them across scene changes, which unload unused assets.
-            tex.hideFlags = s.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            return s;
-        }).ToArray();
+        var dir = Assets.PathTo("loading");
+        sprites = (Directory.Exists(dir) ? Directory.GetFiles(dir, "*.png") : new string[0]).Select(path => Assets.Sprite(path, keep: true)).ToArray();
         Plugin.Logger.LogInfo($"Loading screen: {sprites.Length} images from {dir}");
     }
 }

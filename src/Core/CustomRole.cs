@@ -80,13 +80,7 @@ class CustomRole
     internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => !r.IsUpgrade && r.Has(p) && p.RoleDetail == r.BaseRole);
     string HolderKey => "mod_holder:" + Id; // room property: actor number of the player who has it
 
-    int RoomHolder()
-    {
-        if (!PhotonNetwork.InRoom) return -1;
-        Il2CppSystem.Object key = HolderKey;
-        var props = PhotonNetwork.CurrentRoom.CustomProperties;
-        return props.ContainsKey(key) && int.TryParse(props[key]?.ToString(), out var id) ? id : -1;
-    }
+    int RoomHolder() => PhotonNetwork.InRoom ? Net.GetId(HolderKey) : -1;
 
     // Direct check for the local player, usable before RefreshAll has run (the intro plays right at match start).
     // Training has no Photon players: there you have the role whose card you picked.
@@ -95,16 +89,16 @@ class CustomRole
         : HandedOut.FirstOrDefault(r => r.RoomHolder() == (PhotonNetwork.LocalPlayer?.ActorNumber ?? -2));
 
     // Once a second during a match, from ShinigamiBehaviour.
-    internal static void RefreshAll(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me)
+    internal static void RefreshAll(PlayerArray players, PlayerMovement me)
     {
         pickedAtStart = false; // the match is on: from here on ResetMatch may clear its picks when it ends
-        if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient)
+        if (Net.RoomHost)
             foreach (var role in Shuffled(HandedOut)) role.AssignIfNeeded(players);
         foreach (var role in All) role.ActorId = role.HolderNow(players, me);
     }
 
     // Who has it right now. Also usable before RefreshAll has run (the start-of-match intro asks for it).
-    internal int HolderNow(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players, PlayerMovement me) =>
+    internal int HolderNow(PlayerArray players, PlayerMovement me) =>
         !IsOn ? -1
         : ShinigamiBehaviour.Offline ? (TrainingCard.TrainingRole == this && me != null ? me.ActorID : NoCard ? PickOffline(players) : -1)
         : RoomHolder();
@@ -120,13 +114,13 @@ class CustomRole
         offlinePick = actor; offlineForced = true;
         Plugin.Logger.LogInfo($"{Name} goes to actor {actor} (training, set before the intro)");
     }
-    int PickOffline(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    int PickOffline(PlayerArray players)
     {
         if (players.Any(p => p.ActorID == offlinePick && (offlineForced || p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return offlinePick; // keeps it when promoted to L
         if (!InThisMatch) return offlinePick = -1;
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !(p.IsMyPlayer && TrainingCard.TrainingRole != null) && All.All(r => r == this || (r.ActorId != p.ActorID && r.offlinePick != p.ActorID))).ToList();
         offlinePick = pool.Count == 0 ? -1 : pool[Rng.Next(pool.Count)].ActorID;
-        if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).GetPlayerName(false, false)}, actor {offlinePick} (training)");
+        if (offlinePick >= 0) Plugin.Logger.LogInfo($"{Name} goes to {pool.First(p => p.ActorID == offlinePick).PlainName()}, actor {offlinePick} (training)");
         return offlinePick;
     }
 
@@ -136,15 +130,14 @@ class CustomRole
     {
         if (pickedAtStart) return; // between the host's start-of-game picks and the match itself: keep them
         foreach (var r in All) { r.offlinePick = r.pendingPick = -1; r.offlineForced = false; r.rolledIn = null; }
-        if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient) return;
+        if (!Net.RoomHost) return;
         PhotonHashtable props = null;
         foreach (var r in All.Where(r => r.RoomHolder() >= 0))
         {
             props ??= new PhotonHashtable();
-            Il2CppSystem.Object key = r.HolderKey;
-            props[key] = null; // null removes the property
+            Net.Put(props, r.HolderKey, null);
         }
-        if (props != null) PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+        if (props != null) Net.Send(props);
     }
 
     // Host, as it starts the game (still in the lobby; MatchmakerObject.StartPlayGame): every role is handed out now, from the
@@ -154,7 +147,7 @@ class CustomRole
     static bool pickedAtStart;
     internal static void AssignAtStart()
     {
-        if (ShinigamiBehaviour.Offline || !PhotonNetwork.IsMasterClient || !ShinigamiBehaviour.InPrivateRoom) return;
+        if (!Net.RoomHost || !ShinigamiBehaviour.InPrivateRoom) return;
         pickedAtStart = false;
         ResetMatch(); // a fresh roll and fresh holders for this match (also after a failed start)
         var net = GRNetwork.NetworkManager.GetPlayerList()?.ToArray() ?? new GRNetwork.IPlayer[0];
@@ -175,13 +168,11 @@ class CustomRole
             if (pool.Count == 0) continue;
             var pick = role.pendingPick = pool[Rng.Next(pool.Count)];
             taken.Add(pick);
-            Il2CppSystem.Object key = role.HolderKey;
-            Il2CppSystem.Object value = pick.ToString();
-            props[key] = value;
+            Net.Put(props, role.HolderKey, pick.ToString());
             Plugin.Logger.LogInfo($"{role.Name} goes to actor {pick} (at game start)");
         }
         Plugin.Logger.LogInfo($"Roles at game start: {bases.Count} players' base roles read");
-        if (props.Count > 0) PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+        if (props.Count > 0) Net.Send(props);
         pickedAtStart = true;
     }
 
@@ -190,7 +181,7 @@ class CustomRole
 
     // Host only: keep one player per role. With role selection on, only someone who picked the card can get it;
     // with random roles, any (human, living) player of the base role. A player never gets two mod roles.
-    void AssignIfNeeded(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    void AssignIfNeeded(PlayerArray players)
     {
         var current = RoomHolder() is >= 0 and var held ? held : pendingPick;
         if (players.Any(p => p.ActorID == current && (p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return; // keeps it when promoted to L
@@ -202,11 +193,7 @@ class CustomRole
 
         var pick = pendingPick = pool[Rng.Next(pool.Count)].ActorID;
         Plugin.Logger.LogInfo($"{Name} goes to actor {pick} ({(!NoCard && RoleSelectionOn ? "picked the card" :$"random {BaseRole}")})");
-        var props = new PhotonHashtable();
-        Il2CppSystem.Object key = HolderKey;
-        Il2CppSystem.Object value = pick.ToString(); // stored as a string: simplest to box across the IL2CPP boundary
-        props[key] = value;
-        PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+        Net.SetId(HolderKey, pick);
     }
 
     // ---- Name: the role's name in place of the base role's ----
@@ -230,20 +217,14 @@ class CustomRole
     internal static void SetMyWish(CustomRole role)
     {
         if (!PhotonNetwork.InRoom || !ShinigamiBehaviour.InPrivateRoom) return;
-        var props = new PhotonHashtable();
-        Il2CppSystem.Object key = WishKey;
-        Il2CppSystem.Object value = role?.Id ?? "";
-        props[key] = value;
-        PhotonNetwork.LocalPlayer.SetCustomProperties(props, null, null);
+        Net.SetMine(WishKey, role?.Id ?? "");
         Plugin.Logger.LogInfo($"Role selection: picked {role?.Name ?? "a normal role"}");
     }
 
     internal static bool Wished(int actorNumber, CustomRole role)
     {
         var player = PhotonNetwork.PlayerList.FirstOrDefault(p => p.ActorNumber == actorNumber);
-        if (player == null) return false;
-        Il2CppSystem.Object key = WishKey;
-        return player.CustomProperties.ContainsKey(key) && player.CustomProperties[key]?.ToString() == role.Id;
+        return player != null && Net.Get(player, WishKey) == role.Id;
     }
 
     // "Select" mode: players pick roles, so a mod role goes only to someone who picked its card.

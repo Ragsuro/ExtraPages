@@ -1,8 +1,6 @@
-﻿using System.Linq;
+using System.Linq;
 using Game;
 using HarmonyLib;
-using Photon.Pun;
-using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
 
 namespace ExtraPages;
 
@@ -17,23 +15,17 @@ static class NaomiFakeIdPatch
     static bool usedHere;                         // this client already cancelled the fake kill this match
     static PlayerMovement tellNaomi;              // on Naomi's PC: her fake is gone, tell her at the next meeting (not that it was written)
 
-    static bool Used()
-    {
-        if (usedHere) return true;
-        if (ShinigamiBehaviour.Offline) return false;
-        Il2CppSystem.Object key = UsedKey;
-        return PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(key);
-    }
+    static bool Used() => usedHere || Net.Get(UsedKey) != null;
 
     static bool Prefix(GRNetwork.WrittenDeathMsg death)
     {
         if (death == null || !ShinigamiBehaviour.InPrivateRoom || Roles.Naomi.ActorId < 0 || death.ActorID != Roles.Naomi.ActorId || Used()) return true;
-        var naomi = UnityEngine.Object.FindObjectsOfType<PlayerMovement>().FirstOrDefault(p => p.ActorID == death.ActorID);
+        var naomi = UnityEngine.Object.FindObjectsOfType<PlayerMovement>().ById(death.ActorID);
         if (naomi == null) return true;
         // Any first write is the fake, however Kira got the name (ID card or the name-steal gauge).
 
         usedHere = true;
-        if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient) SetRoomUsed(true);
+        if (Net.Host) Net.Set(UsedKey, "1");
         naomi.ReturnStolenID();             // her ID card back (otherwise it stays shown as taken)
         naomi.ShowedReturnIDNotice();       // ReturnStolenID sets ShowReturnedID, which blocks taking her ID until cleared
         naomi.SetInfoProgressRate(0f, false); // the take bar's progress is stored on the target: empty it, or it stays full over her
@@ -41,7 +33,7 @@ static class NaomiFakeIdPatch
         TakeIdBackFromHolder(naomi.ActorID);
         ShowFakeDeathToKira(naomi);
         if (naomi.IsMyPlayer) tellNaomi = naomi; // not at once: she'd know exactly when Kira wrote it
-        Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.GetPlayerName(false, false)}; Death Note entry dropped, ID taken back");
+        Plugin.Logger.LogInfo($"Naomi: fake ID written for {naomi.PlainName()}; Death Note entry dropped, ID taken back");
         return false;
     }
 
@@ -49,10 +41,9 @@ static class NaomiFakeIdPatch
     // (items belong to their owner); NPCs and dummies (like Training's Kira) run on the host, so the host does theirs.
     static void TakeIdBackFromHolder(int naomiActor)
     {
-        var host = ShinigamiBehaviour.Offline || PhotonNetwork.IsMasterClient;
         foreach (var p in UnityEngine.Object.FindObjectsOfType<PlayerMovement>())
         {
-            if (!(p.IsMyPlayer || (host && (p.isNPC || p.IsDummy)))) continue;
+            if (!p.RunsHere()) continue;
             try
             {
                 if (p.HasInfoItem(naomiActor)) p.RemoveItem(p.GetInfoItem(naomiActor));                                     // the ID card
@@ -63,7 +54,7 @@ static class NaomiFakeIdPatch
                 for (int i = known.Count - 1; i >= 0; i--)
                     if (known[i] != null && known[i].ActorID == naomiActor) p.RemoveAtPlayerInfoList(i);
             }
-            catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: taking back her ID from {p.GetPlayerName(false, false)} failed: {e.Message}"); }
+            catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: taking back her ID from {p.PlainName()} failed: {e.Message}"); }
         }
     }
 
@@ -71,7 +62,7 @@ static class NaomiFakeIdPatch
     static void ShowFakeDeathToKira(PlayerMovement naomi)
     {
         var me = ShinigamiBehaviour.Me;
-        if (me == null || !Ability.KiraTeam(me)) return;
+        if (me == null || !me.IsKiraTeam()) return;
         try
         {
             // The game's own DeadPlayer notice (ParamA = actor): same popup, queueing and sound as a real kill.
@@ -80,18 +71,10 @@ static class NaomiFakeIdPatch
         catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: fake death popup failed: {e.Message}"); }
     }
 
-    static void SetRoomUsed(bool used)
-    {
-        var props = new PhotonHashtable();
-        Il2CppSystem.Object key = UsedKey;
-        props[key] = used ? (Il2CppSystem.Object)"1" : null; // null removes the property
-        PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
-    }
-
     // Once a second: when a meeting opens, Naomi learns her fake ID is gone. Only that: not that Kira wrote it.
     internal static void Tick()
     {
-        if (tellNaomi == null || ShinigamiBehaviour.Hud?.IsMeetingOpen != true) return;
+        if (tellNaomi == null || !ShinigamiBehaviour.InMeeting) return;
         // The game's own "your ID was stolen" window (what a real theft shows), so it reads like a theft, not a write.
         try { ShinigamiBehaviour.Hud.ShowIDStolen(tellNaomi); FakeIdWindowText.Apply(); }
         catch (System.Exception e) { Plugin.Logger.LogError($"Naomi: ID stolen window failed: {e.Message}"); }
@@ -104,7 +87,7 @@ static class NaomiFakeIdPatch
     {
         usedHere = false;
         tellNaomi = null;
-        if (!ShinigamiBehaviour.Offline && PhotonNetwork.IsMasterClient && Used()) SetRoomUsed(false);
+        Net.Clear(UsedKey);
     }
 }
 

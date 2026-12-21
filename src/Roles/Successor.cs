@@ -1,8 +1,9 @@
+using System.IO;
 using System.Linq;
 using Game;
 using HarmonyLib;
-using Photon.Pun;
-using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace ExtraPages;
 
@@ -14,13 +15,9 @@ static class Successor
 {
     const string PromotedKey = "mod_successor_up"; // room property: actor number of the successor the host promoted
 
-    static int promoted = -1;    // offline copy (Training has no room)
     static int changedRole = -1; // the promotion this PC has already carried out
     static EPlayerRoleDetail deadL = EPlayerRoleDetail.Detective; // what the L who died was (L or N)
     static PlayerMovement masked; static EPlayerRoles maskedRole; static float maskedAt; // the L who died as an Investigator
-
-    static bool Host => ShinigamiBehaviour.Offline || PhotonNetwork.IsMasterClient;
-    internal static bool IsL(PlayerMovement p) => p != null && p.RoleDetail is EPlayerRoleDetail.Detective or EPlayerRoleDetail.Detective_2;
 
     // Host, from GameStateManager.SetWinner: true = let Kira win. Promotes the successor instead when there is one.
     internal static bool AllowKiraWin(GameStateManager.EWinner winner, GameStateManager.EWinReason reason)
@@ -28,7 +25,7 @@ static class Successor
         if (winner != GameStateManager.EWinner.Killer || reason != GameStateManager.EWinReason.OpponentKilled) return true;
         // No "successor still alive" check here: the dying N isn't marked dead yet when this runs, so it blocked N's real death.
         // Fallback for kills that don't go through SuccessorKillPatch. Kira only wins "opponent killed" by killing L.
-        var heir = ReadyHeir(UnityEngine.Object.FindObjectsOfType<PlayerMovement>());
+        var heir = ReadyHeir(Object.FindObjectsOfType<PlayerMovement>());
         if (heir == null) return true;
         Promote(heir);
         return false;
@@ -36,37 +33,37 @@ static class Successor
 
     // The successor, if they can take over now: alive, not turned to Kira's side, and not already L (once promoted, the
     // role stays with them, so their own death ends the match).
-    static PlayerMovement ReadyHeir(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    static PlayerMovement ReadyHeir(PlayerArray players)
     {
         if (!ShinigamiBehaviour.InPrivateRoom || Roles.Successor.ActorId < 0) return null;
-        var heir = players.FirstOrDefault(p => p.ActorID == Roles.Successor.ActorId);
-        if (heir != null && !heir.IsDead && !Ability.KiraTeam(heir) && !IsL(heir)) return heir;
-        Plugin.Logger.LogInfo($"Successor: no takeover (successor {(heir == null ? "none" : $"{heir.GetPlayerName(false, false)}, dead={heir.IsDead}, role={heir.RoleDetail}")})");
+        var heir = players.ById(Roles.Successor.ActorId);
+        if (heir != null && !heir.IsDead && !heir.IsKiraTeam() && !heir.IsL()) return heir;
+        Plugin.Logger.LogInfo($"Successor: no takeover (successor {(heir == null ? "none" : $"{heir.PlainName()}, dead={heir.IsDead}, role={heir.RoleDetail}")})");
         return null;
     }
 
     static void Promote(PlayerMovement heir)
     {
-        if (!Host || Get(PromotedKey, promoted) == heir.ActorID) return;
-        Set(PromotedKey, ref promoted, heir.ActorID);
-        Plugin.Logger.LogInfo($"Successor: L died, {heir.GetPlayerName(false, false)} takes over");
+        if (!Net.Host || Promoted == heir.ActorID) return;
+        Net.SetId(PromotedKey, heir.ActorID);
+        Plugin.Logger.LogInfo($"Successor: L died, {heir.PlainName()} takes over");
     }
 
     // Every PC, right before it carries out Kira's kill of L: if the successor can take over, L loses the role here, so the
     // kill runs as an Investigator's (no win, no L death cutscene, no game-time pause).
     internal static void BeforeLKilled(PlayerMovement l)
     {
-        var heir = ReadyHeir(UnityEngine.Object.FindObjectsOfType<PlayerMovement>());
+        var heir = ReadyHeir(Object.FindObjectsOfType<PlayerMovement>());
         if (heir == null) return;
         deadL = l.RoleDetail;
-        masked = l; maskedRole = l.Role; maskedAt = UnityEngine.Time.time; forcedKill = false; restoreWaitLogged = false;
+        masked = l; maskedRole = l.Role; maskedAt = Time.time; forcedKill = false; restoreWaitLogged = false;
         MaskRole(l, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
-        Plugin.Logger.LogInfo($"Successor: {l.GetPlayerName(false, false)} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
+        Plugin.Logger.LogInfo($"Successor: {l.PlainName()} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
         Promote(heir);
     }
 
     internal static PlayerMovement Masked => masked;
-    internal static int Promoted => Get(PromotedKey, promoted);
+    internal static int Promoted => Net.GetId(PromotedKey);
 
     // During the kill: only the role fields, without the game's role-change refresh (OnPlayerRoleChange redoes tasks, groups
     // and the HUD), which stopped non-heart-attack deaths: L was walked to the death spot and never died until the round ended.
@@ -90,9 +87,9 @@ static class Successor
     static int retries;
     static void KeepRole(PlayerMovement heir)
     {
-        if (!Host || heir.IsDead || IsL(heir) || retries >= 3) return;
+        if (!Net.Host || heir.IsDead || heir.IsL() || retries >= 3) return;
         retries++;
-        Plugin.Logger.LogWarning($"Successor: {heir.GetPlayerName(false, false)} lost the role ({heir.RoleDetail}), giving {NextL} again");
+        Plugin.Logger.LogWarning($"Successor: {heir.PlainName()} lost the role ({heir.RoleDetail}), giving {NextL} again");
         heir.ChangeRole(EPlayerRoles.Detective, NextL);
     }
 
@@ -102,9 +99,9 @@ static class Successor
     static float lastWalk;
     static void FinishStuckKill()
     {
-        if (masked == null || forcedKill || !Host || masked.IsDead) return;
-        if (masked.MoveState == CharacterMovement.EMoveState.NavTo) lastWalk = UnityEngine.Time.time;
-        if (UnityEngine.Time.time < UnityEngine.Mathf.Max(maskedAt, lastWalk) + 15f) return;
+        if (masked == null || forcedKill || !Net.Host || masked.IsDead) return;
+        if (masked.MoveState == CharacterMovement.EMoveState.NavTo) lastWalk = Time.time;
+        if (Time.time < Mathf.Max(maskedAt, lastWalk) + 15f) return;
         forcedKill = true;
         var type = masked.DeathType;
         var anim = type switch
@@ -118,7 +115,7 @@ static class Successor
             EDeathType.Gun => CharacterModelBase.EDeathAnim.Gun,
             _ => CharacterModelBase.EDeathAnim.Normal,
         };
-        Plugin.Logger.LogInfo($"Successor: {masked.GetPlayerName(false, false)} still alive 15s after Kira's {type} (stopped walking), killing him directly");
+        Plugin.Logger.LogInfo($"Successor: {masked.PlainName()} still alive 15s after Kira's {type} (stopped walking), killing him directly");
         masked.KillPlayer(true, masked.KillerId, type, masked.DeathLocId, anim);
     }
 
@@ -130,16 +127,16 @@ static class Successor
     static void RestoreDeadL()
     {
         FinishStuckKill();
-        if (masked == null || UnityEngine.Time.time < maskedAt + 15f || !masked.IsDead || !masked.IsDeadComplete) return;
+        if (masked == null || Time.time < maskedAt + 15f || !masked.IsDead || !masked.IsDeadComplete) return;
         if (GameStateManager.CurrentState is not (GameStateManager.EGameState.Day or GameStateManager.EGameState.Night))
         {
-            if (!restoreWaitLogged) Plugin.Logger.LogInfo($"Successor: {masked.GetPlayerName(false, false)} keeps the Investigator role until the next day ({GameStateManager.CurrentState})");
+            if (!restoreWaitLogged) Plugin.Logger.LogInfo($"Successor: {masked.PlainName()} keeps the Investigator role until the next day ({GameStateManager.CurrentState})");
             restoreWaitLogged = true;
             return;
         }
         SetLocalRole(masked, maskedRole, deadL);
         masked.OnRevealRole(); // what the game does for L's own death: everyone sees the role (labels, notebook)
-        Plugin.Logger.LogInfo($"Successor: {masked.GetPlayerName(false, false)}'s body shows {masked.RoleDetail} again");
+        Plugin.Logger.LogInfo($"Successor: {masked.PlainName()}'s body shows {masked.RoleDetail} again");
         masked = null;
         // The role change may point the game's L slot back at the dead L; the living successor keeps it.
         var heir = Promoted >= 0 ? GameStateManager.Instance?.GetPlayerFromID(Promoted) : null;
@@ -149,29 +146,29 @@ static class Successor
 
     // Once a second on every PC. The host changes the successor's role (ChangeRole does nothing anywhere else, found by
     // decompiling) and every PC points the game's L slot at them.
-    internal static void Tick(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    internal static void Tick(PlayerArray players)
     {
         RestoreDeadL();
-        var id = Get(PromotedKey, promoted);
+        var id = Promoted;
         if (id < 0) return;
-        var heir = players.FirstOrDefault(p => p.ActorID == id);
+        var heir = players.ById(id);
         if (heir == null) return;
         if (id == changedRole) { KeepRole(heir); return; }
         changedRole = id;
         try
         {
-            if (Host)
+            if (Net.Host)
             {
-                if (!IsL(heir)) heir.ChangeRole(EPlayerRoles.Detective, NextL);
-                Plugin.Logger.LogInfo($"Successor: {heir.GetPlayerName(false, false)} made {NextL} (role now {heir.RoleDetail})");
+                if (!heir.IsL()) heir.ChangeRole(EPlayerRoles.Detective, NextL);
+                Plugin.Logger.LogInfo($"Successor: {heir.PlainName()} made {NextL} (role now {heir.RoleDetail})");
             }
-            var gsm = UnityEngine.Object.FindObjectOfType<GameStateManager>();
+            var gsm = Object.FindObjectOfType<GameStateManager>();
             if (gsm != null) gsm.DetectivePlayer = heir; // SetDetectivePlayerForTutorial only works in the tutorial scene
             var isMe = ShinigamiBehaviour.Me?.ActorID == id;
             if (isMe) ShowWatari(players);
             banner = Lang.T("successor.banner");
             bannerSub = Lang.T(isMe ? "successor.you" : "successor.someone");
-            bannerUntil = UnityEngine.Time.time + 6f; bannerPlayed = false;
+            bannerUntil = Time.time + 6f; bannerPlayed = false;
             SuccessorCutIn.Play();
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Successor: promotion failed: {e}"); }
@@ -197,27 +194,27 @@ static class Successor
     // between two dashes) and Mission/Text (the line under the divider). "L is dead" goes in Phase; Num and the dashes go.
     static bool CopyDayBanner()
     {
-        var day = UnityEngine.Object.FindObjectOfType<PhaseChangeUI>()?.DayRoot;
+        var day = Object.FindObjectOfType<PhaseChangeUI>()?.DayRoot;
         if (day == null) { Plugin.Logger.LogWarning("Successor: day banner not found, using plain text"); return false; }
-        var go = UnityEngine.Object.Instantiate(day.gameObject, day.transform.parent, false);
+        var go = Object.Instantiate(day.gameObject, day.transform.parent, false);
         go.name = "ExtraPages_SuccessorBanner";
         TrainingCard.StripLocalizers(go);
         var texts = go.GetComponentsInChildren<TMPro.TMP_Text>(true);
         var title = texts.FirstOrDefault(t => t.name == "Phase");
         var sub = texts.FirstOrDefault(t => t.name == "Text");
-        if (title == null || sub == null) { UnityEngine.Object.Destroy(go); Plugin.Logger.LogWarning("Successor: day banner texts not found"); return false; }
+        if (title == null || sub == null) { Object.Destroy(go); Plugin.Logger.LogWarning("Successor: day banner texts not found"); return false; }
 
         var row = title.transform.parent; // Phase: the "day" text and its two dashes
         for (var i = 0; i < row.childCount; i++)
             if (row.GetChild(i) != title.transform) row.GetChild(i).gameObject.SetActive(false);
         var top = row.parent;
         top.Find("Num")?.gameObject.SetActive(false);
-        foreach (var g in top.GetComponents<UnityEngine.UI.HorizontalOrVerticalLayoutGroup>()) g.childAlignment = UnityEngine.TextAnchor.MiddleCenter;
+        foreach (var g in top.GetComponents<HorizontalOrVerticalLayoutGroup>()) g.childAlignment = TextAnchor.MiddleCenter;
         // Both lines sat right of the "Day" image: centre them on the bar.
         foreach (var t in new[] { row, sub.transform.parent, title.transform, sub.transform })
-            if (t is UnityEngine.RectTransform r) r.anchoredPosition = new UnityEngine.Vector2(0, r.anchoredPosition.y);
+            if (t is RectTransform r) r.anchoredPosition = new Vector2(0, r.anchoredPosition.y);
         sub.alignment = TMPro.TextAlignmentOptions.Center;
-        sub.color = UnityEngine.Color.white;
+        sub.color = Color.white;
         // The title's own font only has the letters of "day" and "night", so it takes the game's text font from the line below.
         title.font = sub.font; title.fontSharedMaterial = sub.fontSharedMaterial;
         title.enableWordWrapping = false;
@@ -226,7 +223,7 @@ static class Successor
         title.fontSize = sub.fontSize * 1.8f;
         title.fontStyle = TMPro.FontStyles.Normal;
         title.characterSpacing = 0;
-        title.color = UnityEngine.Color.white;
+        title.color = Color.white;
 
         dayCopy = go.GetComponent<OneShotEffect>();
         titleText = title; subText = sub;
@@ -241,9 +238,9 @@ static class Successor
     static void CentreTitle()
     {
         if (titleText == null || subText == null || !titleText.gameObject.activeInHierarchy) return;
-        UnityEngine.Vector3 Mid(TMPro.TMP_Text t) => t.rectTransform.TransformPoint(t.rectTransform.rect.center);
+        Vector3 Mid(TMPro.TMP_Text t) => t.rectTransform.TransformPoint(t.rectTransform.rect.center);
         var dx = Mid(subText).x - Mid(titleText).x;
-        if (UnityEngine.Mathf.Abs(dx) > 0.001f) titleText.rectTransform.position += new UnityEngine.Vector3(dx, 0, 0);
+        if (Mathf.Abs(dx) > 0.001f) titleText.rectTransform.position += new Vector3(dx, 0, 0);
     }
 
     static void HoldDayBanner()
@@ -255,9 +252,9 @@ static class Successor
         if (holdFrom < 0f)
         {
             if (anim.GetCurrentAnimatorStateInfo(0).normalizedTime < HoldAt) return;
-            anim.speed = 0f; holdFrom = UnityEngine.Time.time;
+            anim.speed = 0f; holdFrom = Time.time;
         }
-        else if (UnityEngine.Time.time > holdFrom + HoldFor) { anim.speed = 1f; holding = false; }
+        else if (Time.time > holdFrom + HoldFor) { anim.speed = 1f; holding = false; }
     }
 
     // Every frame, from Update (OnGUI runs several times a frame, so only drawing goes there).
@@ -265,7 +262,7 @@ static class Successor
     {
         try { HoldDayBanner(); } catch { holding = false; }
         SuccessorCutIn.Tick();
-        if (banner == null || bannerPlayed || UnityEngine.Time.time > bannerUntil) return;
+        if (banner == null || bannerPlayed || Time.time > bannerUntil) return;
         bannerPlayed = true;
         try { if (PlayDayBanner()) banner = null; }
         catch (System.Exception e) { Plugin.Logger.LogError($"Successor: day banner failed: {e}"); }
@@ -274,66 +271,47 @@ static class Successor
     // From OnGUI: the plain fallback, only if the game's day banner couldn't play.
     internal static void Draw()
     {
-        if (banner != null && bannerPlayed && UnityEngine.Time.time <= bannerUntil) DrawPlain();
+        if (banner != null && bannerPlayed && Time.time <= bannerUntil) DrawPlain();
     }
 
     // shortcut: plain IMGUI fallback, only if the day banner is missing.
-    static UnityEngine.GUIStyle bannerStyle;
+    static GUIStyle bannerStyle;
     static void DrawPlain()
     {
         if (bannerStyle == null)
         {
-            bannerStyle = new UnityEngine.GUIStyle(); // IL2CPP has no copy constructor
-            bannerStyle.fontSize = UnityEngine.Screen.height / 22;
-            bannerStyle.fontStyle = UnityEngine.FontStyle.Bold;
-            bannerStyle.alignment = UnityEngine.TextAnchor.MiddleCenter;
+            bannerStyle = new GUIStyle(); // IL2CPP has no copy constructor
+            bannerStyle.fontSize = Screen.height / 22;
+            bannerStyle.fontStyle = FontStyle.Bold;
+            bannerStyle.alignment = TextAnchor.MiddleCenter;
         }
-        var rect = new UnityEngine.Rect(0, UnityEngine.Screen.height * 0.1f, UnityEngine.Screen.width, UnityEngine.Screen.height * 0.08f);
+        var rect = new Rect(0, Screen.height * 0.1f, Screen.width, Screen.height * 0.08f);
         var shadow = rect; shadow.x += 2; shadow.y += 2; // dark outline so it reads on any background
-        bannerStyle.normal.textColor = UnityEngine.Color.black;
+        bannerStyle.normal.textColor = Color.black;
         var text = $"{banner}. {bannerSub}";
-        UnityEngine.GUI.Label(shadow, text, bannerStyle);
-        bannerStyle.normal.textColor = UnityEngine.Color.white;
-        UnityEngine.GUI.Label(rect, text, bannerStyle);
-    }
-
-    static int Get(string key, int offline)
-    {
-        if (ShinigamiBehaviour.Offline) return offline;
-        Il2CppSystem.Object k = key;
-        var props = PhotonNetwork.CurrentRoom.CustomProperties;
-        return props.ContainsKey(k) && int.TryParse(props[k]?.ToString(), out var id) ? id : -1;
-    }
-
-    static void Set(string key, ref int offline, int id)
-    {
-        offline = id;
-        if (ShinigamiBehaviour.Offline) return;
-        var props = new PhotonHashtable();
-        Il2CppSystem.Object k = key;
-        props[k] = id < 0 ? null : (Il2CppSystem.Object)id.ToString(); // null removes the property
-        PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+        GUI.Label(shadow, text, bannerStyle);
+        bannerStyle.normal.textColor = Color.white;
+        GUI.Label(rect, text, bannerStyle);
     }
 
     // L knows Watari from the start; the new N learns it on taking over (on their own screen only).
-    static void ShowWatari(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<PlayerMovement> players)
+    static void ShowWatari(PlayerArray players)
     {
         foreach (var p in players)
             if (p.RoleDetail == EPlayerRoleDetail.Detective_Help)
             {
                 NameLabelPatch.Known.Add(p.ActorID);
                 p.OnRevealRole(); // the game's local reveal (notebook, meeting, labels); called here only, so only N sees it
-                Plugin.Logger.LogInfo($"Successor: showing Watari ({p.GetPlayerName(false, false)}) to the new N");
+                Plugin.Logger.LogInfo($"Successor: showing Watari ({p.PlainName()}) to the new N");
             }
-        foreach (var ui in UnityEngine.Object.FindObjectsOfType<PlayerNameUI>()) NameLabelPatch.Apply(ui);
+        foreach (var ui in Object.FindObjectsOfType<PlayerNameUI>()) NameLabelPatch.Apply(ui);
     }
 
     // Between matches. The host clears the room properties for the next match.
     internal static void ResetMatch()
     {
         changedRole = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; dayCopy = null; retries = 0; restoreWaitLogged = false;
-        if (!Host) return;
-        if (Get(PromotedKey, promoted) >= 0) Set(PromotedKey, ref promoted, -1);
+        Net.Clear(PromotedKey);
     }
 }
 
@@ -348,7 +326,7 @@ static class SuccessorWinPatch
     [HarmonyPrefix, HarmonyPatch(nameof(GameStateManager.OnSetWinner))]
     // In a room the host already decided in SetWinner; a client blocking it on its own (later) view of who is dead got stuck.
     static bool BeforeOnSet(byte winner, byte reason) =>
-        !ShinigamiBehaviour.Offline && !PhotonNetwork.IsMasterClient || Check("OnSetWinner", (GameStateManager.EWinner)winner, (GameStateManager.EWinReason)reason);
+        !Net.Host || Check("OnSetWinner", (GameStateManager.EWinner)winner, (GameStateManager.EWinReason)reason);
 
     static bool Check(string from, GameStateManager.EWinner winner, GameStateManager.EWinReason reason)
     {
@@ -369,7 +347,7 @@ static class SuccessorKillPatch
 {
     static void Prefix(PlayerMovement __instance)
     {
-        try { if (Successor.IsL(__instance)) Successor.BeforeLKilled(__instance); }
+        try { if (__instance.IsL()) Successor.BeforeLKilled(__instance); }
         catch (System.Exception e) { Plugin.Logger.LogError($"Successor: L kill patch failed: {e}"); }
     }
 }
@@ -405,5 +383,137 @@ static class SuccessorGuidanceTabs
                 data.MyPlayerRole = EPlayerRoleDetail.Detective;
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Successor: guidance tabs patch failed: {e}"); }
+    }
+}
+
+// The pictures played when L dies (assets/cutin/l_dead.png, l_dead_left.png): a slanted black strip with thin white lines
+// along its edges, across the middle of the screen, that slides in, holds, and slides out, like the game's command card cut-ins.
+// shortcut: the game's own cut-ins are timelines (SOTaskData.GetStartCutInTimelineKey), which can't take an outside picture,
+// so this is a lookalike built from plain UI.
+static class SuccessorCutIn
+{
+    const float SlideIn = 0.25f, Hold = 2.5f, SlideOut = 0.25f, Tilt = -6f, Height = 380f, Edge = 4f;
+    static GameObject root;
+    static RectTransform strip;
+    static float startedAt = -1f;
+
+    internal static void Play()
+    {
+        try
+        {
+            if (root == null && !Build()) return;
+            startedAt = Time.time;
+            root.SetActive(true);
+            Tick();
+        }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: cut-in failed: {e}"); }
+    }
+
+    // Every frame, from Successor.Animate (Update).
+    internal static void Tick()
+    {
+        if (root == null || startedAt < 0f) return;
+        var t = Time.time - startedAt;
+        var w = 1920f * 1.4f;
+        float x;
+        if (t < SlideIn) x = Mathf.Lerp(w, 0f, Ease(t / SlideIn));
+        else if (t < SlideIn + Hold) x = Mathf.Lerp(30f, -30f, (t - SlideIn) / Hold); // a slow drift while it holds
+        else if (t < SlideIn + Hold + SlideOut) x = Mathf.Lerp(-30f, -w, Ease((t - SlideIn - Hold) / SlideOut));
+        else { root.SetActive(false); startedAt = -1f; return; }
+        strip.anchoredPosition = new Vector2(x, 0f);
+    }
+
+    static float Ease(float k) => 1f - (1f - k) * (1f - k);
+
+    static Texture2D Load(string file)
+    {
+        var path = Assets.PathTo("cutin", file);
+        return File.Exists(path) ? Assets.Texture(path, keep: true) : null;
+    }
+
+    static bool Build()
+    {
+        var right = Load("l_dead.png");
+        if (right == null) { Plugin.Logger.LogWarning($"Successor: no cut-in picture l_dead.png in {Assets.PathTo("cutin")}"); return false; }
+        var left = Load("l_dead_left.png"); // optional; without it the right picture is mirrored
+
+        root = Overlay.Create("ExtraPages_SuccessorCutIn");
+        Object.DontDestroyOnLoad(root);
+
+        // A tilted holder so the strip slides along its own slant.
+        var tilt = Rect("Tilt", root.transform, new Vector2(0, -60), new Vector2(1920 * 1.4f, Height + 24));
+        tilt.localRotation = Quaternion.Euler(0, 0, Tilt);
+        strip = Rect("Strip", tilt, Vector2.zero, new Vector2(1920 * 1.4f, Height + 24));
+
+        Fill(Rect("Edge", strip, Vector2.zero, new Vector2(1920 * 1.4f, Height + 2 * Edge)), new Color(0.9f, 0.9f, 0.9f)); // thin white lines, like the day banner's
+        var band = Rect("Band", strip, Vector2.zero, new Vector2(1920 * 1.4f, Height));
+        Fill(band, Color.black);
+
+        // Two pictures side by side fill the visible part of the strip, tilted with it (a RectMask2D can't clip a rotated rect,
+        // which is what flattened it once). Each is cropped from its full frame to its half's shape, around L's eye.
+        const float half = 1000f, gap = 8f;
+        Picture(band, left ?? right, -half / 2f - gap / 2f, half, mirror: left == null, eyeV: left == null ? 0.62f : 0.6f); // left: Light, eye to smirk
+        Picture(band, right, half / 2f + gap / 2f, half, mirror: false);
+
+        root.SetActive(false);
+        Plugin.Logger.LogInfo($"Successor: cut-in built ({(left == null ? "right picture mirrored on the left" : "two pictures")})");
+        return true;
+    }
+
+    // eyeV: the eye's height in the picture, from the bottom, so the crop keeps it in view.
+    static void Picture(RectTransform band, Texture2D tex, float x, float width, bool mirror, float eyeV = 0.62f)
+    {
+        var raw = Rect("Picture", band, new Vector2(x, 0f), new Vector2(width, Height)).gameObject.AddComponent<RawImage>();
+        raw.raycastTarget = false;
+        var share = Mathf.Min(1f, (float)tex.width / tex.height * Height / width); // share of the picture's height shown
+        var v = Mathf.Clamp(eyeV - share / 2f, 0f, 1f - share);
+        // The crop is baked into its own texture with a transparent 1-texel border, so the tilted edges come out smooth
+        // (filtering blends them into the border) instead of stair-stepped.
+        int y0 = Mathf.RoundToInt(v * tex.height), h = Mathf.Max(1, Mathf.RoundToInt(share * tex.height));
+        h = Mathf.Min(h, tex.height - y0);
+        var crop = Bordered(tex.width, h);
+        crop.SetPixels(1, 1, tex.width, h, tex.GetPixels(0, y0, tex.width, h));
+        crop.Apply();
+        raw.texture = crop;
+        raw.uvRect = mirror ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f);
+    }
+
+    // A clear texture one texel bigger on every side than its content, smoothly filtered.
+    static Texture2D Bordered(int w, int h)
+    {
+        var t = new Texture2D(w + 2, h + 2, TextureFormat.RGBA32, false);
+        var clear = new Color[(w + 2) * (h + 2)];
+        t.SetPixels(clear);
+        t.filterMode = FilterMode.Bilinear;
+        t.wrapMode = TextureWrapMode.Clamp;
+        t.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        return t;
+    }
+
+    static RectTransform Rect(string name, Transform parent, Vector2 pos, Vector2 size)
+    {
+        var go = new GameObject(name);
+        var r = go.AddComponent<RectTransform>();
+        r.SetParent(parent, false);
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+        r.anchoredPosition = pos;
+        r.sizeDelta = size;
+        return r;
+    }
+
+    // A solid colour with smooth tilted edges: a texture roughly one texel per pixel of height, with a clear border row.
+    static void Fill(RectTransform r, Color c)
+    {
+        int h = Mathf.Max(2, Mathf.RoundToInt(r.sizeDelta.y));
+        var t = Bordered(2, h);
+        var solid = new Color[2 * h];
+        for (var i = 0; i < solid.Length; i++) solid[i] = Color.white;
+        t.SetPixels(1, 1, 2, h, solid);
+        t.Apply();
+        var img = r.gameObject.AddComponent<RawImage>();
+        img.texture = t;
+        img.uvRect = new Rect(0.25f, 0f, 0.5f, 1f); // the middle columns only: no clear border at the far ends
+        img.color = c;
+        img.raycastTarget = false;
     }
 }

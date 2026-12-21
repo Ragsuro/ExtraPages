@@ -66,7 +66,7 @@ static class Roles
     {
         Name = "Mello",
         Upgrades = new[] { EPlayerRoleDetail.Terrorist },
-        DescriptionArgs = new object[] { MelloConcealCarry.UnlockLevel },
+        DescriptionArgs = new object[] { MelloConcealCarry.DefaultLevel },
         Abilities =
         {
             new Ability
@@ -100,6 +100,6 @@ static class Roles
         // other players' roles from clients this shows the wrong role and the host must answer instead.
         NameLabelPatch.Revealed.Add(target.ActorID);
         if (target.nameUI != null) NameLabelPatch.Apply(target.nameUI);
-        return Lang.T("misa.used", target.GetPlayerName(false, false));
+        return Lang.T("misa.used", target.PlainName());
     }
 }

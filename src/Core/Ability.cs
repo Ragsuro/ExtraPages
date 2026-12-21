@@ -17,7 +17,6 @@ namespace ExtraPages;
 class Ability
 {
     internal static readonly List<Ability> All = new();
-    static readonly string IconDir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "icons");
 
     public string Name, IconFile;
     public Key Key = Key.Digit1;  // default: players can change it in the settings file
@@ -30,32 +29,14 @@ class Ability
     bool Shared => SharedUses && !ShinigamiBehaviour.Offline;
     string UsesKey => "mod_uses:" + Id; // room property: shared use count this match
 
-    int Used
-    {
-        get
-        {
-            if (!Shared) return used;
-            Il2CppSystem.Object key = UsesKey;
-            var props = Photon.Pun.PhotonNetwork.CurrentRoom.CustomProperties;
-            return props.ContainsKey(key) && int.TryParse(props[key]?.ToString(), out var n) ? n : 0;
-        }
-    }
+    int Used => !Shared ? used : int.TryParse(Net.Get(UsesKey), out var n) ? n : 0;
     bool UsedUp => UsesPerMatch > 0 && Used >= UsesPerMatch;
 
     void CountUse()
     {
         var n = Used + 1;
         used++;
-        if (Shared) SetRoomUses(n.ToString());
-    }
-
-    // shortcut: two holders using it in the same instant can both get through; fine for a once-a-match ability.
-    void SetRoomUses(string value)
-    {
-        var props = new ExitGames.Client.Photon.Hashtable();
-        Il2CppSystem.Object key = UsesKey;
-        props[key] = value == null ? null : (Il2CppSystem.Object)value; // null removes the property
-        Photon.Pun.PhotonNetwork.CurrentRoom.SetCustomProperties(props, null, null);
+        if (Shared) Net.Set(UsesKey, n.ToString()); // shortcut: two holders using it in the same instant can both get through; fine for a once-a-match ability
     }
 
     // Between matches (no players in the scene). The host clears the shared counts for the room.
@@ -64,7 +45,7 @@ class Ability
         foreach (var a in All)
         {
             a.used = 0; a.readyAt = 0;
-            if (a.Shared && Photon.Pun.PhotonNetwork.IsMasterClient && a.Used > 0) a.SetRoomUses(null);
+            if (a.Shared) Net.Clear(a.UsesKey);
         }
     }
     internal BepInEx.Configuration.ConfigEntry<Key> KeySetting;          // bound in Plugin.Load
@@ -107,14 +88,13 @@ class Ability
 
     internal static bool IsOurs(ButtonBase b) => b != null && All.Any(a => a.button != null && a.button.Pointer == b.Pointer);
 
-    internal static bool KiraTeam(PlayerMovement me) => me.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2 or EPlayerRoleDetail.KillerHelp or EPlayerRoleDetail.KillerHelp_2;
 
     void Create(PlaySceneUI hud, PlayerMovement me, int index)
     {
         try
         {
             // Copy a button in the player's team color: Kira's red Sabotage button, otherwise L's blue Command Card.
-            var src = (KiraTeam(me) ? hud.SabotageBtnRoot : null) ?? hud.DetectiveCommandBtnRoot;
+            var src = (me.IsKiraTeam() ? hud.SabotageBtnRoot : null) ?? hud.DetectiveCommandBtnRoot;
             if (src == null) return;
             root = UnityEngine.Object.Instantiate(src, src.transform.parent);
             root.name = "ExtraPages_" + Name;
@@ -174,13 +154,11 @@ class Ability
     // Swap the Command Card artwork for assets/icons/<IconFile> (a white PNG; the game tints it like its own icons).
     void SetIcon()
     {
-        var path = Path.Combine(IconDir, IconFile ?? "");
+        var path = Assets.PathTo("icons", IconFile ?? "");
         var images = root.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null && i.sprite.name.Contains("btnicon")).ToArray();
         if (images.Length == 0 || !File.Exists(path)) { Plugin.Logger.LogWarning($"Ability icon not found: {path}"); return; }
 
-        var tex = new Texture2D(2, 2);
-        ImageConversion.LoadImage(tex, File.ReadAllBytes(path));
-        var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        var sprite = Assets.Sprite(path, keep: false);
         // The game stacks several layers (Icon, Icon_GR, Icon_Frame...) and its animator picks which show; ours goes on all
         // fill layers, and the outline layer is hidden since our PNG is a single image.
         foreach (var i in images)

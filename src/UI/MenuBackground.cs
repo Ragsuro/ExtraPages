@@ -14,7 +14,7 @@ namespace ExtraPages;
 [HarmonyPatch(typeof(TitleScene))]
 static class MenuBackgroundPatch
 {
-    static readonly string Dir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "menu", "frames");
+    static readonly string Dir = Assets.PathTo("menu", "frames");
     static GameObject root;
     static bool registered;
 
@@ -52,13 +52,7 @@ static class MenuBackgroundPatch
         var fitter = img.AddComponent<AspectRatioFitter>();
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; // fill the screen, cropping the edges if needed
 
-        var frames = Directory.GetFiles(Dir, "*.png").OrderBy(f => f).Select(f =>
-        {
-            var tex = new Texture2D(2, 2);
-            ImageConversion.LoadImage(tex, File.ReadAllBytes(f));
-            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            return tex;
-        }).ToArray();
+        var frames = Directory.GetFiles(Dir, "*.png").OrderBy(f => f).Select(f => Assets.Texture(f, keep: true)).ToArray();
         raw.texture = frames[0];
         raw.color = Color.white;
         fitter.aspectRatio = (float)frames[0].width / frames[0].height;

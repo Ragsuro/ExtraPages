@@ -39,7 +39,7 @@ The Linux launcher shows this line with a **Copy** button.
 
 ### Did it work?
 
-Open **Training**: the settings list has a row for each mod role (Naomi Misora, Raye Penber and so on), each set to Disabled, Enabled or Random.
+Open **Training** and its settings: the **Role** tab has a row for each mod role (Naomi Misora, Raye Penber and so on), each set to Disabled, Enabled or Random.
 
 ## Playing with friends
 
@@ -65,7 +65,7 @@ An Investigator, and Naomi's fiancé. If Naomi really dies, he gets a copy of he
 If only one of them is in a match, there's nothing to share: Naomi's notebook stays on her body as usual.
 
 ### Touta Matsuda
-An Investigator with a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot** (next to Vote). He can't shoot once he has voted or skipped. If the target is on Kira's team, they die when the meeting ends. If not, Matsuda dies instead: for the rest of the meeting he plays dead (his vote counts as a skip, he talks in the dead players' voice chat and his card shows as dead), and he really dies when it ends. Everyone hears the shot. If he shoots Kira himself, Kira's death scene plays and the Investigators win at once.
+An Investigator with a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot** (next to Vote, or `F`). He can't shoot once he has voted or skipped. If the target is on Kira's team, they die when the meeting ends. If not, Matsuda dies instead: for the rest of the meeting he plays dead (his vote counts as a skip, he talks in the dead players' voice chat and his card shows as dead), and he really dies when it ends. Everyone hears the shot. If he shoots Kira himself, Kira's death scene plays and the Investigators win at once.
 
 ### L's Successor
 An Investigator secretly trained to take over. If Kira kills L while the Successor is alive, the match goes on: L's death plays out like an Investigator's, everyone is told someone has taken over (a banner and a Light-and-L cut-in), and the Successor becomes N (or L again, if N was the one killed), with the meeting guidance and Watari's identity that come with it. There's only one takeover per match: killing the new N ends it.
@@ -74,10 +74,13 @@ An Investigator secretly trained to take over. If Kira kills L while the Success
 A Kira Follower with the Shinigami Eyes. **Once per match** she can look at a player and press `1` (or the eye button) to see their true role above their head.
 
 ### Kiyomi Takada
-Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap** button opens the game's Death Note screen, where she writes names the same way Kira does. She can write anyone whose ID Kira has, and NPCs. Each match she can write **one player** and up to **5 criminals**, in any order; the scrap is gone once both are used. The room can change both numbers (up to 5 players and 8 criminals, the same daily criminal limit as Kira) in the Team Kira settings ("Takada Maximum Investigator Judgements" and "Takada Maximum Criminal Judgements"). Her scrap kills can't be delayed. An ID she takes herself can only be written the next day, and she carries it until then (so she can be arrested with it). NPCs in the same room remember seeing her: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. Anyone can also pick that line as a made-up testimony in the meeting chat, so hearing it doesn't prove she exists. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
+Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap** button opens the game's Death Note screen, where she writes names the same way Kira does. She can write anyone whose ID Kira has, and NPCs. Each match she can write **one player** and up to **5 criminals**, in any order; the scrap is gone once both are used. The room can change both numbers (up to 5 players and 8 criminals, the same daily criminal limit as Kira) in the settings' **Mod** tab. Her scrap kills can't be delayed. An ID she takes herself can only be written the next day, and she carries it until then (so she can be arrested with it). NPCs in the same room remember seeing her: talk to one and it testifies "I saw someone writing on a piece of paper.", which goes into your logbook and can be shared in the meeting chat like any other testimony. Anyone can also pick that line as a made-up testimony in the meeting chat, so hearing it doesn't prove she exists. The victim dies at a random death location (truck, chandelier and so on) instead of the one picked.
+
+### L (changed)
+**Once per meeting**, before voting, L (or N) can hover a player's meeting card and press **Profile** (next to Vote, or `F`) to get one random fact about how they've played so far, compared with everyone else still alive: how many players they got close to, how much time they spent alone, or how many tasks they finished. The fact is always true but never says which side they're on, and only L sees it: it opens in a window (`E` or OK closes it) and stays in L's Investigation Log. L can't profile the same player two meetings in a row (the button is greyed out). The task fact only appears when Kira's fake tasks are on in the room settings, since without them it would give Kira away.
 
 ### Mello (changed)
-Once both teams reach level 20, Mello can **conceal carry** once per match (a new button on his HUD). Using it costs him his gun for the rest of that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the following round either. If the meeting passes without arresting him, it's used up anyway.
+Once both teams reach level 20 (the room can change this in the **Mod** tab), Mello can **conceal carry** once per match (a new button on his HUD). Using it costs him his gun for the rest of that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the following round either. If the meeting passes without arresting him, it's used up anyway.
 
 ## Other changes
 
@@ -100,7 +103,7 @@ Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder (the
 ## Settings (optional)
 After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folder with Notepad:
 - `[Misa Amane]`: `Shinigami Eyes Key`, the key for her eyes (default `Digit1`). Every role with a key has a section like this.
-- `[Roles]`: one line per mod role, e.g. `Naomi Misora = Enabled`. Each is `Disabled`, `Enabled` or `Random` (about half of the matches). The host can also change them in the game's room settings, next to Mello, Watari and NPA Chief. In a room, every player's settings are switched to the host's, so a role the host turned off can't appear.
+- `[Roles]`: one line per mod role, e.g. `Naomi Misora = Enabled`. Each is `Disabled`, `Enabled` or `Random` (about half of the matches). The host can also change them in the room settings: in a private room, mod roles are in the **Role** tab and their other settings in the **Mod** tab. In a room, every player's settings are switched to the host's, so a role the host turned off can't appear.
 
 ## Translations
 The mod uses the language you picked in the game. For now its own text is English only. Want to translate it? Copy `BepInEx\plugins\ExtraPages\assets\lang\en.txt`, rename the copy for your language (for example `fr.txt`) and translate the text after each ` = `. The top of the file explains the rest. Send it to us and we'll add it.

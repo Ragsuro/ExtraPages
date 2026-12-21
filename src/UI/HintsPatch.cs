@@ -17,7 +17,7 @@ namespace ExtraPages;
 [HarmonyPatch(typeof(global::ResourceManager))]
 static class HintsPatch
 {
-    static readonly string Dir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "hints");
+    static readonly string Dir = Assets.PathTo("hints");
     static string File_ => Path.Combine(Dir, Lang.Code == "en" ? "hints.txt" : $"hints.{Lang.Code}.txt");
     static Dictionary<(ELocalizeTable, string), string> texts;
     static string textsFor; // the language texts was read for

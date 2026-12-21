@@ -9,7 +9,7 @@ namespace ExtraPages;
 // the rest stay English. Format: "key = text", "#" starts a comment, "\n" is a line break, {0} {1} are filled in by the code.
 static class Lang
 {
-    static readonly string Dir = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "lang");
+    static readonly string Dir = Assets.PathTo("lang");
     static Dictionary<string, string> en, current;
     static string code;
     internal static string Code => code ?? "en"; // the game's language: ja, en, fr, it, de, es, ko or zh_TW

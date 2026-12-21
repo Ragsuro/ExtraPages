@@ -19,9 +19,14 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `Core/Roles.cs` | **The list of roles.** Add a role here. |
 | `Core/CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property, set as the game starts so intros can use it), renaming, cards, role-selection picks (`mod_role` player property). |
 | `Core/Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses (`mod_uses:*` room property when shared), lock syncing. |
+| `Core/Net.cs` | Shared state: `Net.Get/Set/Clear` for `mod_*` room values (kept locally in Training, so role code needs no offline copy), `Net.SetMine` for player values, `Net.Host`. |
+| `Core/Players.cs` | Player helpers: `ById`, `PlainName`, `IsL`, `IsKira`, `IsKiraTeam`, `RunsHere` (this PC owns them), and `PlayerArray`. |
+| `Core/Assets.cs`, `UI/Overlay.cs` | Loading the mod's own files; a full-screen layer above the HUD. |
 | `UI/TrainingCard.cs`, `UI/RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
-| `Roles/` | Role-specific mechanics: `NaomiFakeIdPatch`, `RayeNotebook`, `TakadaScrap`, `TakadaWitness`, `Successor`(`CutIn`), `MatsudaGun`, `NaomiRayeIntro` (their shared start-of-match intro). |
-| `Core/RoomRoleSettings.cs` | The role rows (Disabled/Enabled/Random) in the room and Training settings. |
+| `Roles/` | One file per role: `L` (Profile, his meeting ability), `Matsuda` (gun), `Mello` (conceal carry), `Naomi` (fake ID), `Raye` (her notebook, and what the two share: intro, arrows, map), `Successor` (takeover and cut-in), `Takada` (scrap, NPC witnesses). Misa's eyes are in `Core/Roles.cs`. |
+| `UI/MeetingButton.cs` | An extra button next to Vote on the hovered meeting card (Matsuda's Shoot, L's Profile). |
+| `UI/FactPanel.cs` | A window with an OK button over the meeting (Profile's result), copied from the game's Today's Tasks window. |
+| `Core/RoomRoleSettings.cs` | The mod's room and Training settings: role rows (Disabled/Enabled/Random) in the Role tab, and the Mod tab with per-role settings (`Counters`) under headings. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
 | `Gameplay/WatariEvidence.cs` | Lets Watari take vindicating evidence (the game allows only plain Investigators); once revealed, others see him as an Investigator. |
 | `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
@@ -33,7 +38,7 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 - **Mod features run only offline (Training) or in private rooms** (`ShinigamiBehaviour.InPrivateRoom`). Never let them reach public matchmaking.
 - **Never commit** game files, `BepInEx/interop` DLLs, extracted game art, or `decompiled/` (the local decompile, git-ignored).
 - One feature per `[HarmonyPatch]` class, so a game update that breaks one patch only loses that feature (`Plugin.Load` patches them one at a time and logs failures).
-- Mod state shared between players goes in Photon custom properties named `mod_*`: room properties for match state the host owns, player properties for per-player choices. The host clears its match keys in each feature's `ResetMatch()`. Don't use Photon event codes below 200: the game uses them.
+- Mod state shared between players goes in Photon custom properties named `mod_*`, through `Net` (`Core/Net.cs`): room properties for match state the host owns, player properties for per-player choices. The host clears its match keys in each feature's `ResetMatch()`. Don't use Photon event codes below 200: the game uses them.
 - Anything that changes the game (kills, items, deaths) must run on the host, or on the PC that owns the object. Info-only effects can run on the local PC. See the skill's networking rules (Send vs On).
 - Bump `Plugin.Version` for every release: players compare it in rooms.
 - Code style: short comments that say *why*; `shortcut:` comments mark known limits; cache scene lookups (IL2CPP `FindObjectsOfType` is slow).

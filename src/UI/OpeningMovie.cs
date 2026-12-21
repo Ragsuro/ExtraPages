@@ -9,7 +9,7 @@ namespace ExtraPages;
 [HarmonyPatch(typeof(OpeningMoviePlayerUI))]
 static class OpeningMoviePatch
 {
-    static readonly string File_ = Path.Combine(BepInEx.Paths.PluginPath, "ExtraPages", "assets", "opening", "opening.mp4");
+    static readonly string File_ = Assets.PathTo("opening", "opening.mp4");
     static bool started;
 
     [HarmonyPostfix, HarmonyPatch(nameof(OpeningMoviePlayerUI.Prepare))]

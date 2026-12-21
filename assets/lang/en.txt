@@ -25,12 +25,24 @@ Mello.name = Mello
 # {0} = the level both teams must reach
 Mello.desc = Once both teams reach level {0}, Mello can conceal carry once per match. He can't use his gun that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the round after either.
 
-# ---- Room settings ----
+# ---- Room settings (the Mod tab, and Mod Roles in the Role tab) ----
+settings.tab = Mod
+settings.roles = Mod Roles
+settings.disabled = Disabled
+settings.enabled = Enabled
+settings.random = Random
 settings.modes = Enabled: in every match. Random: in about half of the matches. Disabled: never.
-settings.takada_criminals.title = Takada Maximum Criminal Judgements
-settings.takada_criminals.desc = How many criminals Takada can write on her scrap in one match.
-settings.takada_players.title = Takada Maximum Investigator Judgements
-settings.takada_players.desc = How many players Takada can write on her scrap in one match. An ID she takes can only be written the next day.
+settings.l = L's Settings
+settings.l.profile.title = Profile
+settings.l.profile.desc = Once per meeting, L can profile a player to learn how they've played so far.
+settings.takada = Takada's Settings
+settings.takada.criminals.title = Criminal Judgements
+settings.takada.criminals.desc = How many criminals Takada can write on her scrap in one match.
+settings.takada.players.title = Investigator Judgements
+settings.takada.players.desc = How many players Takada can write on her scrap in one match. An ID she takes can only be written the next day.
+settings.mello = Mello's Settings
+settings.mello.level.title = Conceal Carry Level
+settings.mello.level.desc = The level both teams must reach before Mello can conceal carry.
 
 # ---- Ability buttons ----
 ability.ShinigamiEyes = Shinigami Eyes
@@ -56,6 +68,24 @@ raye.notes_passed = Naomi Misora's notes have been passed on.
 matsuda.shoot = Shoot
 # {0} = a player's name
 matsuda.shot = You shot {0}!
+
+# ---- L's Profile (meetings) ----
+profile.button = Profile
+# {0} = a player's name
+profile.contacts.more = {0} got close to more players than most.
+profile.contacts.less = {0} got close to fewer players than most.
+profile.contacts.same = {0} got close to about as many players as the others.
+profile.alone.more = {0} spent more time alone than most.
+profile.alone.less = {0} spent less time alone than most.
+profile.alone.same = {0} spent about as much time alone as the others.
+profile.tasks.more = {0} finished more tasks than most.
+profile.tasks.less = {0} finished fewer tasks than most.
+profile.tasks.same = {0} finished about as many tasks as the others.
+profile.title = Profile: {0}
+profile.saved = Saved in your Investigation Log
+# In the Investigation Log. {0} = one of the sentences above
+profile.log = Profile: {0}
+profile.no_data = Not enough to go on about {0} yet.
 
 # ---- Mello ----
 mello.ready = Conceal carry ready: no gun this round. If you're arrested at the next meeting, you'll be treated as an Investigator.
@@ -110,7 +140,7 @@ hint.KiyomiTakada.1 = Your *scrap of the Death Note* can write the name of crimi
 hint.KiyomiTakada.2 = NPCs nearby can see you *writing on the scrap*. Check the room before you use it.
 hint.LSuccessor.1 = If L dies, *you take over*. Stay alive and stay quiet.
 hint.LSuccessor.2 = Don't let anyone know you're the Successor, or Kira will come for you next.
-hint.ToutaMatsuda.1 = In a meeting, hover a player's card and press *Shoot*. You only get one bullet.
+hint.ToutaMatsuda.1 = In a meeting, hover a player's card and press *Shoot* (F). You only get one bullet.
 hint.ToutaMatsuda.2 = Shoot someone on Kira's team during a meeting and they die. Guess incorrectly, and *you* die instead.
 
 # ---- Loading screen tips (add or remove lines freely; keep the numbering going) ----
@@ -126,3 +156,4 @@ tip.9 = Takada can write a limited number of players and criminals on her scrap 
 tip.10 = An ID Takada takes can only be written on her scrap the next day.
 tip.11 = NPCs who see Takada writing will say "I saw someone writing on a piece of paper."
 tip.12 = Whoever writes in the Death Note can delay the death by 5, 10 or 15 seconds, to build an alibi.
+tip.13 = As L, hover a player in a meeting and press Profile (F) for one fact about how they played. It works once per meeting, before you vote.
