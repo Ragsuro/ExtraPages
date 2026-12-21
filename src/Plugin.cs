@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.2-dev-1"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.2-dev-2"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -35,7 +35,6 @@ public class Plugin : BasePlugin
             }
         }
         foreach (var c in RoomRoleSettings.Counters) c.Bind(Config);
-        FirstPerson.Bind(Config);
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
         // One patch class at a time, so a patch broken by a game update only loses that feature, not the whole mod.
@@ -187,7 +186,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         CustomRole.ClearAll();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); MelloConcealCarry.ResetMatch(); FirstPersonViewPatch.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
+        if (players.Length == 0) { NameLabelPatch.Revealed.Clear(); NameLabelPatch.Known.Clear(); labelledRole = null; Ability.ResetMatch(); CustomRole.ResetMatch(); NaomiFakeIdPatch.ResetMatch(); RayeNotebook.ResetMatch(); TakadaScrap.ResetMatch(); TakadaWitness.ResetMatch(); Successor.ResetMatch(); DeathDelay.ResetMatch(); MatsudaGun.ResetMatch(); NaomiRayeIntro.ResetMatch(); MelloConcealCarry.ResetMatch(); return; } // not in a match: forget last match's reveals and uses
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
@@ -215,7 +214,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         if (Time.time >= nextRefresh)
         {
             nextRefresh = Time.time + 1f;
-            try { Lang.Refresh(); RoomRoleSettings.Sync(); FirstPersonRoomPatch.Sync(); Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
+            try { Lang.Refresh(); RoomRoleSettings.Sync(); Refresh(); Ability.RefreshAll(Me); VersionCheck.Refresh(inMatch: Me != null); }
             catch (System.Exception e) { Plugin.Logger.LogError($"Refresh failed: {e}"); }
         }
         Ability.TickAll(Me);

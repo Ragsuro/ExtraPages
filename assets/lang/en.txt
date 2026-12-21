@@ -32,9 +32,6 @@ settings.takada_criminals.desc = How many criminals Takada can write on her scra
 settings.takada_players.title = Takada Maximum Investigator Judgements
 settings.takada_players.desc = How many players Takada can write on her scrap in one match. An ID she takes can only be written the next day.
 
-# ---- First person: the third choice in the view pickers (Training, Viewpoint Selection in the room settings) ----
-view.first_person = First Person
-
 # ---- Ability buttons ----
 ability.ShinigamiEyes = Shinigami Eyes
 ability.ConcealCarry = Conceal Carry

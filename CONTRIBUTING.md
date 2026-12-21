@@ -46,7 +46,6 @@ The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Co
 | `Roles/` | Each role's own mechanics: Naomi's fake ID, Raye's notebook, Naomi and Raye's intro and arrows, Takada's scrap and witnesses, Matsuda's gun, the Successor. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills. |
 | `Gameplay/WatariEvidence.cs` | Lets Watari take vindicating evidence. |
-| `Gameplay/FirstPerson.cs` | First-person view, in Training and private rooms. |
 | `UI/` | Role cards (Training and role selection), hints, loading screen, menu background, opening movie. |
 | `assets/icons/` | Ability icons: white PNGs, which the game tints. |
 | `assets/loading/` | Loading screen images. One is picked at random together with the game's own tips (`UI/LoadingScreen.cs`, which also holds the mod's tip lines). |
