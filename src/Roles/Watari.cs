@@ -16,7 +16,7 @@ static class WatariEvidencePatch
 }
 
 // Once Watari is cleared by the evidence, others see "Investigator", like the mod roles: the evidence clears a side,
-// it shouldn't tell Kira who L's helper is. Watari, L's team and anyone who saw him with the Shinigami Eyes still see "Watari".
+// it shouldn't tell Kira who L's helper is. Watari, L's team, spectators and anyone who saw him with the Shinigami Eyes still see "Watari".
 static class WatariReveal
 {
     // forEveryone: the public "role revealed to be" line, which says what the evidence showed, whoever reads it.
@@ -25,9 +25,9 @@ static class WatariReveal
         if (p == null || !p.IsRoleRevealed || p.RoleDetail != EPlayerRoleDetail.Detective_Help
             || p.RevealedRoleDetail != p.RoleDetail || !ShinigamiBehaviour.InPrivateRoom) return false;
         if (forEveryone) return true;
-        if (p.IsMyPlayer) return false;
+        if (p.IsMyPlayer || TrainingShowRolesPatch.Used) return false;
         var me = ShinigamiBehaviour.Me;
-        if (me != null && me.Role == EPlayerRoles.Detective) return false;
+        if (me != null && (me.Role == EPlayerRoles.Detective || me.Spectating())) return false;
         return !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
     }
 

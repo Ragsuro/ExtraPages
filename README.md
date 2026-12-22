@@ -49,7 +49,7 @@ In public matchmaking the mod does nothing, so you can still play normal matches
 
 ## Roles
 
-Every mod role is secretly given to one player at the start of each match, on top of their normal role: a Naomi is still an Investigator underneath, and plays by the Investigator's rules. Who gets which role is random every match. A role only appears if there's a player of its base role free to take it.
+Every mod role is secretly given to one player at the start of each match, on top of their normal role: a Naomi is still an Investigator underneath, and plays by the Investigator's rules. Who gets which role is random every match. A role only appears if there's a player of its base role free to take it. If Kira's team recruits Matsuda or the Successor, they become a normal Kira Follower and nobody else gets their role.
 
 ### Naomi Misora
 An Investigator who carries a fake ID. The first time Kira writes the name from her stolen ID, nothing happens and she gets her ID back. At the next meeting she's told her fake ID went missing. After that, her real ID can be stolen like anyone else's.
@@ -62,13 +62,15 @@ An Investigator, and Naomi's fiancé. If Naomi really dies, he gets a copy of he
 - each sees the other's role above their head and in the Investigation Log,
 - a blue arrow on screen and an icon on the map point to each other.
 
+If Kira's team recruits one of them, the other isn't told: they still see Naomi or Raye, as before.
+
 If only one of them is in a match, there's nothing to share: Naomi's notebook stays on her body as usual.
 
 ### Touta Matsuda
-An Investigator with a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot** (next to Vote, or `F`). He can't shoot once he has voted or skipped. If the target is on Kira's team, they die when the meeting ends. If not, Matsuda dies instead: for the rest of the meeting he plays dead (his vote counts as a skip, he talks in the dead players' voice chat and his card shows as dead), and he really dies when it ends. Everyone hears the shot. If he shoots Kira himself, Kira's death scene plays and the Investigators win at once.
+An Investigator with a gun. **Once per match**, during a meeting, he can hover any player's meeting card and press **Shoot** (next to Vote, or `F`). He can't shoot once he has voted or skipped. If the target is on Kira's team, they die. If not, Matsuda dies instead. Whoever dies is out for the rest of the meeting: if they haven't voted yet their vote counts as a skip, they can't use the text chat, they talk in the dead players' voice chat and their card shows as dead. The body appears when the meeting ends. Everyone hears the shot. If he shoots Kira himself, Kira's death scene plays and the Investigators win at once.
 
 ### L's Successor
-An Investigator secretly trained to take over. If Kira kills L while the Successor is alive, the match goes on: L's death plays out like an Investigator's, everyone is told someone has taken over (a banner and a Light-and-L cut-in), and the Successor becomes N (or L again, if N was the one killed), with the meeting guidance and Watari's identity that come with it. There's only one takeover per match: killing the new N ends it.
+An Investigator secretly trained to take over. If Kira kills L while the Successor is alive, the match goes on: L's death plays out like an Investigator's, everyone is told someone has taken over (a banner and a Light-and-L cut-in), and the Successor becomes N (or L again, if N was the one killed), with the meeting guidance and Watari's identity that come with it. There's only one takeover per match: killing the new N ends it. A Successor who is dead or already dying when L is killed can't take over, and if Kira kills them right as they take over, Kira wins.
 
 ### Misa Amane
 A Kira Follower with the Shinigami Eyes. **Once per match** she can look at a player and press `1` (or the eye button) to see their true role above their head.
@@ -85,7 +87,7 @@ Once both teams reach level 20 (the room can change this in the **Mod** tab), Me
 ## Other changes
 
 - **Delayed deaths:** whoever writes in the Death Note picks when the victim dies: at once, or after 5, 10 or 15 seconds. Every death still waiting happens right before the next meeting.
-- **Vindicating evidence:** Watari can now take it too. Whoever it clears (Watari, Naomi, Raye, Matsuda or the Successor) shows as a plain **Investigator** to everyone else, so it proves their side without telling Kira who they really are. They still see their own role, their partner still sees it (L's team for Watari, Naomi and Raye for each other), and so does anyone who saw it with Misa's eyes. A faked reveal shows what the game shows.
+- **Vindicating evidence:** Watari can now take it too. Whoever it clears (Watari, Naomi, Raye, Matsuda or the Successor) shows as a plain **Investigator** to everyone else, so it proves their side without telling Kira who they really are. They still see their own role, their partner still sees it (L's team for Watari, Naomi and Raye for each other), and so does anyone who saw it with Misa's eyes. Dead players and spectators see the actual role, and so do you in Training after using the option that shows everyone's role. A faked reveal shows what the game shows.
 - **First person:** a third view, next to the game's default and 3D views. Pick **First Person** in Training's view picker, or under **Viewpoint Selection** in the settings of a private room you host: everyone in the room then plays in first person. Meetings, binoculars and watching others after you die keep the game's own camera. In a public room it plays as the normal 3D view.
 - **Look:** hints and loading tips for the new roles, new loading images, an animated menu background and a new opening movie.
 

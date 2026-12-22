@@ -132,6 +132,15 @@ version.problems = Extra Pages v{0}: {1}
 version.no_mod = no mod: {0}
 version.different = different version: {0}
 
+# ---- The death scene before a meeting ----
+deathscene.skip = Skip
+
+# ---- Avatar screen: the extra characters ----
+freddy.name = Freddy
+freddy.desc = The lead singer at Freddy Fazbear's Pizza. This animatronic bear keeps to the dark and laughs as he gets closer.
+bonnie.name = Bonnie
+bonnie.desc = The guitarist at Freddy Fazbear's Pizza. This animatronic bunny is often the first to leave the stage.
+
 # ---- Role hints: about half of the game's in-match pop-ups show one of these instead, for a player with that role.
 # *words* = shown in red. Add more by numbering on (hint.NaomiMisora.2...).
 hint.MisaAmane.1 = Your *Shinigami Eyes* work only once. Save them for the player you suspect is L.

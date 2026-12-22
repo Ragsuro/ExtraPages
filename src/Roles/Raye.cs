@@ -189,6 +189,22 @@ static class NaomiRayeFind
         if (me == null || (me.IsDead && !evenIfDead) || naomi < 0 || raye < 0 || !ShinigamiBehaviour.InPrivateRoom) return -1;
         return me.ActorID == naomi ? raye : me.ActorID == raye ? naomi : -1;
     }
+
+    // Kira's team recruited the partner of this PC's player. Nothing here may give that away: they keep showing as Naomi or
+    // Raye (CustomRole.Of) and their arrow stays blue. Once this PC's player is dead they see the truth, like any spectator.
+    internal static bool Turned(PlayerMovement p) =>
+        p.IsKiraTeam() && Partner() is var id and >= 0 && p.ActorID == id && !ShinigamiBehaviour.Me.IsKiraTeam();
+}
+
+// The game colours a partner's arrow by their real team: red would tell Naomi or Raye that the other one was recruited.
+[HarmonyPatch(typeof(TaskUI.PlayerRadar), nameof(TaskUI.PlayerRadar.SetTaskRadarObject))]
+static class NaomiRayeArrowColorPatch
+{
+    static void Postfix(TaskUI.PlayerRadar __instance, TaskUI.TaskRadarObject obj)
+    {
+        if (obj == null || obj.RadarImg == null || __instance.ToPlayerId != NaomiRayeFind.Partner()) return;
+        if (NaomiRayeFind.Turned(GameStateManager.Instance?.GetPlayerFromID(__instance.ToPlayerId))) obj.RadarImg.color = obj.DetectiveArrowColor;
+    }
 }
 
 // The game rebuilds its partner arrows here (Kira <-> Follower, L <-> Watari): an arrow per partner, added if missing, and

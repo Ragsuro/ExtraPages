@@ -31,14 +31,17 @@ static class Successor
         return false;
     }
 
-    // The successor, if they can take over now: alive, not turned to Kira's side, and not already L (once promoted, the
-    // role stays with them, so their own death ends the match).
+    // Dead, or on the way: the game only sets IsDead once the death scene is over, but IsControlled from its start.
+    static bool DeadOrDying(PlayerMovement p) => p.IsDead || p.IsControlled;
+
+    // The successor, if they can take over now: alive and not dying, not turned to Kira's side, and not already L (once
+    // promoted, the role stays with them, so their own death ends the match).
     static PlayerMovement ReadyHeir(PlayerArray players)
     {
         if (!ShinigamiBehaviour.InPrivateRoom || Roles.Successor.ActorId < 0) return null;
         var heir = players.ById(Roles.Successor.ActorId);
-        if (heir != null && !heir.IsDead && !heir.IsKiraTeam() && !heir.IsL()) return heir;
-        Plugin.Logger.LogInfo($"Successor: no takeover (successor {(heir == null ? "none" : $"{heir.PlainName()}, dead={heir.IsDead}, role={heir.RoleDetail}")})");
+        if (heir != null && !DeadOrDying(heir) && !heir.IsKiraTeam() && !heir.IsL()) return heir;
+        Plugin.Logger.LogInfo($"Successor: no takeover (successor {(heir == null ? "none" : $"{heir.PlainName()}, dead={heir.IsDead}, dying={heir.IsControlled}, role={heir.RoleDetail}")})");
         return null;
     }
 
@@ -56,10 +59,21 @@ static class Successor
         var heir = ReadyHeir(Object.FindObjectsOfType<PlayerMovement>());
         if (heir == null) return;
         deadL = l.RoleDetail;
+        nextL = heir.ActorID;
         masked = l; maskedRole = l.Role; maskedAt = Time.time; forcedKill = false; restoreWaitLogged = false;
         MaskRole(l, EPlayerRoles.Normal, EPlayerRoleDetail.Investigator);
         Plugin.Logger.LogInfo($"Successor: {l.PlainName()} dies as an Investigator (was {deadL}, now {l.RoleDetail})");
         Promote(heir);
+    }
+
+    // Every PC, right before Kira's kill of anyone else: a successor killed in the second before the new role arrives dies as
+    // the L they were about to be. As an Investigator, the match would go on with no L.
+    static int nextL = -1; // who takes over, known on this PC from L's kill (Promoted arrives a moment later)
+    internal static void BeforeHeirKilled(PlayerMovement p)
+    {
+        if (p.ActorID < 0 || (p.ActorID != nextL && p.ActorID != Promoted) || !ShinigamiBehaviour.InPrivateRoom) return;
+        MaskRole(p, EPlayerRoles.Detective, NextL);
+        Plugin.Logger.LogInfo($"Successor: {p.PlainName()} is killed while taking over, dies as {p.RoleDetail}");
     }
 
     internal static PlayerMovement Masked => masked;
@@ -155,6 +169,7 @@ static class Successor
         if (heir == null) return;
         if (id == changedRole) { KeepRole(heir); return; }
         changedRole = id;
+        if (DeadOrDying(heir)) return; // killed while taking over (BeforeHeirKilled): no role, no announcement
         try
         {
             if (Net.Host)
@@ -310,7 +325,7 @@ static class Successor
     // Between matches. The host clears the room properties for the next match.
     internal static void ResetMatch()
     {
-        changedRole = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; dayCopy = null; retries = 0; restoreWaitLogged = false;
+        changedRole = nextL = -1; deadL = EPlayerRoleDetail.Detective; masked = null; banner = null; dayCopy = null; retries = 0; restoreWaitLogged = false;
         Net.Clear(PromotedKey);
     }
 }
@@ -347,8 +362,8 @@ static class SuccessorKillPatch
 {
     static void Prefix(PlayerMovement __instance)
     {
-        try { if (__instance.IsL()) Successor.BeforeLKilled(__instance); }
-        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: L kill patch failed: {e}"); }
+        try { if (__instance.IsL()) Successor.BeforeLKilled(__instance); else Successor.BeforeHeirKilled(__instance); }
+        catch (System.Exception e) { Plugin.Logger.LogError($"Successor: kill patch failed: {e}"); }
     }
 }
 

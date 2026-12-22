@@ -17,6 +17,9 @@ static class Players
     internal static bool IsKira(this PlayerMovement p) => p != null && p.RoleDetail is EPlayerRoleDetail.Killer or EPlayerRoleDetail.Killer_2;
     internal static bool IsKiraTeam(this PlayerMovement p) => p != null && (p.IsKira() || p.RoleDetail is EPlayerRoleDetail.KillerHelp or EPlayerRoleDetail.KillerHelp_2);
 
+    // Dead or a room spectator: they may see everyone's actual role.
+    internal static bool Spectating(this PlayerMovement p) => p != null && (p.IsDead || p.RoleDetail == EPlayerRoleDetail.Spectator);
+
     // This PC looks after them: my own player, and on the host the NPCs and dummies too. Items and notes only exist there.
     internal static bool RunsHere(this PlayerMovement p) => p.IsMyPlayer || (Net.Host && (p.isNPC || p.IsDummy));
 }

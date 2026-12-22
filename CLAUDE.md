@@ -26,10 +26,12 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `Roles/` | One file per role: `L` (Profile, his meeting ability), `Matsuda` (gun), `Mello` (conceal carry), `Naomi` (fake ID), `Raye` (her notebook, and what the two share: intro, arrows, map), `Successor` (takeover and cut-in), `Takada` (scrap, NPC witnesses), `Watari` (can take vindicating evidence, which the game allows only plain Investigators; once revealed, others see him as an Investigator). Misa's eyes are in `Core/Roles.cs`. |
 | `UI/MeetingButton.cs` | An extra button next to Vote on the hovered meeting card (Matsuda's Shoot, L's Profile). |
 | `UI/FactPanel.cs` | A window with an OK button over the meeting (Profile's result), copied from the game's Today's Tasks window. |
+| `UI/SkipDeathScene.cs` | A Skip button on the death scene before each meeting (only skips on this PC). |
 | `Core/RoomRoleSettings.cs` | The mod's room and Training settings: role rows (Disabled/Enabled/Random) in the Role tab, and the Mod tab with per-role settings (`Counters`) under headings. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
 | `Gameplay/FirstPerson.cs` | First-person view: the game's 3D mode with the camera moved to the eyes. A third choice in Training's view picker and the room's Viewpoint Selection (`mod_firstperson` room property). |
 | `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
+| `UI/ExtraCharacter.cs`, `UI/ExtraCharacterSkin.cs` | Extra avatars (Freddy, Bonnie), drawn over chibi L: the list of them, their tiles on the avatar screen, the `mod_avatar` player property, and the skeleton that follows L's animations. Each has a folder in `assets/characters` (third-party models: Freddy from a FNaF: Help Wanted pack, Bonnie by Thudner). Without its folder, a character is off. |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
 | `assets/` | Icons (white PNGs, tinted by the game), loading images, `hints/hints.txt`. |
 | `launcher/` | A separate app for players (Avalonia, Windows and Linux): install, update, play, uninstall. Not part of the mod build; `release.ps1` builds it. See `launcher/README.md`. Its `art/` is official art and stays uncommitted. |

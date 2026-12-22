@@ -77,7 +77,13 @@ class CustomRole
     internal int ActorId = -1; // kept current once a second by RefreshAll
     internal bool Has(PlayerMovement p) => p != null && (IsUpgrade ? IsOn && Upgrades.Contains(p.RoleDetail) : ActorId >= 0 && p.ActorID == ActorId);
     // The role whose name the player shows; none once they play another role (e.g. promoted to N), so the game's name shows.
-    internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => !r.IsUpgrade && r.Has(p) && p.RoleDetail == r.BaseRole);
+    // Naomi and Raye keep it for each other when Kira's team recruits one.
+    internal static CustomRole Of(PlayerMovement p) => All.FirstOrDefault(r => !r.IsUpgrade && r.Has(p) && (p.RoleDetail == r.BaseRole || NaomiRayeFind.Turned(p)));
+    // Don't hand the role to someone else: its holder is still in the base role, was promoted to L, or was an Investigator
+    // Kira's team recruited. A recruit ends Matsuda's and the Successor's role for the match (a new Matsuda would bring a new
+    // bullet), and a new Naomi or Raye would show the other one that something happened.
+    bool Keeps(PlayerMovement p) => p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted
+        || (BaseRole == EPlayerRoleDetail.Investigator && p.initialRoleDetail == BaseRole && p.IsKiraTeam());
     string HolderKey => "mod_holder:" + Id; // room property: actor number of the player who has it
 
     int RoomHolder() => PhotonNetwork.InRoom ? Net.GetId(HolderKey) : -1;
@@ -116,7 +122,7 @@ class CustomRole
     }
     int PickOffline(PlayerArray players)
     {
-        if (players.Any(p => p.ActorID == offlinePick && (offlineForced || p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return offlinePick; // keeps it when promoted to L
+        if (players.Any(p => p.ActorID == offlinePick && (offlineForced || Keeps(p)))) return offlinePick;
         if (!InThisMatch) return offlinePick = -1;
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !(p.IsMyPlayer && TrainingCard.TrainingRole != null) && All.All(r => r == this || (r.ActorId != p.ActorID && r.offlinePick != p.ActorID))).ToList();
         offlinePick = pool.Count == 0 ? -1 : pool[Rng.Next(pool.Count)].ActorID;
@@ -184,7 +190,7 @@ class CustomRole
     void AssignIfNeeded(PlayerArray players)
     {
         var current = RoomHolder() is >= 0 and var held ? held : pendingPick;
-        if (players.Any(p => p.ActorID == current && (p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted))) return; // keeps it when promoted to L
+        if (players.Any(p => p.ActorID == current && Keeps(p))) return;
         if (!InThisMatch) return;
         var taken = All.Where(r => r != this).Select(r => r.RoomHolder() is >= 0 and var h ? h : r.pendingPick).ToHashSet();
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !p.isNPC && !p.IsDummy && !taken.Contains(p.ActorID)
@@ -199,11 +205,12 @@ class CustomRole
     // ---- Name: the role's name in place of the base role's ----
     // Swaps only the plain base-role name inside the game's colored text, so the team color survives.
     // Revealed with a role that isn't theirs (the game's "FakeRevealedRole" name, e.g. a Kira Follower faking evidence).
-    internal static bool ShowsFakeRole(PlayerMovement p) => p.IsRoleRevealed && p.RevealedRoleDetail != p.RoleDetail;
+    internal static bool ShowsFakeRole(PlayerMovement p) => p.IsRoleRevealed && p.RevealedRoleDetail != p.RoleDetail && !NaomiRayeFind.Turned(p);
     // Revealed by evidence: the evidence clears their side, so everyone sees the base role ("Investigator"). The mod name
-    // stays for whoever knew it already: themselves, a partner (Naomi <-> Raye) and anyone who saw it with the eyes.
+    // stays for whoever knew it already: themselves, a partner (Naomi <-> Raye) and anyone who saw it with the eyes. Spectators
+    // see it too: their "Show Roles" button reveals a player the same way the evidence does. So does Training's button.
     internal static bool HideModName(PlayerMovement p) =>
-        p.IsRoleRevealed && !p.IsMyPlayer && !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
+        p.IsRoleRevealed && !p.IsMyPlayer && !TrainingShowRolesPatch.Used && !ShinigamiBehaviour.Me.Spectating() && !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
 
     internal string Rename(string colored)
     {

@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.2-dev-2"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.2-dev-3"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -36,6 +36,7 @@ public class Plugin : BasePlugin
         }
         foreach (var c in RoomRoleSettings.Counters) c.Bind(Config);
         FirstPerson.Bind(Config);
+        ExtraCharacter.Bind(Config);
         AddComponent<ShinigamiBehaviour>();
         var harmony = new Harmony("extra.pages");
         // One patch class at a time, so a patch broken by a game update only loses that feature, not the whole mod.
@@ -80,15 +81,27 @@ static class NameLabelPatch
         if (role != null && !revealed)
         {
             if (ui.RoleText.gameObject.activeSelf && !string.IsNullOrEmpty(ui.RoleText.text))
-                ui.RoleText.text = role.Rename(RoleNameUtils.GetRoleNameByRoleDetail(chara.RoleDetail, false));
+                ui.RoleText.text = role.Rename(RoleNameUtils.GetRoleNameByRoleDetail(role.BaseRole, false));
             return;
         }
         if (!revealed) return;
         // withoutColor: false = the game's own team color (Kira red, L blue, Mello purple); the tag marks it as an eyes reveal.
-        var name = RoleNameUtils.GetRoleNameByRoleDetail(chara.RoleDetail, false);
+        var name = RoleNameUtils.GetRoleNameByRoleDetail(role?.BaseRole ?? chara.RoleDetail, false);
         ui.RoleText.text = (role != null ? role.Rename(name) : name) + (eyes ? $" <size=70%>{Lang.T("misa.revealed")}</size>" : "");
         ui.RoleText.gameObject.SetActive(true);
         ui.RoleText.enabled = true;
+    }
+}
+
+// Training's options have a button that shows everyone's role (the game calls it AllJobs). It reveals them the way evidence
+// does, which hides mod roles, so remember it was pressed. A prefix: the labels are redrawn while it runs.
+[HarmonyPatch(typeof(UI.OptionWindow), nameof(UI.OptionWindow.OnContentChanged))]
+static class TrainingShowRolesPatch
+{
+    internal static bool Used; // until the match ends
+    static void Prefix(UI.OptionSelectable option)
+    {
+        if (ShinigamiBehaviour.Offline && option != null && option.OptionType == UI.OptionSelectable.EOption.Training_AllJobs) Used = true;
     }
 }
 
@@ -96,12 +109,13 @@ static class NameLabelPatch
 [HarmonyPatch(typeof(PlayerMovement), nameof(PlayerMovement.GetRoleName))]
 static class RoleNamePatch
 {
-    static void Postfix(PlayerMovement __instance, bool withoutColor, ref string __result)
+    static void Postfix(PlayerMovement __instance, bool withoutColor, bool isRealName, ref string __result)
     {
         if (string.IsNullOrEmpty(__result)) return;
         var announcing = RevealAnnouncementPatch.Active && __instance.IsRoleRevealed; // the public reveal line: what the evidence showed
         if (WatariReveal.Hide(__instance, announcing)) { __result = WatariReveal.Investigator(withoutColor); return; }
         if (CustomRole.Of(__instance) is not { } role) return;
+        if (isRealName && __instance.RoleDetail != role.BaseRole) return; // the results screen: the truth, also about a recruited partner
         if (CustomRole.ShowsFakeRole(__instance)) return; // the game shows a faked role here: renaming it would give the real one away
         if (announcing || CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
         __result = withoutColor ? role.Title : role.Rename(__result);
@@ -190,12 +204,14 @@ public class ShinigamiBehaviour : MonoBehaviour
     {
         Me = null; Hud = null;
         CustomRole.ClearAll();
+        ExtraCharacter.Tick();
         if (!InPrivateRoom) return;
         var players = Object.FindObjectsOfType<PlayerMovement>();
         if (players.Length == 0) // not in a match: forget last match's reveals and uses
         {
             NameLabelPatch.Revealed.Clear();
             NameLabelPatch.Known.Clear();
+            TrainingShowRolesPatch.Used = false;
             labelledRole = null;
             Ability.ResetMatch();
             CustomRole.ResetMatch();
@@ -230,7 +246,7 @@ public class ShinigamiBehaviour : MonoBehaviour
     }
 
     // After the game's animators: the meeting card buttons, Matsuda's gunshot and Kira's death scene.
-    void LateUpdate() { MatsudaGun.LateTick(); Profile.LateTick(); }
+    void LateUpdate() { MatsudaGun.LateTick(); Profile.LateTick(); ExtraCharacterSkin.FollowCopies(); }
 
     void Update()
     {

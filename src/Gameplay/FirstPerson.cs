@@ -246,7 +246,7 @@ static class FirstPersonViewPatch
         if (headOf == null || headOf.Pointer != me.Pointer || Time.time > refreshAt)
         {
             ShowBody(true); // undo on the old list before refreshing it
-            headOf = me; head = Find(me.transform, "C_Head");
+            headOf = me; head = Find(me.transform, "Freddy_C_Head") ?? Find(me.transform, "C_Head"); // the extra character has a head of his own
             refreshAt = Time.time + (head == null ? 0.25f : 1f); // the model may still be loading
             foreach (var r in me.GetComponentsInChildren<Renderer>(true))
                 if (r != null && r.TryCast<ParticleSystemRenderer>() == null) body.Add((r, r.shadowCastingMode));
