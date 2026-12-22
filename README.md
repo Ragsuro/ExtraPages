@@ -110,7 +110,7 @@ After the first launch, open `BepInEx\config\extra.pages.cfg` in your game folde
 - `[First Person]`: how fast the view tilts with the mouse or a gamepad, whether up and down are swapped, and how much wider the view is than the game's 3D view.
 
 ## Translations
-The mod uses the language you picked in the game. For now its own text is English only. Want to translate it? Copy `BepInEx\plugins\ExtraPages\assets\lang\en.txt`, rename the copy for your language (for example `fr.txt`) and translate the text after each ` = `. The top of the file explains the rest. Send it to us and we'll add it.
+The mod uses the language you picked in the game. Its own text is in English and Spanish; other languages show English for now. Want to translate it? Copy `BepInEx\plugins\ExtraPages\assets\lang\en.txt`, rename the copy for your language (for example `fr.txt`) and translate the text after each ` = `. The top of the file explains the rest. Send it to us and we'll add it.
 
 ---
 Want to work on the mod? See [CONTRIBUTING.md](CONTRIBUTING.md).

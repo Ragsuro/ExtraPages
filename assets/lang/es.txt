@@ -1,0 +1,164 @@
+# Extra Pages: Spanish text (español). Comes from en.txt, which explains the format.
+# Uses the game's own Spanish terms: simpatizante, equipo Kira, ID, juzgar, registro de investigación, PNJ, omitir.
+
+# ---- Roles: name and description (cards, room settings) ----
+MisaAmane.name = Misa Amane
+MisaAmane.desc = Simpatizante de Kira con los Ojos de Shinigami. Una vez por partida, puede mirar a un jugador y ver su verdadero rol.
+NaomiMisora.name = Naomi Misora
+NaomiMisora.desc = Investigadora que lleva una ID falsa y sabe quién es Raye Penber. La primera vez que Kira escribe el nombre de su ID robada, no pasa nada y recupera su ID real; a partir de entonces se la pueden robar con normalidad.
+RayePenber.name = Raye Penber
+RayePenber.desc = Prometido de Naomi Misora, y sabe quién es ella. Si Naomi muere de verdad, recibe una copia de su cuaderno, lo recoja alguien o no. El equipo Kira solo se entera de que sus notas han pasado a otra persona.
+KiyomiTakada.name = Kiyomi Takada
+KiyomiTakada.desc = Kiyomi Takada esconde un trozo del Death Note. En cada partida puede escribir en él un número limitado de jugadores y criminales (1 y 5, salvo que la sala lo cambie). Las ID que toma solo se pueden escribir al día siguiente. Cualquiera que esté cerca puede verla escribir, y la víctima muere de una forma aleatoria.
+LSuccessor.name = Sucesor de L
+LSuccessor.desc = Investigador preparado para tomar el relevo de L. Si Kira mata a L mientras el Sucesor sigue vivo, la partida continúa y el Sucesor se convierte en N (o en L, si el que muere es N). Si matan al nuevo N, la partida termina.
+ToutaMatsuda.name = Touta Matsuda
+ToutaMatsuda.desc = Investigador con una pistola. Una vez por partida, durante una reunión, puede disparar a cualquier jugador. Si es del equipo Kira, muere. Si no, Matsuda lo paga con su propia vida.
+Mello.name = Mello
+# {0} = the level both teams must reach
+Mello.desc = Cuando ambos equipos alcanzan el nivel {0}, Mello puede ocultar su arma una vez por partida. Esa ronda no puede usar la pistola. Si lo arrestan en la siguiente reunión, se le trata como a un investigador: lo esposan en vez de eliminarlo de la partida, y tampoco puede usar la pistola en la ronda posterior.
+
+# ---- Room settings (the Mod tab, and Mod Roles in the Role tab) ----
+settings.tab = Mod
+settings.roles = Roles del mod
+settings.disabled = Desactivado
+settings.enabled = Activado
+settings.random = Aleatorio
+settings.modes = Activado: en todas las partidas. Aleatorio: en la mitad de las partidas, más o menos. Desactivado: nunca.
+settings.l = Ajustes de L
+settings.l.profile.title = Perfil
+settings.l.profile.desc = Una vez por reunión, L puede analizar el perfil de un jugador para saber cómo ha jugado hasta ahora.
+settings.takada = Ajustes de Takada
+settings.takada.criminals.title = Juicios a criminales
+settings.takada.criminals.desc = Cuántos criminales puede escribir Takada en su trozo en una partida.
+settings.takada.players.title = Juicios a investigadores
+settings.takada.players.desc = Cuántos jugadores puede escribir Takada en su trozo en una partida. Las ID que toma solo se pueden escribir al día siguiente.
+settings.mello = Ajustes de Mello
+settings.mello.level.title = Nivel para ocultar el arma
+settings.mello.level.desc = El nivel que deben alcanzar ambos equipos para que Mello pueda ocultar su arma.
+
+# ---- First person: the third choice in the view pickers (Training, Viewpoint Selection in the room settings) ----
+view.first_person = Primera persona
+
+# ---- Ability buttons ----
+ability.ShinigamiEyes = Ojos de Shinigami
+ability.ConcealCarry = Ocultar arma
+# {0} = the ability's name
+ability.used = {0} (usado)
+ability.used_up = {0}: ya no quedan usos en esta partida.
+ability.used_shared = {0}: ya se ha usado en esta partida.
+# {0} = the ability's name, {1} = seconds left
+ability.recharging = {0}: recargando ({1} s)
+
+# ---- Misa ----
+misa.look_first = Primero mira a un jugador.
+# {0} = a player's name
+misa.used = Has usado los ojos con {0}.
+misa.revealed = (Revelado)
+
+# ---- Naomi and Raye ----
+naomi.fake_id_stolen = Vaya, parece que te han robado la ID falsa.\nHa tenido que ser alguien con quien te has cruzado.
+raye.notes_passed = Las notas de Naomi Misora han pasado a otra persona.
+
+# ---- Matsuda ----
+matsuda.shoot = Disparar
+# {0} = a player's name
+matsuda.shot = ¡Has disparado a {0}!
+
+# ---- L's Profile (meetings) ----
+profile.button = Perfil
+# {0} = a player's name
+profile.contacts.more = {0} se ha acercado a más jugadores que la mayoría.
+profile.contacts.less = {0} se ha acercado a menos jugadores que la mayoría.
+profile.contacts.same = {0} se ha acercado a tantos jugadores como los demás, más o menos.
+profile.alone.more = {0} ha pasado más tiempo a solas que la mayoría.
+profile.alone.less = {0} ha pasado menos tiempo a solas que la mayoría.
+profile.alone.same = {0} ha pasado tanto tiempo a solas como los demás, más o menos.
+profile.tasks.more = {0} ha completado más tareas que la mayoría.
+profile.tasks.less = {0} ha completado menos tareas que la mayoría.
+profile.tasks.same = {0} ha completado tantas tareas como los demás, más o menos.
+profile.title = Perfil: {0}
+profile.saved = Guardado en tu registro de investigación
+# In the Investigation Log. {0} = one of the sentences above
+profile.log = Perfil: {0}
+profile.no_data = Aún no hay suficiente información sobre {0}.
+
+# ---- Mello ----
+mello.ready = Arma oculta: esta ronda no tienes pistola. Si te arrestan en la siguiente reunión, te tratarán como a un investigador.
+mello.no_gun = Arma oculta: no puedes usar la pistola en esta ronda.
+mello.cuffed = No puedes disparar con las esposas puestas.
+
+# ---- L's Successor ----
+successor.banner = L ha muerto
+successor.you = Tomas el mando de la investigación.
+successor.someone = Alguien ha tomado el mando de la investigación.
+
+# ---- Takada ----
+takada.scrap = Trozo del Death Note
+takada.no_players = No puedes juzgar a más jugadores.
+takada.no_criminals = No puedes juzgar a más criminales.
+# What an NPC who saw her writing says (logbook):
+takada.seen.day = Vi a alguien escribiendo en un <color=#E8383D>trozo de papel</color> de día.
+takada.seen.night = Vi a alguien escribiendo en un <color=#E8383D>trozo de papel</color> de noche.
+# The same in the meeting chat. {0} = the room's name
+takada.chat.day = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de día.
+takada.chat.night = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de noche.
+takada.chat.day_at = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de día en <color=#E8383D>{0}</color>.
+takada.chat.night_at = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de noche en <color=#E8383D>{0}</color>.
+# The line in the meeting chat's testimony list:
+takada.chat.pick = Vi a alguien escribir en un trozo de papel.
+
+# ---- Delayed deaths (Death Note screen) ----
+delay.label = Muere en:
+# shown instead when a controller is plugged in (L3 = press the left stick)
+delay.label_pad = Muere en (L3):
+delay.instant = Ahora
+# {0} = seconds
+delay.seconds = {0} s
+
+# ---- Room lobby: mod version check ----
+# {0} = the mod's version, {1} = number of players
+version.all_match = Extra Pages v{0}: los {1} jugadores tienen la misma versión
+# {0} = the mod's version, {1} = what's wrong
+version.problems = Extra Pages v{0}: {1}
+# {0} = player names
+version.no_mod = sin el mod: {0}
+version.different = otra versión: {0}
+
+# ---- The death scene before a meeting ----
+deathscene.skip = Omitir
+
+# ---- Avatar screen: the extra characters ----
+freddy.name = Freddy
+freddy.desc = El cantante de Freddy Fazbear's Pizza. Este oso animatrónico se oculta en la oscuridad y se ríe a medida que se acerca.
+bonnie.name = Bonnie
+bonnie.desc = El guitarrista de Freddy Fazbear's Pizza. Este conejo animatrónico suele ser el primero en abandonar el escenario.
+
+# ---- Role hints: about half of the game's in-match pop-ups show one of these instead, for a player with that role.
+# *words* = shown in red. Add more by numbering on (hint.NaomiMisora.2...).
+hint.MisaAmane.1 = Tus *Ojos de Shinigami* solo funcionan una vez. Resérvalos para quien sospeches que es L.
+hint.MisaAmane.2 = Cuéntale a Kira lo que han visto tus ojos: solo podrás verlo durante la partida.
+hint.NaomiMisora.1 = Tu ID es *falsa*. La primera vez que Kira escriba el nombre que aparece en ella, no pasará nada.
+hint.RayePenber.1 = Si Naomi muere, recibirás su *registro de investigación*.
+hint.RayePenber.2 = No pierdas de vista a Naomi. Si muere, conviene preguntar por quien estuviera cerca de ella.
+hint.KiyomiTakada.1 = En tu *trozo del Death Note* puedes escribir nombres de criminales. Úsalo cuando Kira no pueda.
+hint.KiyomiTakada.2 = Los PNJ cercanos pueden verte *escribir en el trozo*. Comprueba la sala antes de usarlo.
+hint.LSuccessor.1 = Si L muere, *tú tomas el relevo*. Sigue con vida y no llames la atención.
+hint.LSuccessor.2 = Que nadie sepa que eres el Sucesor, o Kira irá a por ti.
+hint.ToutaMatsuda.1 = En una reunión, pasa el cursor por la tarjeta de un jugador y pulsa *Disparar* (F). Solo tienes una bala.
+hint.ToutaMatsuda.2 = Si en una reunión disparas a alguien del equipo Kira, muere. Si te equivocas, mueres *tú*.
+
+# ---- Loading screen tips (add or remove lines freely; keep the numbering going) ----
+tip.1 = El gran renacimiento del Death Note
+tip.2 = Naomi Misora lleva una ID falsa. La primera vez que Kira escribe el nombre de su ID robada, no pasa nada.
+tip.3 = Si Naomi muere, Raye Penber recibe una copia de su cuaderno. El equipo Kira solo se entera de que sus notas han pasado a otra persona.
+tip.4 = Naomi y Raye se conocen: una flecha azul y un icono en el mapa les indican dónde está el otro.
+tip.5 = Matsuda puede disparar una vez por partida durante una reunión. Si acierta a alguien del equipo Kira, esa persona muere; si no, muere él.
+tip.6 = Si Matsuda dispara al propio Kira, los investigadores ganan al instante.
+tip.7 = Si L muere mientras el Sucesor de L sigue vivo, el Sucesor toma el relevo y la partida continúa.
+tip.8 = Los Ojos de Shinigami de Misa muestran el verdadero rol de un jugador, una vez por partida.
+tip.9 = Takada puede escribir un número limitado de jugadores y criminales en su trozo en cada partida.
+tip.10 = Las ID que toma Takada solo se pueden escribir en su trozo al día siguiente.
+tip.11 = Los PNJ que vean escribir a Takada dirán: «Vi a alguien escribiendo en un trozo de papel».
+tip.12 = Quien escribe en el Death Note puede retrasar la muerte 5, 10 o 15 segundos para tener una coartada.
+tip.13 = Si eres L, pasa el cursor por un jugador en una reunión y pulsa Perfil (F) para saber un dato sobre cómo ha jugado. Funciona una vez por reunión, antes de votar.
