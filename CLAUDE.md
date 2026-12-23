@@ -18,7 +18,7 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `Plugin.cs` | Entry point (`BasePlugin.Load`): settings, patches one `[HarmonyPatch]` class at a time, name-label and intro-text patches, and `ShinigamiBehaviour`, the per-frame loop (once a second: find players, hand out roles, refresh abilities). |
 | `Core/Roles.cs` | **The list of roles.** Add a role here. |
 | `Core/CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property, set as the game starts so intros can use it), renaming, cards, role-selection picks (`mod_role` player property). |
-| `Core/Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses (`mod_uses:*` room property when shared), lock syncing. |
+| `Core/Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses, lock syncing. |
 | `Core/Net.cs` | Shared state: `Net.Get/Set/Clear` for `mod_*` room values (kept locally in Training, so role code needs no offline copy), `Net.SetMine` for player values, `Net.Host`. |
 | `Core/Players.cs` | Player helpers: `ById`, `PlainName`, `IsL`, `IsKira`, `IsKiraTeam`, `RunsHere` (this PC owns them), and `PlayerArray`. |
 | `Core/Assets.cs`, `UI/Overlay.cs` | Loading the mod's own files; a full-screen layer above the HUD. |

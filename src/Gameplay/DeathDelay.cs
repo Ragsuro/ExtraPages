@@ -9,13 +9,14 @@ namespace ExtraPages;
 
 // Delayed Death Note kills: whoever writes a name picks Instant / 5s / 10s / 15s on the Death Note screen.
 // A written name already waits in GameStateManager.DeathList until the host's TickWrittenDeathList finds it due
-// (TargetDay <= today). A delayed write is sent with TargetDay = Marker + seconds/10, so the game itself skips it;
+// (TargetDay <= today). A delayed write is sent with TargetDay = Marker + seconds/Step, so the game itself skips it;
 // once the time is up the host sets TargetDay back to today and the game's normal kill runs (same death, same place).
 // Every pending delayed death is cut short and fires right before a meeting (leaving Day/Night, or an emergency meeting).
 static class DeathDelay
 {
     const byte Marker = 200; // no match reaches day 200
-    static readonly int[] Options = { 0, 5, 10, 15 };
+    const int Step = 5; // every option must be a multiple of it: TargetDay is a byte, so it counts steps, not seconds
+    static readonly int[] Options = { 0, Step, 2 * Step, 3 * Step };
     static int selected; // seconds; this PC's choice, kept for the rest of the match
     static readonly Dictionary<(byte, byte, byte), float> due = new(); // (writer, victim, location) -> Time.time it fires
 
@@ -26,14 +27,14 @@ static class DeathDelay
     internal static void Mark(WrittenDeathMsg d)
     {
         if (selected <= 0 || IsDelayed(d)) return;
-        d.TargetDay = (byte)(Marker + selected / 10);
+        d.TargetDay = (byte)(Marker + selected / Step);
         Plugin.Logger.LogInfo($"Death delay: actor {d.ActorID} dies in {selected}s");
     }
 
     // Every PC starts the clock when the name arrives, so a new host after a host change knows when it is due.
     internal static void Track(WrittenDeathMsg d)
     {
-        if (IsDelayed(d)) due[Key(d)] = Time.time + (d.TargetDay - Marker) * 10;
+        if (IsDelayed(d)) due[Key(d)] = Time.time + (d.TargetDay - Marker) * Step;
     }
 
     // Host: hand delayed entries whose time is up (or all of them, when forced) back to the game as due today.

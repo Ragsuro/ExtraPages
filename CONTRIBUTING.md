@@ -84,11 +84,11 @@ That's all. The role automatically gets:
 
 The host stores who has each role in a `mod_holder:<role>` room property, so every PC knows. `Roles.Naomi.ActorId` and `Roles.Naomi.Has(player)` read it.
 
-**Changing one of the game's own roles** (no card, no handing out): set `Upgrades` instead of `BaseRole`, e.g. `Upgrades = new[] { EPlayerRoleDetail.KillerHelp }`. Every player of those roles gets its abilities; the name stays the game's.
+**Changing one of the game's own roles** (no card, no handing out): set `Upgrades` instead of `BaseRole`, e.g. `Upgrades = new[] { EPlayerRoleDetail.KillerHelp }`. Every player of those roles gets its abilities; the name stays the game's, so it needs no name or description text.
 
 **Testing a `NoCard` role in Training:** set `InTraining = true` to give it a Training card anyway.
 
-**Abilities:** `UsesPerMatch` limits uses (0 = unlimited); `SharedUses` makes them shared by everyone with the role. `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `assets/icons/`. Each ability goes in the next free HUD slot to the left of Action.
+**Abilities:** `UsesPerMatch` limits uses (0 = unlimited). `Key` is a default: the settings file gets a `[<role name>]` section where players can change it. `Cooldown` (seconds) is fixed in code, so it's the same for everyone on a version. `Use` gets your own player and returns a message to show, or `null` if nothing happened (then there's no cooldown). `CanUse` is optional (default: you're alive). Put a white PNG icon in `assets/icons/`. Each ability goes in the next free HUD slot to the left of Action.
 
 The effect itself is up to you, usually in the role's file in `Roles/`. Info-only effects (like Misa's eyes) run on the player's own PC. Effects that change the game, like killing or arresting, have to be carried out by the host (or the PC that owns the object) and need networking code. Read the `dnkw-modding` skill first: it explains the game's Send/On message pairs and who runs what.
 

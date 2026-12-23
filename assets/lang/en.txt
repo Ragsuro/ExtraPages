@@ -21,9 +21,6 @@ LSuccessor.name = L's Successor
 LSuccessor.desc = An Investigator trained to take over from L. If Kira kills L while the Successor lives, the match goes on and the Successor becomes N (or L, after N). Killing the new N ends the match.
 ToutaMatsuda.name = Touta Matsuda
 ToutaMatsuda.desc = An Investigator with a gun. Once per match, during a meeting, he can shoot any player. If they are on Kira's team, they die. If not, Matsuda pays with his own life.
-Mello.name = Mello
-# {0} = the level both teams must reach
-Mello.desc = Once both teams reach level {0}, Mello can conceal carry once per match. He can't use his gun that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the round after either.
 
 # ---- Room settings (the Mod tab, and Mod Roles in the Role tab) ----
 settings.tab = Mod
@@ -70,7 +67,6 @@ ability.ConcealCarry = Conceal Carry
 # {0} = the ability's name
 ability.used = {0} (used)
 ability.used_up = {0} is used up for this match.
-ability.used_shared = {0} was already used this match.
 # {0} = the ability's name, {1} = seconds left
 ability.recharging = {0} recharging: {1}s
 
@@ -111,14 +107,13 @@ profile.no_data = Not enough to go on about {0} yet.
 mello.ready = Conceal carry ready: no gun this round. If you're arrested at the next meeting, you'll be treated as an Investigator.
 mello.no_gun = Conceal carry: you can't use your gun this round.
 mello.cuffed = You can't shoot while handcuffed.
-# What an NPC who heard his gun says (also in the logbook). {0} = the place the NPC was in, like "Cafe" or "the street near the Park"
-mello.seen.day = During the day, I heard a <color=#E8383D>gunshot</color> around <color=#E8383D>{0}</color>.
-mello.seen.night = During the night, I heard a <color=#E8383D>gunshot</color> around <color=#E8383D>{0}</color>.
-# The same in the meeting chat:
-mello.chat.day = I heard a <color=#E8383D>gunshot</color> during the day.
-mello.chat.night = I heard a <color=#E8383D>gunshot</color> during the night.
-mello.chat.day_at = I heard a <color=#E8383D>gunshot</color> during the day around <color=#E8383D>{0}</color>.
-mello.chat.night_at = I heard a <color=#E8383D>gunshot</color> during the night around <color=#E8383D>{0}</color>.
+# What an NPC who heard his gun says, also in the logbook and the meeting chat. {0} = the place the NPC was in, like "Cafe" or "the street near the Park"
+mello.chat.day = I heard a <color=#FB4B3F>gunshot</color> during the <color=#FB4B3F>day</color>.
+mello.chat.night = I heard a <color=#FB4B3F>gunshot</color> during the <color=#FB4B3F>night</color>.
+mello.chat.day_at = I heard a <color=#FB4B3F>gunshot</color> during the <color=#FB4B3F>day</color> around <color=#FB4B3F>{0}</color>.
+mello.chat.night_at = I heard a <color=#FB4B3F>gunshot</color> during the <color=#FB4B3F>night</color> around <color=#FB4B3F>{0}</color>.
+# The logbook's heading above that line, like the game's "Obtain Kira Intel from NPCs.":
+mello.log.heading = Obtain <color=#FB4B3F>Mello Intel</color> from NPCs.
 # The line in the meeting chat's testimony list:
 mello.chat.pick = I heard a gunshot.
 
@@ -131,14 +126,16 @@ successor.someone = Someone has taken over the investigation.
 takada.scrap = Death Note Scrap
 takada.no_players = Cannot judge more players.
 takada.no_criminals = Cannot judge more criminals.
-# What an NPC who saw her writing says (logbook):
-takada.seen.day = During the day, I saw someone writing on a <color=#E8383D>piece of paper</color>.
-takada.seen.night = During the night, I saw someone writing on a <color=#E8383D>piece of paper</color>.
-# The same in the meeting chat. {0} = the room's name
-takada.chat.day = I saw someone writing on a <color=#E8383D>piece of paper</color> during the day.
-takada.chat.night = I saw someone writing on a <color=#E8383D>piece of paper</color> during the night.
-takada.chat.day_at = I saw someone writing on a <color=#E8383D>piece of paper</color> during the day at <color=#E8383D>{0}</color>.
-takada.chat.night_at = I saw someone writing on a <color=#E8383D>piece of paper</color> during the night at <color=#E8383D>{0}</color>.
+# What an NPC who saw her writing says when talked to, worded like the game's own line for the Death Note:
+takada.says.day = I saw someone nearby <color=red>writing on a piece of paper in the middle of the day</color>.
+takada.says.night = I saw someone nearby <color=red>writing on a piece of paper in the middle of the night</color>.
+takada.heard.day = Supposedly someone <color=red>wrote something on a piece of paper during the day at {0}</color>.
+takada.heard.night = Supposedly someone <color=red>wrote something on a piece of paper during the night at {0}</color>.
+# The same in the logbook and the meeting chat. {0} = the place the NPC was in
+takada.chat.day = I saw someone <color=#FB4B3F>writing on a piece of paper</color> during the <color=#FB4B3F>day</color>.
+takada.chat.night = I saw someone <color=#FB4B3F>writing on a piece of paper</color> during the <color=#FB4B3F>night</color>.
+takada.chat.day_at = I saw someone <color=#FB4B3F>writing on a piece of paper</color> during the <color=#FB4B3F>day</color> at <color=#FB4B3F>{0}</color>.
+takada.chat.night_at = I saw someone <color=#FB4B3F>writing on a piece of paper</color> during the <color=#FB4B3F>night</color> at <color=#FB4B3F>{0}</color>.
 # The line in the meeting chat's testimony list:
 takada.chat.pick = I saw someone write on a piece of paper.
 

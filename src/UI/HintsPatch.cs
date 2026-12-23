@@ -56,13 +56,14 @@ static class HintsPatch
 
     static string Format(string text) => Regex.Replace(text, @"\*(.+?)\*", "<color=red>$1</color>").Replace(" / ", "<br>");
 
-    // Formatted lines ({0} placeholders) keep the game's version: we don't fill placeholders in.
-    static void Swap(ELocalizeTable table, string key, ref string result, bool formatted = false)
+    // Our line with its {0}, {1}... filled in from what the game passes; null (the game's own line stays) if they don't fit.
+    // The game's own string.Format: ToString() on a number it passes gives garbage.
+    static string Fill(string text, Il2CppReferenceArray<Il2CppSystem.Object> args)
     {
-        if (key == null) return;
-        if (Texts.TryGetValue((table, key), out var t) && !(formatted && t.Contains('{'))) result = t;
-        if (table == ELocalizeTable.AdviceText && RoleHint(key) is { } hint) result = hint;
-        if (table == ELocalizeTable.AdviceText && logged.Add(key)) Plugin.Logger.LogInfo($"Hints: pop-up {key} shows \"{result}\"");
+        if (!text.Contains('{')) return text;
+        if (args == null || args.Length == 0) return null;
+        try { return Il2CppSystem.String.Format(text, args); }
+        catch (System.Exception e) { Plugin.Logger.LogWarning($"Hints: \"{text}\" not filled in: {e.Message}"); return null; }
     }
 
     // Every other pop-up key (by hash) shows a role hint. Each such key gets the role's next hint in turn the first time
@@ -80,15 +81,14 @@ static class HintsPatch
         return hint;
     }
 
+    // Every text the game looks up by key ends here, its other GetText and GetTextFormat included.
     [HarmonyPostfix, HarmonyPatch(nameof(global::ResourceManager.GetText), typeof(ELocalizeTable), typeof(string), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
-    static void GetText(ELocalizeTable __0, string __1, ref string __result) => Swap(__0, __1, ref __result);
-
-    [HarmonyPostfix, HarmonyPatch(nameof(global::ResourceManager.GetText), typeof(STextSetter))]
-    static void GetTextSetter(STextSetter __0, ref string __result) => Swap(__0.Table, __0.Key, ref __result);
-
-    [HarmonyPostfix, HarmonyPatch(nameof(global::ResourceManager.GetTextFormat), typeof(ELocalizeTable), typeof(string), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
-    static void GetTextFormat(ELocalizeTable __0, string __1, ref string __result) => Swap(__0, __1, ref __result, true);
-
-    [HarmonyPostfix, HarmonyPatch(nameof(global::ResourceManager.GetTextFormat), typeof(STextSetter), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
-    static void GetTextFormatSetter(STextSetter __0, ref string __result) => Swap(__0.Table, __0.Key, ref __result, true);
+    static void GetText(ELocalizeTable __0, string __1, Il2CppReferenceArray<Il2CppSystem.Object> __2, ref string __result)
+    {
+        if (__1 == null) return;
+        if (Texts.TryGetValue((__0, __1), out var line) && Fill(line, __2) is { } text) __result = text;
+        if (__0 != ELocalizeTable.AdviceText) return;
+        if (RoleHint(__1) is { } hint) __result = hint;
+        if (logged.Add(__1)) Plugin.Logger.LogInfo($"Hints: pop-up {__1} shows \"{__result}\"");
+    }
 }

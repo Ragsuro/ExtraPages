@@ -4,6 +4,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- NpcTestimony.AddTo -->
     <!-- Your game folder. Default: Steam's main library. If the game is on another drive, set it in
          ExtraPages.csproj.user (not committed), or pass -p:GameDir="..." when building. -->
     <SteamPath>$([MSBuild]::GetRegistryValue('HKEY_CURRENT_USER\Software\Valve\Steam', 'SteamPath'))</SteamPath>

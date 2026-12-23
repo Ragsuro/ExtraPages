@@ -22,32 +22,12 @@ class Ability
     public Key Key = Key.Digit1;  // default: players can change it in the settings file
     public float Cooldown = 60f;  // seconds; set in Roles.cs only, so it's the same for every player on a version
     public int UsesPerMatch;      // 0 = unlimited
-    public bool SharedUses;       // the uses are shared by everyone with the role (a new holder can't start fresh)
-    internal string Id;           // "<role>/<ability>", set by CustomRole.Add
     string Title => Lang.T("ability." + Name.Replace(" ", "")); // Name is English (settings file); players see this
-    int used;                     // local count (and the only count offline)
-    bool Shared => SharedUses && !ShinigamiBehaviour.Offline;
-    string UsesKey => "mod_uses:" + Id; // room property: shared use count this match
+    int used;                     // times used this match
+    bool UsedUp => UsesPerMatch > 0 && used >= UsesPerMatch;
 
-    int Used => !Shared ? used : int.TryParse(Net.Get(UsesKey), out var n) ? n : 0;
-    bool UsedUp => UsesPerMatch > 0 && Used >= UsesPerMatch;
-
-    void CountUse()
-    {
-        var n = Used + 1;
-        used++;
-        if (Shared) Net.Set(UsesKey, n.ToString()); // shortcut: two holders using it in the same instant can both get through; fine for a once-a-match ability
-    }
-
-    // Between matches (no players in the scene). The host clears the shared counts for the room.
-    internal static void ResetMatch()
-    {
-        foreach (var a in All)
-        {
-            a.used = 0; a.readyAt = 0;
-            if (a.Shared) Net.Clear(a.UsesKey);
-        }
-    }
+    // Between matches (no players in the scene).
+    internal static void ResetMatch() { foreach (var a in All) { a.used = 0; a.readyAt = 0; } }
     internal BepInEx.Configuration.ConfigEntry<Key> KeySetting;          // bound in Plugin.Load
     internal Key CurrentKey => KeySetting?.Value ?? Key;
     public Func<PlayerMovement, bool> CanUse;   // who gets the button (checked once a second)
@@ -87,7 +67,6 @@ class Ability
     internal static void ForEachButton(Action<ButtonBase> act) { foreach (var a in All) if (a.button != null) act(a.button); }
 
     internal static bool IsOurs(ButtonBase b) => b != null && All.Any(a => a.button != null && a.button.Pointer == b.Pointer);
-
 
     void Create(PlaySceneUI hud, PlayerMovement me, int index)
     {
@@ -197,11 +176,11 @@ class Ability
     {
         if (lastUseFrame == Time.frameCount || me == null || me.IsDead || root == null || !root.activeInHierarchy || !Unlocked) return;
         lastUseFrame = Time.frameCount; // key, click and the game's own click can all arrive in one frame
-        if (UsedUp) { Show(Lang.T(SharedUses ? "ability.used_shared" : "ability.used_up", Title)); return; }
+        if (UsedUp) { Show(Lang.T("ability.used_up", Title)); return; }
         if (Time.time < readyAt) { Show(Lang.T("ability.recharging", Title, (readyAt - Time.time).ToString("0"))); return; }
         var msg = Use(me);
         if (msg == null) return;
-        CountUse();
+        used++;
         Show(msg);
         readyAt = Time.time + Cooldown;
     }

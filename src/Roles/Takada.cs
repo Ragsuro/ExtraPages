@@ -338,9 +338,10 @@ static class TakadaWitness
     static void Add(int actorId, int areaId, int regionId)
     {
         var takada = GameStateManager.Instance?.GetPlayerFromID(actorId);
-        var npcs = Object.FindObjectsOfType<NPCController>().Where(n => !n.IsDead && n.IsMatchingArea(areaId, regionId) && n.infoList != null).ToList();
+        // The game's own test when Kira writes: NPCs in the same spot saw it, and a few special ones elsewhere heard of it.
+        var npcs = Object.FindObjectsOfType<NPCController>().Where(n => NpcTestimony.CanTell(n) && n.IsMatchingArea(areaId, regionId)).ToList();
         foreach (var npc in npcs) NpcTestimony.Remember(npc, NpcTestimony.Paper, takada, takada, areaId, regionId);
-        Plugin.Logger.LogInfo($"Takada: {npcs.Count} NPC(s) in area {areaId} saw the scrap being written");
+        Plugin.Logger.LogInfo($"Takada: {npcs.Count} NPC(s) around area {areaId} know of the scrap being written: {string.Join(", ", npcs.Select(n => NpcTestimony.RoomName(n) + (n.AreaID == areaId && n.TestimonyID == regionId ? " (saw it)" : " (heard of it)")))}");
     }
 
     // Between matches. The host clears the property so the next match starts clean.
@@ -348,6 +349,7 @@ static class TakadaWitness
     {
         lastSeen = null;
         Net.Clear(Key);
+        ScrapNotKiraPatch.ResetMatch();
     }
 }
 
@@ -358,9 +360,64 @@ static class ScrapWitnessPatch
     static void Prefix(DeathNoteUI __instance)
     {
         var me = __instance.MyPlayer;
-        // The game runs this twice per write; one testimony per opening of the scrap is enough.
-        if (!TakadaScrap.HasScrap(me) || TakadaScrap.Reported) return;
+        // The game runs this twice per write, the second time a moment later with nothing left to write (isCompleting off).
+        // If she has the scrap open again by then, that one is no write. One testimony per opening is enough.
+        if (!__instance.isCompleting || !TakadaScrap.HasScrap(me) || TakadaScrap.Reported) return;
         TakadaScrap.Reported = true;
         TakadaWitness.Report(me);
     }
+}
+
+// Whoever writes a name, the game tells the NPCs around Kira that he wrote in his black notebook. For Takada's scrap that's
+// false evidence against him, so they don't hear of those. Every PC keeps its own NPC memories, so this runs on all of them.
+[HarmonyPatch(typeof(GameStateManager))]
+static class ScrapNotKiraPatch
+{
+    // Room property: how many criminals she has written. A player write says who wrote it, a criminal's doesn't, so her PC
+    // sets this right before it sends one. Photon delivers both in that order.
+    const string Key = "mod_takada_criminals";
+    static int handled;       // of those, how many this PC has already dealt with
+    static bool sending, hers; // her PC is sending a criminal; the write being handled now is hers
+
+    static bool ByTakada(PlayerMovement writer) => // not once she's Kira herself: then the game has the right player
+        ShinigamiBehaviour.InPrivateRoom && Roles.Takada.Has(writer) && GameStateManager.Instance?.KillerPlayer?.Pointer != writer.Pointer;
+
+    [HarmonyPrefix, HarmonyPatch(nameof(GameStateManager.KillNPC))]
+    static void Send()
+    {
+        sending = ByTakada(ShinigamiBehaviour.Me);
+        if (sending) Net.Set(Key, (++handled).ToString());
+    }
+    [HarmonyFinalizer, HarmonyPatch(nameof(GameStateManager.KillNPC))]
+    static void Sent() => sending = false;
+
+    [HarmonyPrefix, HarmonyPatch(nameof(GameStateManager.OnKillNPC))]
+    static void Criminal()
+    {
+        hers = sending;
+        if (hers || !ShinigamiBehaviour.InPrivateRoom) return;
+        var written = Net.GetId(Key);
+        if (written <= handled) return;
+        handled = written;
+        hers = true;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(nameof(GameStateManager.OnAddWrittenDeath))]
+    static void Player(GameStateManager __instance, GRNetwork.WrittenDeathMsg death) =>
+        hers = death != null && ByTakada(__instance.GetPlayerFromID(death.WriterId));
+
+    [HarmonyFinalizer, HarmonyPatch(nameof(GameStateManager.OnKillNPC))]
+    static void CriminalDone() => Done();
+    [HarmonyFinalizer, HarmonyPatch(nameof(GameStateManager.OnAddWrittenDeath))]
+    static void PlayerDone() => Done();
+    static void Done()
+    {
+        if (hers) Plugin.Logger.LogInfo("Takada: her write is not blamed on Kira");
+        hers = false;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(NPCController), nameof(NPCController.OnKillWritten))]
+    static bool Witness() => !hers;
+
+    internal static void ResetMatch() { handled = 0; Net.Clear(Key); }
 }

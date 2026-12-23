@@ -115,9 +115,11 @@ static class MelloNoShotWhileCuffedPatch
         return rope != null && rope.ArrestedPlayer != null && rope.ArrestedPlayer.Pointer == p.Pointer;
     }
 
-    static bool Block(PlayerMovement p, string where)
+    // The game calls all three on the victim, so the shooter is looked up.
+    static bool Block(string where)
     {
         if (!ShinigamiBehaviour.InPrivateRoom) return true;
+        var p = GameStateManager.Instance?.TerroristPlayer;
         MelloConcealCarry.RefreshArmed();
         if (!MelloConcealCarry.GunBanned(p)) return true;
         var cuffed = Cuffed(p);
@@ -127,13 +129,13 @@ static class MelloNoShotWhileCuffedPatch
     }
 
     [HarmonyPrefix, HarmonyPatch(nameof(PlayerMovement.RequestStartTerroristKill))]
-    static bool BeforeRequest(PlayerMovement __instance) => Block(__instance, "request");
+    static bool BeforeRequest() => Block("request");
 
     [HarmonyPrefix, HarmonyPatch(nameof(PlayerMovement.OnRequestStartTerroristKill))]
-    static bool BeforeHostStart(PlayerMovement __instance) => Block(__instance, "host");
+    static bool BeforeHostStart() => Block("host");
 
     [HarmonyPrefix, HarmonyPatch(nameof(PlayerMovement.StartTerroristKill))]
-    static bool BeforeStart(PlayerMovement __instance) => Block(__instance, "start");
+    static bool BeforeStart() => Block("start");
 }
 
 // Keeps Mello's shoot button hidden while his gun is banned (the game shows it again whenever it refreshes the HUD).
@@ -164,7 +166,7 @@ static class MelloGunshotPatch
         var mello = GameStateManager.Instance?.TerroristPlayer;
         if (!On || mello == null || !ShinigamiBehaviour.InPrivateRoom) return;
         var shot = __instance.transform.position;
-        var npcs = Object.FindObjectsOfType<NPCController>().Where(n => !n.IsDead && n.infoList != null && Vector3.Distance(n.transform.position, shot) <= Hearing).ToList();
+        var npcs = Object.FindObjectsOfType<NPCController>().Where(n => NpcTestimony.CanTell(n) && Vector3.Distance(n.transform.position, shot) <= Hearing).ToList();
         foreach (var npc in npcs) NpcTestimony.Remember(npc, NpcTestimony.Gunshot, __instance, mello, npc.AreaID, npc.TestimonyID);
         Plugin.Logger.LogInfo($"Mello: {npcs.Count} NPC(s) heard the shot in area {__instance.AreaId}: {string.Join(", ", npcs.Select(n => $"{NpcTestimony.RoomName(n)}{(n.IsTaskActive ? " (can be talked to now)" : "")}"))}");
     }

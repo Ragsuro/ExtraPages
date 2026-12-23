@@ -25,8 +25,8 @@ public class Plugin : BasePlugin
         foreach (var role in CustomRole.All)
         {
             if (!role.IsUpgrade) // changes to the game's own roles (Mello...) have no line: the game's own settings already turn them on or off
-            role.Setting = Config.Bind("Roles", role.Id, nameof(RoleMode.Enabled),
-                $"{(role.Key != null ? role.Name + ": " : "")}{Lang.En(role.TextKey + ".desc", role.DescriptionArgs)} (Disabled, Enabled or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
+                role.Setting = Config.Bind("Roles", role.Id, nameof(RoleMode.Enabled),
+                    $"{(role.Key != null ? role.Name + ": " : "")}{Lang.En(role.TextKey + ".desc")} (Disabled, Enabled or Random: a 50% chance each match. In a room, everyone's setting follows the host's.)");
             role.Mode = role.Mode; // rewrites an old value (true/false, Off/Guaranteed) as Enabled/Disabled
             foreach (var a in role.Abilities)
             {

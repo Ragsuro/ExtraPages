@@ -66,7 +66,6 @@ static class Roles
     {
         Name = "Mello",
         Upgrades = new[] { EPlayerRoleDetail.Terrorist },
-        DescriptionArgs = new object[] { MelloConcealCarry.DefaultLevel },
         Abilities =
         {
             new Ability
@@ -81,9 +80,8 @@ static class Roles
         },
     });
 
-    static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0, bool shared = false) => new()
+    static Ability ShinigamiEyesAbility(float cooldown, int usesPerMatch = 0) => new()
     {
-        SharedUses = shared,
         Name = "Shinigami Eyes",
         IconFile = "shinigami_eyes.png",
         Cooldown = cooldown,

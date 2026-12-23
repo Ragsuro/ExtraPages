@@ -5,7 +5,6 @@ using Game;
 using Photon.Pun;
 using TMPro;
 using UI;
-using UnityEngine;
 using PhotonHashtable = ExitGames.Client.Photon.Hashtable;
 
 namespace ExtraPages;
@@ -20,7 +19,6 @@ namespace ExtraPages;
 class CustomRole
 {
     public string Name; // English: the settings file and the hints file go by it. Players see Title.
-    public object[] DescriptionArgs = System.Array.Empty<object>(); // fills {0}... in its description text
     // Config key and network id; defaults to Name. Set it when Name has characters a config key can't take (an apostrophe
     // stops the whole mod loading).
     public string Key;
@@ -29,11 +27,11 @@ class CustomRole
     internal string TextKey => Id.Replace(" ", "").Replace("'", "");
     internal string Title => Lang.T(TextKey + ".name");
     internal string ShownName => Christmas.Name(BaseRole) ?? Title; // where a player's role is shown: at Christmas, Misa and Takada are elves too
-    internal string Description => Lang.T(TextKey + ".desc", DescriptionArgs);
+    internal string Description => Lang.T(TextKey + ".desc");
     public EPlayerRoleDetail BaseRole;
     public List<Ability> Abilities = new();         // shown to the player who has the role
     // Set to change one of the game's own roles instead: every player of these roles has it. No card, no handing out, no renaming.
-    public EPlayerRoleDetail[] Upgrades = null; // "= null": no role uses it right now, which made the build warn
+    public EPlayerRoleDetail[] Upgrades;
     internal bool IsUpgrade => Upgrades != null;
     // No card: the host gives it to one random player of the base role each match (role selection doesn't apply).
     public bool NoCard;
@@ -68,7 +66,6 @@ class CustomRole
             a.CanUse ??= me => !me.IsDead; // default: anyone alive who has the role
             var extra = a.CanUse;
             a.CanUse = me => role.Has(me) && extra(me);
-            a.Id = role.Name + "/" + a.Name;
             Ability.All.Add(a);
         }
         return role;

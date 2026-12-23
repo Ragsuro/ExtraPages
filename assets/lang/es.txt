@@ -14,9 +14,6 @@ LSuccessor.name = Sucesor de L
 LSuccessor.desc = Investigador preparado para tomar el relevo de L. Si Kira mata a L mientras el Sucesor sigue vivo, la partida continúa y el Sucesor se convierte en N (o en L, si el que muere es N). Si matan al nuevo N, la partida termina.
 ToutaMatsuda.name = Touta Matsuda
 ToutaMatsuda.desc = Investigador con una pistola. Una vez por partida, durante una reunión, puede disparar a cualquier jugador. Si es del equipo Kira, muere. Si no, Matsuda lo paga con su propia vida.
-Mello.name = Mello
-# {0} = the level both teams must reach
-Mello.desc = Cuando ambos equipos alcanzan el nivel {0}, Mello puede ocultar su arma una vez por partida. Esa ronda no puede usar la pistola. Si lo arrestan en la siguiente reunión, se le trata como a un investigador: lo esposan en vez de eliminarlo de la partida, y tampoco puede usar la pistola en la ronda posterior.
 
 # ---- Room settings (the Mod tab, and Mod Roles in the Role tab) ----
 settings.tab = Mod
@@ -63,7 +60,6 @@ ability.ConcealCarry = Ocultar arma
 # {0} = the ability's name
 ability.used = {0} (usado)
 ability.used_up = {0}: ya no quedan usos en esta partida.
-ability.used_shared = {0}: ya se ha usado en esta partida.
 # {0} = the ability's name, {1} = seconds left
 ability.recharging = {0}: recargando ({1} s)
 
@@ -104,14 +100,13 @@ profile.no_data = Aún no hay suficiente información sobre {0}.
 mello.ready = Arma oculta: esta ronda no tienes pistola. Si te arrestan en la siguiente reunión, te tratarán como a un investigador.
 mello.no_gun = Arma oculta: no puedes usar la pistola en esta ronda.
 mello.cuffed = No puedes disparar con las esposas puestas.
-# What an NPC who heard his gun says (also in the logbook). {0} = the place the NPC was in, like "Cafe" or "the street near the Park"
-mello.seen.day = Oí un <color=#E8383D>disparo</color> de día por la zona de <color=#E8383D>{0}</color>.
-mello.seen.night = Oí un <color=#E8383D>disparo</color> de noche por la zona de <color=#E8383D>{0}</color>.
-# The same in the meeting chat:
-mello.chat.day = Oí un <color=#E8383D>disparo</color> de día.
-mello.chat.night = Oí un <color=#E8383D>disparo</color> de noche.
-mello.chat.day_at = Oí un <color=#E8383D>disparo</color> de día por la zona de <color=#E8383D>{0}</color>.
-mello.chat.night_at = Oí un <color=#E8383D>disparo</color> de noche por la zona de <color=#E8383D>{0}</color>.
+# What an NPC who heard his gun says, also in the logbook and the meeting chat. {0} = the place the NPC was in, like "Cafe" or "the street near the Park"
+mello.chat.day = Oí un <color=#FB4B3F>disparo</color> de <color=#FB4B3F>día</color>.
+mello.chat.night = Oí un <color=#FB4B3F>disparo</color> de <color=#FB4B3F>noche</color>.
+mello.chat.day_at = Oí un <color=#FB4B3F>disparo</color> de <color=#FB4B3F>día</color> por la zona de <color=#FB4B3F>{0}</color>.
+mello.chat.night_at = Oí un <color=#FB4B3F>disparo</color> de <color=#FB4B3F>noche</color> por la zona de <color=#FB4B3F>{0}</color>.
+# The logbook's heading above that line, like the game's "Obtain Kira Intel from NPCs.":
+mello.log.heading = Obtén <color=#FB4B3F>información de Mello</color> de los PNJ.
 # The line in the meeting chat's testimony list:
 mello.chat.pick = Oí un disparo.
 
@@ -124,14 +119,16 @@ successor.someone = Alguien ha tomado el mando de la investigación.
 takada.scrap = Trozo del Death Note
 takada.no_players = No puedes juzgar a más jugadores.
 takada.no_criminals = No puedes juzgar a más criminales.
-# What an NPC who saw her writing says (logbook):
-takada.seen.day = Vi a alguien escribiendo en un <color=#E8383D>trozo de papel</color> de día.
-takada.seen.night = Vi a alguien escribiendo en un <color=#E8383D>trozo de papel</color> de noche.
-# The same in the meeting chat. {0} = the room's name
-takada.chat.day = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de día.
-takada.chat.night = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de noche.
-takada.chat.day_at = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de día en <color=#E8383D>{0}</color>.
-takada.chat.night_at = Vi a alguien escribir en un <color=#E8383D>trozo de papel</color> de noche en <color=#E8383D>{0}</color>.
+# What an NPC who saw her writing says when talked to, worded like the game's own line for the Death Note:
+takada.says.day = Vi a alguien aquí <color=red>escribiendo en un trozo de papel de día</color>.
+takada.says.night = Vi a alguien aquí <color=red>escribiendo en un trozo de papel de noche</color>.
+takada.heard.day = Supuestamente, alguien <color=red>escribió en un trozo de papel de día en {0}</color>.
+takada.heard.night = Supuestamente, alguien <color=red>escribió en un trozo de papel de noche en {0}</color>.
+# The same in the logbook and the meeting chat. {0} = the place the NPC was in
+takada.chat.day = Vi a alguien <color=#FB4B3F>escribir en un trozo de papel</color> de <color=#FB4B3F>día</color>.
+takada.chat.night = Vi a alguien <color=#FB4B3F>escribir en un trozo de papel</color> de <color=#FB4B3F>noche</color>.
+takada.chat.day_at = Vi a alguien <color=#FB4B3F>escribir en un trozo de papel</color> de <color=#FB4B3F>día</color> en <color=#FB4B3F>{0}</color>.
+takada.chat.night_at = Vi a alguien <color=#FB4B3F>escribir en un trozo de papel</color> de <color=#FB4B3F>noche</color> en <color=#FB4B3F>{0}</color>.
 # The line in the meeting chat's testimony list:
 takada.chat.pick = Vi a alguien escribir en un trozo de papel.
 
