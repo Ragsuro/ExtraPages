@@ -27,6 +27,7 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `UI/MeetingButton.cs` | An extra button next to Vote on the hovered meeting card (Matsuda's Shoot, L's Profile). |
 | `UI/FactPanel.cs` | A window with an OK button over the meeting (Profile's result), copied from the game's Today's Tasks window. |
 | `UI/SkipDeathScene.cs` | A Skip button on the death scene before each meeting (only skips on this PC). |
+| `UI/Christmas.cs` | From 24 to 27 December (each PC's own date), Kira's role reads "Santa Claus" and every follower's "Santa's elf", wherever the game shows a player's role. |
 | `Core/RoomRoleSettings.cs` | The mod's room and Training settings: role rows (Disabled/Enabled/Random) in the Role tab, and the Mod tab with per-role settings (`Counters`) under headings. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
 | `Gameplay/FirstPerson.cs` | First-person view: the game's 3D mode with the camera moved to the eyes. A third choice in Training's view picker and the room's Viewpoint Selection (`mod_firstperson` room property). |

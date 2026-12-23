@@ -135,6 +135,10 @@ version.different = different version: {0}
 # ---- The death scene before a meeting ----
 deathscene.skip = Skip
 
+# ---- Christmas: from 24 to 27 December, shown in place of Kira's (or X-Kira's) role and of any Kira follower's ----
+christmas.kira = Santa Claus
+christmas.follower = Santa's elf
+
 # ---- Avatar screen: the extra characters ----
 freddy.name = Freddy
 freddy.desc = The lead singer at Freddy Fazbear's Pizza. This animatronic bear keeps to the dark and laughs as he gets closer.

@@ -128,6 +128,10 @@ version.different = otra versión: {0}
 # ---- The death scene before a meeting ----
 deathscene.skip = Omitir
 
+# ---- Christmas: from 24 to 27 December, shown in place of Kira's (or X-Kira's) role and of any Kira follower's ----
+christmas.kira = Papá Noel
+christmas.follower = Elfo de Papá Noel
+
 # ---- Avatar screen: the extra characters ----
 freddy.name = Freddy
 freddy.desc = El cantante de Freddy Fazbear's Pizza. Este oso animatrónico se oculta en la oscuridad y se ríe a medida que se acerca.

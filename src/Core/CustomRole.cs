@@ -28,6 +28,7 @@ class CustomRole
     // Its texts in assets/lang: "<Id without spaces or apostrophes>.name" and ".desc".
     internal string TextKey => Id.Replace(" ", "").Replace("'", "");
     internal string Title => Lang.T(TextKey + ".name");
+    internal string ShownName => Christmas.Name(BaseRole) ?? Title; // where a player's role is shown: at Christmas, Misa and Takada are elves too
     internal string Description => Lang.T(TextKey + ".desc", DescriptionArgs);
     public EPlayerRoleDetail BaseRole;
     public List<Ability> Abilities = new();         // shown to the player who has the role
@@ -215,7 +216,7 @@ class CustomRole
     internal string Rename(string colored)
     {
         var plain = RoleNameUtils.GetRoleNameByRoleDetail(BaseRole, true);
-        return string.IsNullOrEmpty(plain) || !colored.Contains(plain) ? Title : colored.Replace(plain, Title);
+        return string.IsNullOrEmpty(plain) || !colored.Contains(plain) ? ShownName : colored.Replace(plain, ShownName);
     }
 
     // ---- Multiplayer: which role each player picked in role selection (a Photon player property) ----

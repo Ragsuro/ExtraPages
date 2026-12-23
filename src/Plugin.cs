@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.2-dev-3"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.2-dev-4"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -118,7 +118,7 @@ static class RoleNamePatch
         if (isRealName && __instance.RoleDetail != role.BaseRole) return; // the results screen: the truth, also about a recruited partner
         if (CustomRole.ShowsFakeRole(__instance)) return; // the game shows a faked role here: renaming it would give the real one away
         if (announcing || CustomRole.HideModName(__instance)) return;  // evidence reveal: others see the base role
-        __result = withoutColor ? role.Title : role.Rename(__result);
+        __result = withoutColor ? role.ShownName : role.Rename(__result);
     }
 }
 
@@ -172,7 +172,7 @@ static class TimelineTextPatch
             foreach (var t in texts.Where(t => t != null && t.text.Contains(plain) && !partnerTexts.Any(pt => pt != null && pt.Pointer == t.Pointer)))
                 // "You are an Investigator" -> "You are Naomi Misora" (the role part may sit in a color tag). The article
                 // fix only matches English; other languages just get the name swapped.
-                t.text = t.text.Replace("an " + plain, introRole.Title).Replace("a " + plain, introRole.Title).Replace(plain, introRole.Title);
+                t.text = t.text.Replace("an " + plain, introRole.ShownName).Replace("a " + plain, introRole.ShownName).Replace(plain, introRole.ShownName);
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Intro text patch failed: {e}"); intro = null; }
     }
@@ -246,7 +246,7 @@ public class ShinigamiBehaviour : MonoBehaviour
     }
 
     // After the game's animators: the meeting card buttons, Matsuda's gunshot and Kira's death scene.
-    void LateUpdate() { MatsudaGun.LateTick(); Profile.LateTick(); ExtraCharacterSkin.FollowCopies(); }
+    void LateUpdate() { MatsudaGun.LateTick(); Profile.LateTick(); ExtraCharacterSkin.FollowCopies(); ChristmasCutscenePatch.Tick(); }
 
     void Update()
     {
