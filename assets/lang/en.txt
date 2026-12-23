@@ -45,6 +45,21 @@ settings.mello.level.title = Conceal Carry Level
 settings.mello.level.desc = The level both teams must reach before Mello can conceal carry.
 settings.mello.gunshot.title = Gunshot Testimony
 settings.mello.gunshot.desc = NPCs near Mello's shot remember hearing it, and tell anyone who talks to them which place they heard it from.
+settings.progress = Multiplier Progress
+settings.team_kira = Team Kira
+settings.team_l = Team L
+settings.progress.criminals.title = Criminal Kill Multiplier
+settings.progress.criminals.desc = The higher the value, the more New World Progress Team Kira gets from killing criminals.\n*Also covers the small amounts players earn in other ways, such as handing an ID to Kira.
+settings.progress.investigators.title = Investigator Kill Multiplier
+settings.progress.investigators.desc = The higher the value, the more New World Progress Team Kira gets from killing investigators.
+settings.progress.kira_cards.title = Command Card Multiplier
+settings.progress.kira_cards.desc = The higher the value, the more New World Progress Team Kira gets from Command Cards.
+settings.progress.tasks.title = Task Multiplier
+settings.progress.tasks.desc = The higher the value, the more Investigation Progress Team L gets from tasks.\n*Also covers what players earn in other ways, such as talking to NPCs. Excludes joint investigations.
+settings.progress.joint.title = Joint Investigation Multiplier
+settings.progress.joint.desc = The higher the value, the more Investigation Progress Team L gets from joint investigations.
+settings.progress.l_cards.title = Command Card Multiplier
+settings.progress.l_cards.desc = The higher the value, the more Investigation Progress Team L gets from Command Cards, including the bonus from Enhance Investigation Power.
 
 # ---- First person: the third choice in the view pickers (Training, Viewpoint Selection in the room settings) ----
 view.first_person = First Person

@@ -38,6 +38,21 @@ settings.mello.level.title = Nivel para ocultar el arma
 settings.mello.level.desc = El nivel que deben alcanzar ambos equipos para que Mello pueda ocultar su arma.
 settings.mello.gunshot.title = Testimonio de disparo
 settings.mello.gunshot.desc = Los PNJ cercanos al disparo de Mello recuerdan haberlo oído y dicen a quien hable con ellos en qué lugar lo oyeron.
+settings.progress = Multiplicadores de progreso
+settings.team_kira = Equipo Kira
+settings.team_l = Equipo de L
+settings.progress.criminals.title = Mult. por matar criminales
+settings.progress.criminals.desc = Cuanto más alto, más progreso del Nuevo Mundo obtiene el equipo Kira al matar criminales.\n*Incluye también lo poco que se gana de otras formas, como darle una ID a Kira.
+settings.progress.investigators.title = Mult. por matar investigadores
+settings.progress.investigators.desc = Cuanto más alto, más progreso del Nuevo Mundo obtiene el equipo Kira al matar investigadores.
+settings.progress.kira_cards.title = Mult. de cartas de mando
+settings.progress.kira_cards.desc = Cuanto más alto, más progreso del Nuevo Mundo obtiene el equipo Kira con las cartas de mando.
+settings.progress.tasks.title = Mult. de tareas
+settings.progress.tasks.desc = Cuanto más alto, más progreso de la investigación obtiene el equipo de L con las tareas.\n*Incluye también lo que se gana de otras formas, como hablar con PNJ. Excepto investigaciones conjuntas.
+settings.progress.joint.title = Mult. de investigación conjunta
+settings.progress.joint.desc = Cuanto más alto, más progreso de la investigación obtiene el equipo de L con las investigaciones conjuntas.
+settings.progress.l_cards.title = Mult. de cartas de mando
+settings.progress.l_cards.desc = Cuanto más alto, más progreso de la investigación obtiene el equipo de L con las cartas de mando, incluida la bonificación de Mejorar poder de investigación.
 
 # ---- First person: the third choice in the view pickers (Training, Viewpoint Selection in the room settings) ----
 view.first_person = Primera persona

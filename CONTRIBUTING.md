@@ -47,6 +47,7 @@ The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Co
 | `Roles/` | Each role's own mechanics, one file per role: L's Profile, Matsuda's gun, Mello's conceal carry and audible shot, Naomi's fake ID, Raye (Naomi's notebook, their intro and arrows), the Successor, Takada's scrap, Watari taking vindicating evidence. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills. |
 | `Gameplay/NpcTestimony.cs` | Testimonies the mod gives NPCs (Takada's paper, Mello's gunshot), from talking to the NPC to the meeting chat. |
+| `Gameplay/TeamProgress.cs` | The team progress multipliers: investigator kills, Command Cards, joint investigations. |
 | `Gameplay/FirstPerson.cs` | First-person view, in Training and private rooms. |
 | `UI/` | Role cards (Training and role selection), extra characters, the Skip button on death scenes, Christmas names, hints, loading screen, menu background, opening movie. |
 | `assets/characters/` | The extra characters, one folder each (see "Adding a character"). |

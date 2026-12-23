@@ -34,6 +34,8 @@ static class RoomRoleSettings
         internal string Id, Section;  // name and section in the settings file
         internal string Group, Name;  // texts in assets/lang: "settings.<Group>" is the heading, "settings.<Group>.<Name>.title" and ".desc" the row
         internal bool Switch;
+        internal bool Tenths;         // a multiplier, kept in tenths: 10 reads 1.0
+        internal HeaderCategory? Tab; // the Team Kira or Team L tab, under "Multiplier Progress"; null is the Mod tab
         string TextKey => $"settings.{Group}.{Name}";
         internal string Title => Lang.T(TextKey + ".title");
         internal string Detail => Lang.T(TextKey + ".desc");
@@ -44,11 +46,15 @@ static class RoomRoleSettings
         internal string Key => "mod_count:" + Id;
         internal void Bind(BepInEx.Configuration.ConfigFile config)
         {
-            Entry = config.Bind(Section, Id, Default, $"{Lang.En(TextKey + ".desc")} ({(Switch ? "0 = off, 1 = on" : $"{Min} to {Max}")}. In a room, everyone's setting follows the host's.)");
+            Entry = config.Bind(Section, Id, Default, $"{Lang.En(TextKey + ".desc")} ({(Switch ? "0 = off, 1 = on" : $"{Min} to {Max}{(Tenths ? ", in tenths: 10 = x1.0" : "")}")}. In a room, everyone's setting follows the host's.)");
             Value = Entry.Value; // clamps a hand-edited value
             Bound?.Invoke(Entry);
         }
     }
+    internal const int MinTenths = 5, MaxTenths = 20; // x0.5 to x2.0, for the game's own two multipliers as well
+    static Counter Multiplier(string source, string id, HeaderCategory tab, System.Action<BepInEx.Configuration.ConfigEntry<int>> bound) =>
+        new() { Id = id, Section = "Progress multipliers", Group = "progress", Name = source, Tenths = true, Tab = tab, Default = 10, Min = MinTenths, Max = MaxTenths, Bound = bound };
+
     // The Mod tab lists these in this order, with a heading above each group.
     internal static readonly Counter[] Counters =
     {
@@ -62,6 +68,10 @@ static class RoomRoleSettings
             Bound = e => MelloConcealCarry.LevelSetting = e },
         new() { Id = "Gunshot testimony", Section = "Mello", Group = "mello", Name = "gunshot", Switch = true, Default = 1, Min = 0, Max = 1,
             Bound = e => MelloGunshotPatch.Setting = e },
+        Multiplier("investigators", "Investigator kills", HeaderCategory.Killer, e => InvestigatorKillPatch.Setting = e),
+        Multiplier("kira_cards", "Kira command cards", HeaderCategory.Killer, e => TeamProgressPatch.KiraCards.Setting = e),
+        Multiplier("joint", "Joint investigations", HeaderCategory.Detective, e => TeamProgressPatch.Joint.Setting = e),
+        Multiplier("l_cards", "L command cards", HeaderCategory.Detective, e => TeamProgressPatch.LCards.Setting = e),
     };
 
     // Once a second, in a private room.
@@ -160,7 +170,8 @@ static class RoomRoleSettings
         foreach (var c in Counters)
         {
             if (key == TextPrefix + "Title:" + c.Id) return c.Title;
-            if (key == TextPrefix + "Flat:" + c.Id) return $"{c.Section}: {c.Title}";
+            if (key == TextPrefix + "Flat:" + c.Id) 
+                return $"{(c.Tab == null ? c.Section : Lang.T(c.Tab == HeaderCategory.Killer ? "settings.team_kira" : "settings.team_l"))}: {c.Title}";
             if (key == DetailKey(c)) return c.Detail;
         }
         var role = CustomRole.All.FirstOrDefault(r => key == TitleKey(r) || key == DetailKey(r));
@@ -205,6 +216,21 @@ static class ModTabPatch
     // Not the game's Role: its rows do nothing in Training, which always picks those roles itself (TrainingSelectUI.StartTraining).
     const HeaderCategory TrainingRole = (HeaderCategory)5;
     static bool on; // the open window has our tab
+    // Whether the mod's settings apply to the settings on screen: the room we're in, or else the one being made.
+    internal static bool Applies => ShinigamiBehaviour.Offline ? on : ShinigamiBehaviour.InPrivateRoom;
+
+    // The game's own multiplier rows move under our heading, next to the new ones: held back here, added again in Fill.
+    static ERoomCreateItemButtonID? held;
+    static bool filling;
+    [HarmonyPrefix, HarmonyPatch(typeof(RoomCreateWindowDetailUI), nameof(RoomCreateWindowDetailUI.AddItems))]
+    static void HoldBack(ref Il2CppStructArray<ERoomCreateItemButtonID> itemButtons)
+    {
+        if (!on || filling || itemButtons == null) return;
+        var rates = itemButtons.Where(i => i is ERoomCreateItemButtonID.KillerLevelIncreaseRate or ERoomCreateItemButtonID.DetectiveLevelIncreaseRate).ToArray();
+        if (rates.Length == 0) return;
+        held = rates[0];
+        itemButtons = itemButtons.Where(i => i != rates[0]).ToArray();
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(RoomCreateWindowDetailUI), nameof(RoomCreateWindowDetailUI.Show))]
     static void Opening(RoomCreateWindowDetailUI __instance) => on = __instance.IsForTraining ||
@@ -236,6 +262,7 @@ static class ModTabPatch
     static void Fill(RoomCreateWindowDetailUI __instance, HeaderCategory category)
     {
         if (!on) return;
+        filling = true;
         try
         {
             if (category is HeaderCategory.Role or TrainingRole)
@@ -243,14 +270,22 @@ static class ModTabPatch
                 Heading(__instance, RoomRoleSettings.LangKey("settings.roles"));
                 __instance.AddItems(RoomRoleSettings.RowRoles.Select(RoomRoleSettings.IdFor).ToArray());
             }
+            var here = RoomRoleSettings.Counters.Where(c => c.Tab == category).Select(RoomRoleSettings.IdFor).ToList();
+            if (held is { } rate) here.Insert(0, rate);
+            if (here.Count > 0)
+            {
+                Heading(__instance, RoomRoleSettings.LangKey("settings.progress"));
+                __instance.AddItems(here.ToArray());
+            }
             if (category != Mod) return;
-            foreach (var group in RoomRoleSettings.Counters.GroupBy(c => c.Group))
+            foreach (var group in RoomRoleSettings.Counters.Where(c => c.Tab == null).GroupBy(c => c.Group))
             {
                 Heading(__instance, RoomRoleSettings.LangKey("settings." + group.Key));
                 __instance.AddItems(group.Select(RoomRoleSettings.IdFor).ToArray());
             }
         }
         catch (System.Exception e) { Plugin.Logger.LogError($"Mod tab failed: {e}"); }
+        finally { filling = false; held = null; }
     }
 
     // Same steps as the game's AddCaption, which only knows its own two headings.
@@ -261,6 +296,47 @@ static class ModTabPatch
         heading.Show();
         heading.transform.SetAsLastSibling();
     }
+}
+
+// The game's two multiplier rows, named for what they still cover now that the rest has its own, and with the same limits.
+[HarmonyPatch]
+static class GameMultiplierRowPatch
+{
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_KillerLevelIncreaseRate), nameof(RoomCreateItem_KillerLevelIncreaseRate.TitleKey), MethodType.Getter)]
+    static void KillerTitle(ref string __result) => Rename(ref __result, "criminals.title");
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_KillerLevelIncreaseRate), nameof(RoomCreateItem_KillerLevelIncreaseRate.DetailKey), MethodType.Getter)]
+    static void KillerDetail(ref string __result) => Rename(ref __result, "criminals.desc");
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_DetectiveLevelIncreaseRate), nameof(RoomCreateItem_DetectiveLevelIncreaseRate.TitleKey), MethodType.Getter)]
+    static void DetectiveTitle(ref string __result) => Rename(ref __result, "tasks.title");
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_DetectiveLevelIncreaseRate), nameof(RoomCreateItem_DetectiveLevelIncreaseRate.DetailKey), MethodType.Getter)]
+    static void DetectiveDetail(ref string __result) => Rename(ref __result, "tasks.desc");
+
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_KillerLevelIncreaseRate), nameof(RoomCreateItem_KillerLevelIncreaseRate.MinValue), MethodType.Getter)]
+    static void KillerMin(ref int __result) { if (ModTabPatch.Applies) __result = Min; }
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_KillerLevelIncreaseRate), nameof(RoomCreateItem_KillerLevelIncreaseRate.MaxValue), MethodType.Getter)]
+    static void KillerMax(ref int __result) { if (ModTabPatch.Applies) __result = Max; }
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_KillerLevelIncreaseRate), nameof(RoomCreateItem_KillerLevelIncreaseRate.Setup))]
+    static void KillerSetup(RoomCreateItem_KillerLevelIncreaseRate __instance) => Limit(__instance);
+
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_DetectiveLevelIncreaseRate), nameof(RoomCreateItem_DetectiveLevelIncreaseRate.MinValue), MethodType.Getter)]
+    static void DetectiveMin(ref int __result) { if (ModTabPatch.Applies) __result = Min; }
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_DetectiveLevelIncreaseRate), nameof(RoomCreateItem_DetectiveLevelIncreaseRate.MaxValue), MethodType.Getter)]
+    static void DetectiveMax(ref int __result) { if (ModTabPatch.Applies) __result = Max; }
+    [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateItem_DetectiveLevelIncreaseRate), nameof(RoomCreateItem_DetectiveLevelIncreaseRate.Setup))]
+    static void DetectiveSetup(RoomCreateItem_DetectiveLevelIncreaseRate __instance) => Limit(__instance);
+
+    static int Min => RoomCreateUtils.FloatToInt(RoomRoleSettings.MinTenths / 10f); // the game keeps these in its own whole-number scale
+    static int Max => RoomCreateUtils.FloatToInt(RoomRoleSettings.MaxTenths / 10f);
+    // A value saved before the limits, or in a public room, can be outside them. OnCounterChange stores the new one.
+    static void Limit(RoomCreateItem_CounterBase row)
+    {
+        if (!ModTabPatch.Applies || !Net.Host) return;
+        var value = row.currentValue;
+        var limited = Mathf.Clamp(value, Min, Max);
+        if (limited != value) row.OnCounterChange(value, limited);
+    }
+
+    static void Rename(ref string key, string line) { if (ModTabPatch.Applies) key = RoomRoleSettings.LangKey("settings.progress." + line); }
 }
 
 // The reused Mello row, when it is one of ours: our title, our value, and changes go to the role's setting.
@@ -374,12 +450,14 @@ static class RoomCounterRowPatch
     }
 }
 
-// An on/off setting reads Enabled / Disabled instead of 1 / 0. Its own class: the method belongs to every number row.
+// An on/off setting reads Enabled / Disabled instead of 1 / 0, and a multiplier 1.0 instead of 10. Its own class: the method belongs to every number row.
 [HarmonyPatch(typeof(RoomCreateItem_CounterBase), nameof(RoomCreateItem_CounterBase.GetValueString))]
 static class RoomSwitchRowPatch
 {
     static void Postfix(RoomCreateItem_CounterBase __instance, ref string __result)
     {
-        if (RoomRoleSettings.RowCounter(__instance) is { Switch: true }) __result = RoomRoleSettings.Label(__instance.currentValue == 0 ? RoleMode.Disabled : RoleMode.Enabled);
+        var c = RoomRoleSettings.RowCounter(__instance);
+        if (c is { Tenths: true }) __result = (__instance.currentValue / 10f).ToString("n1"); // like the game's own multipliers
+        if (c is { Switch: true }) __result = RoomRoleSettings.Label(__instance.currentValue == 0 ? RoleMode.Disabled : RoleMode.Enabled);
     }
 }
