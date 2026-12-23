@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.2-dev-5"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.3.2"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -207,9 +207,37 @@ public class ShinigamiBehaviour : MonoBehaviour
 
     // Offline (training) has no other humans, so the mod is always on there.
     internal static bool Offline => PhotonNetwork.OfflineMode || !PhotonNetwork.InRoom;
-    // The game's own "Private" room setting (InGameSettings.AccessAuthority); a hidden Photon room also counts.
-    internal static bool InPrivateRoom => Offline || !PhotonNetwork.CurrentRoom.IsVisible ||
-        (InGameSettings.IsInstanced && InGameSettings.Instance.AccessAuthority == ERoomAccessAuthority.Private);
+    // Whether the mod is on at all: Training and the menus, or a private room whose host has the mod.
+    // Worked out once per frame: patches on texts and names ask very often.
+    internal static bool InPrivateRoom
+    {
+        get
+        {
+            if (checkedFrame == Time.frameCount) return allowed;
+            checkedFrame = Time.frameCount;
+            allowed = false; // stays off if the check fails
+            return allowed = Offline || (RoomIsPrivate && HostHasMod);
+        }
+    }
+    static int checkedFrame = -1;
+    static bool allowed;
+
+    // The game's own "Private" room setting. Not Photon's IsVisible: the game hides every room, public too, once it's full or
+    // its match starts. InGameSettings says Private until the host's settings arrive, so the room's own property (there
+    // from the moment you join) can overrule it.
+    internal static bool RoomIsPrivate
+    {
+        get
+        {
+            if (!InGameSettings.IsInstanced || InGameSettings.Instance.AccessAuthority != ERoomAccessAuthority.Private) return false;
+            var access = GRNetwork.NetworkManager.GetCurrentRoom()?.GetCustomProperty(GRNetwork.ENetworkProperties.RoomAccessAuthorityPropertyName);
+            return access == null || Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(access.Pointer) != Il2CppInterop.Runtime.Il2CppClassPointerStore<byte>.NativeClassPtr
+                || access.Unbox<byte>() == (byte)ERoomAccessAuthority.Private;
+        }
+    }
+
+    // A host without the mod (a console player, say) can't run its roles or share its settings.
+    internal static bool HostHasMod => Offline || (PhotonNetwork.MasterClient is { } host && (host.IsLocal || VersionCheck.VersionOf(host) != null));
 
     // Once a second: find players, let the host hand out roles, and see which one (if any) we have.
     void Refresh()
@@ -217,31 +245,9 @@ public class ShinigamiBehaviour : MonoBehaviour
         Me = null; Hud = null;
         CustomRole.ClearAll();
         ExtraCharacter.Tick();
-        if (!InPrivateRoom) return;
+        if (!InPrivateRoom) { ResetMatch(); return; } // also mid-match, when the host leaves and the next one doesn't have the mod
         var players = Object.FindObjectsOfType<PlayerMovement>();
-        if (players.Length == 0) // not in a match: forget last match's reveals and uses
-        {
-            NameLabelPatch.Revealed.Clear();
-            NameLabelPatch.Known.Clear();
-            TrainingShowRolesPatch.Used = false;
-            labelledRole = null;
-            Ability.ResetMatch();
-            CustomRole.ResetMatch();
-            NaomiFakeIdPatch.ResetMatch();
-            RayeNotebook.ResetMatch();
-            TakadaScrap.ResetMatch();
-            TakadaWitness.ResetMatch();
-            NpcTestimony.ResetMatch();
-            TeamProgressPatch.ResetMatch();
-            Successor.ResetMatch();
-            DeathDelay.ResetMatch();
-            MatsudaGun.ResetMatch();
-            NaomiRayeIntro.ResetMatch();
-            MelloConcealCarry.ResetMatch();
-            Profile.ResetMatch();
-            FirstPersonViewPatch.ResetMatch();
-            return;
-        }
+        if (players.Length == 0) { ResetMatch(); return; } // not in a match
 
         Me = players.FirstOrDefault(p => p.IsMyPlayer);
         Hud = Object.FindObjectOfType<PlaySceneUI>();
@@ -257,6 +263,30 @@ public class ShinigamiBehaviour : MonoBehaviour
         var mine = CustomRole.Of(Me);
         if (mine != null && mine != labelledRole && Me.nameUI != null) NameLabelPatch.Apply(Me.nameUI);
         labelledRole = mine;
+    }
+
+    // Forgets last match's reveals and uses.
+    static void ResetMatch()
+    {
+        NameLabelPatch.Revealed.Clear();
+        NameLabelPatch.Known.Clear();
+        TrainingShowRolesPatch.Used = false;
+        labelledRole = null;
+        Ability.ResetMatch();
+        CustomRole.ResetMatch();
+        NaomiFakeIdPatch.ResetMatch();
+        RayeNotebook.ResetMatch();
+        TakadaScrap.ResetMatch();
+        TakadaWitness.ResetMatch();
+        NpcTestimony.ResetMatch();
+        TeamProgressPatch.ResetMatch();
+        Successor.ResetMatch();
+        DeathDelay.ResetMatch();
+        MatsudaGun.ResetMatch();
+        NaomiRayeIntro.ResetMatch();
+        MelloConcealCarry.ResetMatch();
+        Profile.ResetMatch();
+        FirstPersonViewPatch.ResetMatch();
     }
 
     // After the game's animators: the meeting card buttons, Matsuda's gunshot and Kira's death scene.

@@ -16,9 +16,17 @@ static class VersionCheck
     internal static void Refresh(bool inMatch)
     {
         status = "";
-        if (ShinigamiBehaviour.Offline || !PhotonNetwork.InRoom || !ShinigamiBehaviour.InPrivateRoom) return;
+        if (ShinigamiBehaviour.Offline || !PhotonNetwork.InRoom) return;
 
         var me = PhotonNetwork.LocalPlayer;
+        if (!ShinigamiBehaviour.InPrivateRoom)
+        {
+            // Photon keeps player properties from one room to the next: take ours back (ExtraCharacter does its own).
+            foreach (var key in new[] { PropKey, CustomRole.WishKey }) if (Net.Get(me, key) != null) Net.SetMine(key, null);
+            allMatch = false;
+            if (!inMatch && ShinigamiBehaviour.RoomIsPrivate) status = Lang.T("version.host_no_mod"); // or friends wonder why nothing works
+            return;
+        }
         if (VersionOf(me) != Plugin.Version) Net.SetMine(PropKey, Plugin.Version);
         if (inMatch) return; // only shown in the room's lobby, not during a match
 
@@ -33,7 +41,7 @@ static class VersionCheck
                         different.Count > 0 ? Lang.T("version.different", string.Join(", ", different)) : null }.Where(s => s != null)));
     }
 
-    static string VersionOf(Photon.Realtime.Player p) => Net.Get(p, PropKey);
+    internal static string VersionOf(Photon.Realtime.Player p) => Net.Get(p, PropKey);
 
     static GUIStyle style;
     internal static void Draw()

@@ -155,6 +155,7 @@ version.problems = Extra Pages v{0}: {1}
 # {0} = player names
 version.no_mod = no mod: {0}
 version.different = different version: {0}
+version.host_no_mod = Extra Pages is off: the host doesn't have the mod
 
 # ---- The death scene before a meeting ----
 deathscene.skip = Skip

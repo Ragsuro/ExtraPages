@@ -84,7 +84,7 @@ class CustomRole
         || (BaseRole == EPlayerRoleDetail.Investigator && p.initialRoleDetail == BaseRole && p.IsKiraTeam());
     string HolderKey => "mod_holder:" + Id; // room property: ActorID of the player who has it
 
-    int RoomHolder() => PhotonNetwork.InRoom ? Net.GetId(HolderKey) : -1;
+    int RoomHolder() => PhotonNetwork.InRoom && ShinigamiBehaviour.InPrivateRoom ? Net.GetId(HolderKey) : -1;
 
     // Direct check for the local player, usable before RefreshAll has run (the intro plays right at match start).
     // Training has no Photon players: there you have the role whose card you picked.
@@ -214,7 +214,7 @@ class CustomRole
     }
 
     // ---- Multiplayer: which role each player picked in role selection (a Photon player property) ----
-    const string WishKey = "mod_role";
+    internal const string WishKey = "mod_role";
 
     internal static void SetMyWish(CustomRole role)
     {

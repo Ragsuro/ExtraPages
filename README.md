@@ -102,7 +102,7 @@ NPCs close to Mello's shot also **hear it**. Talk to one and it testifies "I hea
 | The launcher says "Close the game first." | Quit the game completely, then click again. The mod's files can't be replaced while the game is running. |
 | On Linux, no mod roles in Training | Add the launch option from [Linux](#linux-steam-deck-proton) above. |
 | No mod roles in the Training settings | Check that `winhttp.dll` and the `BepInEx` folder are right next to `DEATH NOTE Killer Within.exe`, not in a subfolder. If not, click **Repair** in the launcher, or drag the zip's contents in again. |
-| Nothing happens in a match | Everyone needs the mod, the room must be private, and the roles must be Enabled or Random. A role also needs a free player of its base role (an Investigator for Naomi, Raye, Matsuda and the Successor; a Kira Follower for Misa and Takada). |
+| Nothing happens in a match | Everyone needs the mod, the host above all (it turns itself off if the host doesn't have it), the room must be private, and the roles must be Enabled or Random. A role also needs a free player of its base role (an Investigator for Naomi, Raye, Matsuda and the Successor; a Kira Follower for Misa and Takada). |
 
 Still stuck? Send us the file `BepInEx\LogOutput.log` from your game folder (the launcher's **Open log** opens it).
 

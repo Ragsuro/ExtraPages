@@ -41,7 +41,7 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `launcher/` | A separate app for players (Avalonia, Windows and Linux): install, update, play, uninstall. Not part of the mod build; `release.ps1` builds it. See `launcher/README.md`. Its `art/` is official art and stays uncommitted. |
 
 ## Rules
-- **Mod features run only offline (Training) or in private rooms** (`ShinigamiBehaviour.InPrivateRoom`). Never let them reach public matchmaking.
+- **Mod features run only offline (Training) or in private rooms whose host has the mod** (`ShinigamiBehaviour.InPrivateRoom`). Don't use Photon's `Room.IsVisible` for this: the game hides public rooms too once they're full or playing. Never let them reach public matchmaking.
 - **Never commit** game files, `BepInEx/interop` DLLs, extracted game art, or `decompiled/` (the local decompile, git-ignored).
 - One feature per `[HarmonyPatch]` class, so a game update that breaks one patch only loses that feature (`Plugin.Load` patches them one at a time and logs failures).
 - Mod state shared between players goes in Photon custom properties named `mod_*`, through `Net` (`Core/Net.cs`): room properties for match state the host owns, player properties for per-player choices. The host clears its match keys in each feature's `ResetMatch()`. Don't use Photon event codes below 200: the game uses them.

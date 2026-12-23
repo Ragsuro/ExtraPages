@@ -116,7 +116,7 @@ static class FirstPersonRoomPatch
     static void AddChoice(RoomCreateItem_VisionMode __instance)
     {
         var items = __instance.items;
-        if (items == null) return;
+        if (items == null || !ShinigamiBehaviour.InPrivateRoom) return;
         if (items.Count == FirstPerson.Choice) items.Add(FirstPerson.Label);
         var bs = __instance.basicSettings;
         // In someone else's room, show what that room plays, not our own setting.

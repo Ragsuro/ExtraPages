@@ -148,6 +148,7 @@ version.problems = Extra Pages v{0}: {1}
 # {0} = player names
 version.no_mod = sin el mod: {0}
 version.different = otra versión: {0}
+version.host_no_mod = Extra Pages está desactivado: el anfitrión no tiene el mod
 
 # ---- The death scene before a meeting ----
 deathscene.skip = Omitir

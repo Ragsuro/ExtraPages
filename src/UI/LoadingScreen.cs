@@ -18,6 +18,7 @@ static class LoadingScreenPatch
     [HarmonyPostfix, HarmonyPatch(typeof(TipsController), nameof(TipsController.SetTips))]
     static void AfterSetTips(TipsController __instance)
     {
+        if (!ShinigamiBehaviour.InPrivateRoom) { sprite = null; tip = null; return; }
         Load();
         // One draw over the game's tips and ours together, so neither side is favoured.
         // ChangeTips sizes uniqueRandom to the game's tip list before calling SetTips.

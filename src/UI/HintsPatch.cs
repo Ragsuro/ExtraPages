@@ -85,7 +85,8 @@ static class HintsPatch
     [HarmonyPostfix, HarmonyPatch(nameof(global::ResourceManager.GetText), typeof(ELocalizeTable), typeof(string), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
     static void GetText(ELocalizeTable __0, string __1, Il2CppReferenceArray<Il2CppSystem.Object> __2, ref string __result)
     {
-        if (__1 == null) return;
+        if (__1 == null || __0 is not (ELocalizeTable.AdviceText or ELocalizeTable.MeetingSummaryAdviceText or ELocalizeTable.MeetingPersonalAdviceText)
+            || !ShinigamiBehaviour.InPrivateRoom) return;
         if (Texts.TryGetValue((__0, __1), out var line) && Fill(line, __2) is { } text) __result = text;
         if (__0 != ELocalizeTable.AdviceText) return;
         if (RoleHint(__1) is { } hint) __result = hint;

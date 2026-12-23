@@ -132,6 +132,7 @@ static class RoomRoleSettings
     // A room's details (what players in the lobby can open) are one long list without tabs: our rows go at its end.
     internal static void AddRows(ref Il2CppStructArray<ERoomCreateItemButtonID> items)
     {
+        if (ShinigamiBehaviour.Offline || !ShinigamiBehaviour.InPrivateRoom) return; // a room without the mod, or one looked at from the menu
         if (items == null || !items.Contains(ERoomCreateItemButtonID.NPCKillLimit)) return; // called twice: only the detailed list
         items = items.Concat(RowRoles.Select(IdFor)).Concat(Counters.Select(IdFor)).ToArray();
     }
@@ -234,7 +235,7 @@ static class ModTabPatch
 
     [HarmonyPrefix, HarmonyPatch(typeof(RoomCreateWindowDetailUI), nameof(RoomCreateWindowDetailUI.Show))]
     static void Opening(RoomCreateWindowDetailUI __instance) => on = __instance.IsForTraining ||
-        (__instance.targetBasicRoomSettings is { } room ? room.AccessAuthority == ERoomAccessAuthority.Private : ShinigamiBehaviour.InPrivateRoom);
+        (__instance.targetBasicRoomSettings is { } room ? room.AccessAuthority == ERoomAccessAuthority.Private && ShinigamiBehaviour.HostHasMod : ShinigamiBehaviour.InPrivateRoom);
 
     [HarmonyPostfix, HarmonyPatch(typeof(RoomCreateDetailHeader), nameof(RoomCreateDetailHeader.SetupItem))]
     static void AddTabs(RoomCreateDetailHeader __instance, bool isTraining)

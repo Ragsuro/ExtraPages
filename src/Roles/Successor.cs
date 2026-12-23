@@ -391,6 +391,7 @@ static class SuccessorGuidanceTabs
 {
     static void Prefix(ChatCreateWindow __instance)
     {
+        if (!ShinigamiBehaviour.InPrivateRoom) return;
         try
         {
             var data = __instance.TextChatData;
