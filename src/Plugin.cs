@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.2.2-dev-4"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.2.2-dev-5"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -32,6 +32,7 @@ public class Plugin : BasePlugin
             {
                 var prefix = a.Name == role.Name ? "" : a.Name + " "; // "Key" when the ability shares the role's name
                 a.KeySetting = Config.Bind(role.Name, prefix + "Key", a.Key, $"Key for {a.Name}.");
+                if (a.KeySetting.Value == UnityEngine.InputSystem.Key.Digit1) a.KeySetting.Value = a.Key; // older files have Conceal Carry on 1, the gun's key
             }
         }
         foreach (var c in RoomRoleSettings.Counters) c.Bind(Config);
@@ -102,6 +103,17 @@ static class TrainingShowRolesPatch
     static void Prefix(UI.OptionSelectable option)
     {
         if (ShinigamiBehaviour.Offline && option != null && option.OptionType == UI.OptionSelectable.EOption.Training_AllJobs) Used = true;
+    }
+}
+
+// A spectator's "Show Roles" button: log what it had to go on, since a wrong name here only shows up in a full room.
+[HarmonyPatch(typeof(NoteBookUI), nameof(NoteBookUI.RevealRole))]
+static class SpectatorShowRolePatch
+{
+    static void Postfix(NoteBookPlayer player)
+    {
+        if (player?.AssignedPlayer is { } p)
+            Plugin.Logger.LogInfo($"Show Roles: actor {p.ActorID} is {p.RoleDetail}, mod role {CustomRole.Of(p)?.Name ?? "none"} (spectating: {Players.ISpectate})");
     }
 }
 

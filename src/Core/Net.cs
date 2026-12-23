@@ -29,7 +29,7 @@ static class Net
         Send(props);
     }
 
-    // Actor numbers: -1 = nobody.
+    // ActorIDs (see Players.Photon): -1 = nobody.
     internal static int GetId(string key) => int.TryParse(Get(key), out var id) ? id : -1;
     internal static void SetId(string key, int id) => Set(key, id < 0 ? null : id.ToString());
 

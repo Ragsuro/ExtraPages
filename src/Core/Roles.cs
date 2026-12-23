@@ -72,6 +72,9 @@ static class Roles
             {
                 Name = "Conceal Carry",
                 IconFile = "conceal_carry.png",
+                // Not 1: the game uses that (and its controller button) for Mello's gun, so one press armed this and lost him the shot.
+                Key = UnityEngine.InputSystem.Key.Digit3,
+                Action = InputActions.EActions.Common_PageLeft_2, // 3, or the left trigger
                 Cooldown = 0f,
                 UsesPerMatch = 1,
                 CanUse = MelloConcealCarry.CanUse,

@@ -164,12 +164,17 @@ class MeetingButton
         btn.onPressed = new ButtonBase.ButtonPressedEvent();
         btn.Action = InputActions.EActions.None;
         btn.SubAction = InputActions.EActions.None;
-        // The badge's letter is made at runtime; drop the copied one so the game makes ours.
+        ClearBadge(btn);
+        btn.SetInteractBySystem(true); btn.SetInteractByEngine(true); btn.SetInteractByGameRule(true);
+        btn.SetInteractByPauseTime(true); btn.SetInteractByTutorial(true);
+    }
+
+    // The badge's letter is made at runtime; drop the copied one so the game makes ours.
+    internal static void ClearBadge(ButtonBase btn)
+    {
         if (btn.ButtonIcon != null)
             for (var i = btn.ButtonIcon.transform.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(btn.ButtonIcon.transform.GetChild(i).gameObject);
         btn.TextObj = null; btn.KeyText = null;
-        btn.SetInteractBySystem(true); btn.SetInteractByEngine(true); btn.SetInteractByGameRule(true);
-        btn.SetInteractByPauseTime(true); btn.SetInteractByTutorial(true);
     }
 
     Slot Make(MeetingPlayer card, string why)

@@ -13,7 +13,7 @@ namespace ExtraPages;
 // through the game's own ChangeRole, the same call X Kira's recruiting uses. One takeover per match: killing them ends it.
 static class Successor
 {
-    const string PromotedKey = "mod_successor_up"; // room property: actor number of the successor the host promoted
+    const string PromotedKey = "mod_successor_up"; // room property: ActorID of the successor the host promoted
 
     static int changedRole = -1; // the promotion this PC has already carried out
     static EPlayerRoleDetail deadL = EPlayerRoleDetail.Detective; // what the L who died was (L or N)

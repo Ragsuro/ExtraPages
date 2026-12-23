@@ -73,12 +73,12 @@ class ExtraCharacter
     // L's prefab is loaded, so a model can be made right now.
     bool Ready => Data != null && CharacterAssetManager.IsInstanced && CharacterAssetManager.Instance.GetModel(Data.ModelRef) != null;
 
-    // The extra character this player wants to be, or null. By actor number, as in the game's cutscenes.
+    // The extra character this player wants to be, or null. By ActorID, as in the game's cutscenes.
     static ExtraCharacter Wants(int actor)
     {
         if (!Available) return null;
         if (ShinigamiBehaviour.Offline) return actor == 1 ? Chosen : null; // always you in Training; the intro asks before you have spawned
-        var player = PhotonNetwork.PlayerList.FirstOrDefault(p => p.ActorNumber == actor);
+        var player = Players.Photon(actor);
         if (player == null) return null;
         return player.IsLocal ? Chosen : ByKey(Net.Get(player, PropKey));
     }

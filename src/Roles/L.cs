@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Game;
 using HarmonyLib;
-using Photon.Pun;
 using EGameState = Game.GameStateManager.EGameState;
 
 namespace ExtraPages;
@@ -91,7 +90,7 @@ static class Profile
     static float? Tasks(PlayerMovement p)
     {
         if (ShinigamiBehaviour.Offline) return p.IsMyPlayer ? myTasks : 0; // Training dummies do no tasks
-        var player = PhotonNetwork.PlayerList.FirstOrDefault(x => x.ActorNumber == p.ActorID);
+        var player = Players.Photon(p.ActorID);
         return player != null && int.TryParse(Net.Get(player, TasksKey), out var n) ? n : null;
     }
 

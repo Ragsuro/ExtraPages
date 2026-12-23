@@ -13,7 +13,7 @@ static class MelloConcealCarry
 {
     internal const int DefaultLevel = 20;
     internal static BepInEx.Configuration.ConfigEntry<int> LevelSetting; // bound in Plugin.Load, synced by RoomRoleSettings
-    const string Key = "mod_mello_cc"; // room property: actor number of the Mello who armed it
+    const string Key = "mod_mello_cc"; // room property: ActorID of the Mello who armed it
     static int armed = -1;             // Armed(), cached once a second: the gun checks run often and read this
     static bool sawMeeting;            // the covered meeting has started
     static int noGunActor = -1;        // Mello arrested under conceal carry: no gun until the next meeting starts

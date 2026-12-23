@@ -26,8 +26,7 @@ static class WatariReveal
             || p.RevealedRoleDetail != p.RoleDetail || !ShinigamiBehaviour.InPrivateRoom) return false;
         if (forEveryone) return true;
         if (p.IsMyPlayer || TrainingShowRolesPatch.Used) return false;
-        var me = ShinigamiBehaviour.Me;
-        if (me != null && (me.Role == EPlayerRoles.Detective || me.Spectating())) return false;
+        if (Players.ISpectate || (ShinigamiBehaviour.Me != null && ShinigamiBehaviour.Me.Role == EPlayerRoles.Detective)) return false;
         return !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
     }
 

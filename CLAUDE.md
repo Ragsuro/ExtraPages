@@ -20,7 +20,7 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `Core/CustomRole.cs` | Role framework: handing roles out (host → `mod_holder:<role>` room property, set as the game starts so intros can use it), renaming, cards, role-selection picks (`mod_role` player property). |
 | `Core/Ability.cs` | Ability buttons cloned from the HUD's Command Card/Sabotage button: key, click, cooldown, uses, lock syncing. |
 | `Core/Net.cs` | Shared state: `Net.Get/Set/Clear` for `mod_*` room values (kept locally in Training, so role code needs no offline copy), `Net.SetMine` for player values, `Net.Host`. |
-| `Core/Players.cs` | Player helpers: `ById`, `PlainName`, `IsL`, `IsKira`, `IsKiraTeam`, `RunsHere` (this PC owns them), and `PlayerArray`. |
+| `Core/Players.cs` | Player helpers: `ById`, `PlainName`, `IsL`, `IsKira`, `IsKiraTeam`, `RunsHere` (this PC owns them), `Photon` (their Photon player), and `PlayerArray`. Never compare `ActorID` with Photon's `ActorNumber`: they differ once someone leaves and rejoins. |
 | `Core/Assets.cs`, `UI/Overlay.cs` | Loading the mod's own files; a full-screen layer above the HUD. |
 | `UI/TrainingCard.cs`, `UI/RoleSelectCard.cs` | Role cards in the Training menu and in multiplayer role selection. |
 | `Roles/` | One file per role: `L` (Profile, his meeting ability), `Matsuda` (gun), `Mello` (conceal carry, NPCs who hear his shot), `Naomi` (fake ID), `Raye` (her notebook, and what the two share: intro, arrows, map), `Successor` (takeover and cut-in), `Takada` (scrap, reporting it to NPC witnesses), `Watari` (can take vindicating evidence, which the game allows only plain Investigators; once revealed, others see him as an Investigator). Misa's eyes are in `Core/Roles.cs`. |

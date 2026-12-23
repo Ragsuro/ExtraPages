@@ -1,7 +1,6 @@
 using System.Linq;
 using Game;
 using HarmonyLib;
-using Photon.Pun;
 using UnityEngine;
 
 namespace ExtraPages;
@@ -150,7 +149,7 @@ static class NaomiRayeIntro
         if (!ShinigamiBehaviour.InPrivateRoom || !Roles.Naomi.IsOn || !Roles.Raye.IsOn) return Why(-1, "off, or not a private room");
         var players = Object.FindObjectsOfType<PlayerMovement>();
         var me = players.FirstOrDefault(p => p.IsMyPlayer);
-        var myId = ShinigamiBehaviour.Offline ? me?.ActorID ?? -1 : PhotonNetwork.LocalPlayer?.ActorNumber ?? -1;
+        var myId = ShinigamiBehaviour.Offline ? me?.ActorID ?? -1 : Players.MyRoomId;
         int naomi = Roles.Naomi.HolderNow(players, me), raye = Roles.Raye.HolderNow(players, me);
         // Training: the dummies get their roles only after the intro, but the layout is fixed, so the other one simply goes
         // to dummy B (actor 2), whatever role it ends up with.

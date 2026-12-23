@@ -20,6 +20,8 @@ class Ability
 
     public string Name, IconFile;
     public Key Key = Key.Digit1;  // default: players can change it in the settings file
+    // The game action for the same key: it draws the key badge, and presses the button on a controller.
+    public InputActions.EActions Action = InputActions.EActions.Ingame_Open_DeathNote;
     public float Cooldown = 60f;  // seconds; set in Roles.cs only, so it's the same for every player on a version
     public int UsesPerMatch;      // 0 = unlimited
     string Title => Lang.T("ability." + Name.Replace(" ", "")); // Name is English (settings file); players see this
@@ -101,11 +103,19 @@ class Ability
             button = root.GetComponentInChildren<ButtonBase>(true);
             if (button != null)
             {
-                // The Death Note key ("1") is free for non-Kira roles; borrow its action so the game draws its "1" badge.
+                // The Death Note key ("1") is free for the Kira Follower; borrow its action so the game draws its "1" badge.
                 // The copy's clicks still come to us through AbilityClickPatch, never to the Death Note.
-                button.Action = InputActions.EActions.Ingame_Open_DeathNote;
-                var noteBtn = hud.GetComponentsInChildren<ButtonBase>(true).FirstOrDefault(b => b.Action == InputActions.EActions.Ingame_Open_DeathNote && b.Pointer != button.Pointer);
-                if (noteBtn?.ButtonIcon != null && button.ButtonIcon != null) button.ButtonIcon.sprite = noteBtn.ButtonIcon.sprite;
+                button.Action = Action;
+                if (Action == InputActions.EActions.Ingame_Open_DeathNote)
+                {
+                    var noteBtn = hud.GetComponentsInChildren<ButtonBase>(true).FirstOrDefault(b => b.Action == Action && b.Pointer != button.Pointer);
+                    if (noteBtn?.ButtonIcon != null && button.ButtonIcon != null) button.ButtonIcon.sprite = noteBtn.ButtonIcon.sprite;
+                }
+                else if (InputManager.IsInstanced)
+                {
+                    MeetingButton.ClearBadge(button);
+                    button.UpdateButtonIcon(InputManager.Instance.CurrentControlType, InputManager.Instance.CurrentDeviceType);
+                }
                 // Start with the card's current locks (not SetInteractAll, which unlocked us during the start-of-match popup).
                 // From then on CardLockPatch passes each lock change on the card to us.
                 var card = HudLock.Card(hud);

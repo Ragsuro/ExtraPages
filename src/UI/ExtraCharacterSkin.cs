@@ -21,6 +21,8 @@ class ExtraCharacterModel
     internal readonly Vector3[] rest; // where each bone's joint is, in the model's own space
     internal readonly List<(string name, Mesh mesh, string[] textures)> parts = new();
     readonly Dictionary<string, Material> materials = new();
+    readonly Dictionary<string, Texture2D> textures = new();
+    Material like; // L's, which they were copied from
 
     ExtraCharacterModel(ExtraCharacter c)
     {
@@ -69,10 +71,12 @@ class ExtraCharacterModel
     // From L's prefab: a match fades its characters out by their materials, so one already in it may be invisible right now.
     internal Material MaterialFor(string texture)
     {
-        if (materials.TryGetValue(texture, out var m) && m != null) return m;
-        var like = CharacterAssetManager.Instance.GetModel(character.Data.ModelRef)
+        // Leaving a room unloads L, and with him the shader these use: copy them again from the L that is loaded now.
+        if (like != null && materials.TryGetValue(texture, out var m) && m != null) return m;
+        if (like == null) { foreach (var old in materials.Values) UnityEngine.Object.Destroy(old); materials.Clear(); }
+        like = CharacterAssetManager.Instance.GetModel(character.Data.ModelRef)
             .GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "body").sharedMaterial;
-        var tex = Assets.Texture(character.File(texture), keep: true);
+        if (!textures.TryGetValue(texture, out var tex)) tex = textures[texture] = Assets.Texture(character.File(texture), keep: true);
         m = UnityEngine.Object.Instantiate(like);
         m.name = $"M_ch_{character.Key}_{texture}";
         m.hideFlags = HideFlags.DontUnloadUnusedAsset;

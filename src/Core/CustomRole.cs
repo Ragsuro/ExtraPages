@@ -82,7 +82,7 @@ class CustomRole
     // bullet), and a new Naomi or Raye would show the other one that something happened.
     bool Keeps(PlayerMovement p) => p.RoleDetail == BaseRole || p.ActorID == Successor.Promoted
         || (BaseRole == EPlayerRoleDetail.Investigator && p.initialRoleDetail == BaseRole && p.IsKiraTeam());
-    string HolderKey => "mod_holder:" + Id; // room property: actor number of the player who has it
+    string HolderKey => "mod_holder:" + Id; // room property: ActorID of the player who has it
 
     int RoomHolder() => PhotonNetwork.InRoom ? Net.GetId(HolderKey) : -1;
 
@@ -90,7 +90,7 @@ class CustomRole
     // Training has no Photon players: there you have the role whose card you picked.
     internal static CustomRole Local() => ShinigamiBehaviour.Offline
         ? (TrainingCard.TrainingRole is { IsOn: true } r ? r : HandedOut.FirstOrDefault(n => n.NoCard && ShinigamiBehaviour.Me != null && n.offlinePick == ShinigamiBehaviour.Me.ActorID))
-        : HandedOut.FirstOrDefault(r => r.RoomHolder() == (PhotonNetwork.LocalPlayer?.ActorNumber ?? -2));
+        : HandedOut.FirstOrDefault(r => r.RoomHolder() is >= 0 and var holder && holder == Players.MyRoomId);
 
     // Once a second during a match, from ShinigamiBehaviour.
     internal static void RefreshAll(PlayerArray players, PlayerMovement me)
@@ -155,13 +155,10 @@ class CustomRole
         pickedAtStart = false;
         ResetMatch(); // a fresh roll and fresh holders for this match (also after a failed start)
         var net = GRNetwork.NetworkManager.GetPlayerList()?.ToArray() ?? new GRNetwork.IPlayer[0];
-        var bases = new Dictionary<int, EPlayerRoleDetail>(); // actor number -> base role
-        foreach (var p in PhotonNetwork.PlayerList)
-        {
-            var ip = net.FirstOrDefault(i => i.UserId == p.UserId);
-            if (int.TryParse(ip?.GetCustomProperty(GRNetwork.ENetworkProperties.RoleDetailPropertyName)?.ToString(), out var d))
-                bases[p.ActorNumber] = (EPlayerRoleDetail)d;
-        }
+        var bases = new Dictionary<int, EPlayerRoleDetail>(); // ActorID -> base role
+        foreach (var p in net)
+            if (p.GameID >= 0 && int.TryParse(p.GetCustomProperty(GRNetwork.ENetworkProperties.RoleDetailPropertyName)?.ToString(), out var d))
+                bases[p.GameID] = (EPlayerRoleDetail)d;
         var taken = new HashSet<int>();
         var props = new PhotonHashtable();
         foreach (var role in Shuffled(HandedOut))
@@ -208,7 +205,7 @@ class CustomRole
     // stays for whoever knew it already: themselves, a partner (Naomi <-> Raye) and anyone who saw it with the eyes. Spectators
     // see it too: their "Show Roles" button reveals a player the same way the evidence does. So does Training's button.
     internal static bool HideModName(PlayerMovement p) =>
-        p.IsRoleRevealed && !p.IsMyPlayer && !TrainingShowRolesPatch.Used && !ShinigamiBehaviour.Me.Spectating() && !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
+        p.IsRoleRevealed && !p.IsMyPlayer && !TrainingShowRolesPatch.Used && !Players.ISpectate && !NameLabelPatch.Known.Contains(p.ActorID) && !NameLabelPatch.Revealed.Contains(p.ActorID);
 
     internal string Rename(string colored)
     {
@@ -226,9 +223,9 @@ class CustomRole
         Plugin.Logger.LogInfo($"Role selection: picked {role?.Name ?? "a normal role"}");
     }
 
-    internal static bool Wished(int actorNumber, CustomRole role)
+    internal static bool Wished(int actorId, CustomRole role)
     {
-        var player = PhotonNetwork.PlayerList.FirstOrDefault(p => p.ActorNumber == actorNumber);
+        var player = Players.Photon(actorId);
         return player != null && Net.Get(player, WishKey) == role.Id;
     }
 
