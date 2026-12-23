@@ -144,8 +144,8 @@ class CustomRole
         if (props != null) Net.Send(props);
     }
 
-    // Host, as it starts the game (still in the lobby; MatchmakerObject.StartPlayGame): every role is handed out now, from the
-    // base roles the game has already put in each player's properties, so the room property reaches every PC before its
+    // Host, as role selection ends (SelectRoleScene.SendResult, which also runs when it's skipped): every role is handed out now,
+    // from the base roles the game has just put in each player's properties, so the room property reaches every PC before its
     // start-of-match intro (which can then show the role, e.g. Naomi and Raye together). Players who aren't found here
     // are still covered by AssignIfNeeded once the match runs.
     static bool pickedAtStart;
@@ -187,7 +187,8 @@ class CustomRole
         var current = RoomHolder() is >= 0 and var held ? held : pendingPick;
         if (players.Any(p => p.ActorID == current && Keeps(p))) return;
         if (!InThisMatch) return;
-        var taken = All.Where(r => r != this).Select(r => r.RoomHolder() is >= 0 and var h ? h : r.pendingPick).ToHashSet();
+        // Both: after a re-pick the room still names the old holder for a moment, and the new one must count as taken already.
+        var taken = All.Where(r => r != this).SelectMany(r => new[] { r.RoomHolder(), r.pendingPick }).ToHashSet();
         var pool = players.Where(p => p.RoleDetail == BaseRole && !p.IsDead && !p.isNPC && !p.IsDummy && !taken.Contains(p.ActorID)
                                       && (NoCard || !RoleSelectionOn || Wished(p.ActorID, this))).ToList();
         if (pool.Count == 0) return;
@@ -277,8 +278,10 @@ class CustomRole
         pairs.ToArray().FirstOrDefault(p => p.RoleType == BaseRole && !p.IsRandom);
 }
 
-// The host hands mod roles out as the game starts, before anyone's intro plays (see CustomRole.AssignAtStart).
-[HarmonyLib.HarmonyPatch(typeof(LunaOutGame.MatchmakerObject), nameof(LunaOutGame.MatchmakerObject.StartPlayGame))]
+// The host hands mod roles out once the game has decided the base roles, before anyone's intro plays (see
+// CustomRole.AssignAtStart). Not in MatchmakerObject.StartPlayGame: the players still have last match's roles there, which made
+// a Kira who had been an Investigator "Raye" and showed them Naomi in the intro.
+[HarmonyLib.HarmonyPatch(typeof(SelectRoleScene), nameof(SelectRoleScene.SendResult))]
 static class RolesAtStartPatch
 {
     static void Postfix()
