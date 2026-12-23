@@ -36,6 +36,8 @@ settings.takada.players.desc = Cuántos jugadores puede escribir Takada en su tr
 settings.mello = Ajustes de Mello
 settings.mello.level.title = Nivel para ocultar el arma
 settings.mello.level.desc = El nivel que deben alcanzar ambos equipos para que Mello pueda ocultar su arma.
+settings.mello.gunshot.title = Testimonio de disparo
+settings.mello.gunshot.desc = Los PNJ cercanos al disparo de Mello recuerdan haberlo oído y dicen a quien hable con ellos en qué lugar lo oyeron.
 
 # ---- First person: the third choice in the view pickers (Training, Viewpoint Selection in the room settings) ----
 view.first_person = Primera persona
@@ -87,6 +89,16 @@ profile.no_data = Aún no hay suficiente información sobre {0}.
 mello.ready = Arma oculta: esta ronda no tienes pistola. Si te arrestan en la siguiente reunión, te tratarán como a un investigador.
 mello.no_gun = Arma oculta: no puedes usar la pistola en esta ronda.
 mello.cuffed = No puedes disparar con las esposas puestas.
+# What an NPC who heard his gun says (also in the logbook). {0} = the place the NPC was in, like "Cafe" or "the street near the Park"
+mello.seen.day = Oí un <color=#E8383D>disparo</color> de día por la zona de <color=#E8383D>{0}</color>.
+mello.seen.night = Oí un <color=#E8383D>disparo</color> de noche por la zona de <color=#E8383D>{0}</color>.
+# The same in the meeting chat:
+mello.chat.day = Oí un <color=#E8383D>disparo</color> de día.
+mello.chat.night = Oí un <color=#E8383D>disparo</color> de noche.
+mello.chat.day_at = Oí un <color=#E8383D>disparo</color> de día por la zona de <color=#E8383D>{0}</color>.
+mello.chat.night_at = Oí un <color=#E8383D>disparo</color> de noche por la zona de <color=#E8383D>{0}</color>.
+# The line in the meeting chat's testimony list:
+mello.chat.pick = Oí un disparo.
 
 # ---- L's Successor ----
 successor.banner = L ha muerto

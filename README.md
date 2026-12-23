@@ -84,6 +84,8 @@ Kira's spokesperson, who hides a scrap of the Death Note. Her **Death Note Scrap
 ### Mello (changed)
 Once both teams reach level 20 (the room can change this in the **Mod** tab), Mello can **conceal carry** once per match (a new button on his HUD). Using it costs him his gun for the rest of that round. If he's arrested at the next meeting, he's treated as an Investigator: handcuffed instead of thrown out of the match, and he can't use his gun the following round either. If the meeting passes without arresting him, it's used up anyway.
 
+NPCs close to Mello's shot also **hear it**. Talk to one and it testifies "I heard a gunshot around Cafe." It names the place the NPC was in, which can be next door to the shot, so compare a few of them. They never say who fired. It goes into your logbook and the meeting chat like any other testimony, and anyone can pick that line as a made-up one. The room can turn this off in the **Mod** tab.
+
 ## Other changes
 
 - **Delayed deaths:** whoever writes in the Death Note picks when the victim dies: at once, or after 5, 10 or 15 seconds. Every death still waiting happens right before the next meeting.

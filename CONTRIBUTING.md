@@ -44,8 +44,9 @@ The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Co
 | `Core/RoomRoleSettings.cs` | The mod's room and Training settings: a Disabled/Enabled/Random row for each role (Role tab), and each role's own settings in the Mod tab (`Counters`: add a line there and its texts in `en.txt`). |
 | `Core/Net.cs`, `Core/Players.cs`, `Core/Assets.cs` | Shared helpers: values shared with the room (`Net.Get`, `Net.Set`), questions about players (`IsL`, `IsKiraTeam`, `ById`), loading the mod's files. |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version. |
-| `Roles/` | Each role's own mechanics, one file per role: L's Profile, Matsuda's gun, Mello's conceal carry, Naomi's fake ID, Raye (Naomi's notebook, their intro and arrows), the Successor, Takada's scrap and witnesses, Watari taking vindicating evidence. |
+| `Roles/` | Each role's own mechanics, one file per role: L's Profile, Matsuda's gun, Mello's conceal carry and audible shot, Naomi's fake ID, Raye (Naomi's notebook, their intro and arrows), the Successor, Takada's scrap, Watari taking vindicating evidence. |
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills. |
+| `Gameplay/NpcTestimony.cs` | Testimonies the mod gives NPCs (Takada's paper, Mello's gunshot), from talking to the NPC to the meeting chat. |
 | `Gameplay/FirstPerson.cs` | First-person view, in Training and private rooms. |
 | `UI/` | Role cards (Training and role selection), extra characters, the Skip button on death scenes, Christmas names, hints, loading screen, menu background, opening movie. |
 | `assets/characters/` | The extra characters, one folder each (see "Adding a character"). |

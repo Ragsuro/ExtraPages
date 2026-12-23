@@ -219,6 +219,7 @@ public class ShinigamiBehaviour : MonoBehaviour
             RayeNotebook.ResetMatch();
             TakadaScrap.ResetMatch();
             TakadaWitness.ResetMatch();
+            NpcTestimony.ResetMatch();
             Successor.ResetMatch();
             DeathDelay.ResetMatch();
             MatsudaGun.ResetMatch();

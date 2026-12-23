@@ -60,6 +60,8 @@ static class RoomRoleSettings
             Bound = e => TakadaScrap.MaxPlayers = e },
         new() { Id = "Conceal carry level", Section = "Mello", Group = "mello", Name = "level", Default = MelloConcealCarry.DefaultLevel, Min = 1, Max = 99, // a team wins at 100
             Bound = e => MelloConcealCarry.LevelSetting = e },
+        new() { Id = "Gunshot testimony", Section = "Mello", Group = "mello", Name = "gunshot", Switch = true, Default = 1, Min = 0, Max = 1,
+            Bound = e => MelloGunshotPatch.Setting = e },
     };
 
     // Once a second, in a private room.

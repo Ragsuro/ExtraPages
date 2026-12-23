@@ -43,6 +43,8 @@ settings.takada.players.desc = How many players Takada can write on her scrap in
 settings.mello = Mello's Settings
 settings.mello.level.title = Conceal Carry Level
 settings.mello.level.desc = The level both teams must reach before Mello can conceal carry.
+settings.mello.gunshot.title = Gunshot Testimony
+settings.mello.gunshot.desc = NPCs near Mello's shot remember hearing it, and tell anyone who talks to them which place they heard it from.
 
 # ---- First person: the third choice in the view pickers (Training, Viewpoint Selection in the room settings) ----
 view.first_person = First Person
@@ -94,6 +96,16 @@ profile.no_data = Not enough to go on about {0} yet.
 mello.ready = Conceal carry ready: no gun this round. If you're arrested at the next meeting, you'll be treated as an Investigator.
 mello.no_gun = Conceal carry: you can't use your gun this round.
 mello.cuffed = You can't shoot while handcuffed.
+# What an NPC who heard his gun says (also in the logbook). {0} = the place the NPC was in, like "Cafe" or "the street near the Park"
+mello.seen.day = During the day, I heard a <color=#E8383D>gunshot</color> around <color=#E8383D>{0}</color>.
+mello.seen.night = During the night, I heard a <color=#E8383D>gunshot</color> around <color=#E8383D>{0}</color>.
+# The same in the meeting chat:
+mello.chat.day = I heard a <color=#E8383D>gunshot</color> during the day.
+mello.chat.night = I heard a <color=#E8383D>gunshot</color> during the night.
+mello.chat.day_at = I heard a <color=#E8383D>gunshot</color> during the day around <color=#E8383D>{0}</color>.
+mello.chat.night_at = I heard a <color=#E8383D>gunshot</color> during the night around <color=#E8383D>{0}</color>.
+# The line in the meeting chat's testimony list:
+mello.chat.pick = I heard a gunshot.
 
 # ---- L's Successor ----
 successor.banner = L is dead

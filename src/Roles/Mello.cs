@@ -1,5 +1,7 @@
+using System.Linq;
 using Game;
 using HarmonyLib;
+using UnityEngine;
 using EGameState = Game.GameStateManager.EGameState;
 
 namespace ExtraPages;
@@ -143,5 +145,27 @@ static class MelloHideShotWhileCuffedPatch
     static void Prefix(TerroristKillBtn __instance, ref bool set)
     {
         if (set && ShinigamiBehaviour.Hud?.TerroristBtn is { } gun && gun.Pointer == __instance.Pointer && MelloConcealCarry.GunBanned(ShinigamiBehaviour.Me)) set = false;
+    }
+}
+
+// NPCs close to Mello's shot remember hearing it (NpcTestimony). Each names the room it was in, never who fired, so the
+// shot's place has to be worked out from several of them. The game starts the kill on every PC, so nothing to share.
+[HarmonyPatch(typeof(PlayerMovement), nameof(PlayerMovement.OnStartTerroristKill))]
+static class MelloGunshotPatch
+{
+    internal static BepInEx.Configuration.ConfigEntry<int> Setting; // bound in Plugin.Load, synced by RoomRoleSettings
+    internal static bool On => Setting.Value != 0;
+    // Metres. On both maps that's the shot's room and those around it: three to five NPCs on average.
+    const float Hearing = 20f;
+
+    // The game runs this on the victim.
+    static void Postfix(PlayerMovement __instance)
+    {
+        var mello = GameStateManager.Instance?.TerroristPlayer;
+        if (!On || mello == null || !ShinigamiBehaviour.InPrivateRoom) return;
+        var shot = __instance.transform.position;
+        var npcs = Object.FindObjectsOfType<NPCController>().Where(n => !n.IsDead && n.infoList != null && Vector3.Distance(n.transform.position, shot) <= Hearing).ToList();
+        foreach (var npc in npcs) NpcTestimony.Remember(npc, NpcTestimony.Gunshot, __instance, mello, npc.AreaID, npc.TestimonyID);
+        Plugin.Logger.LogInfo($"Mello: {npcs.Count} NPC(s) heard the shot in area {__instance.AreaId}: {string.Join(", ", npcs.Select(n => $"{NpcTestimony.RoomName(n)}{(n.IsTaskActive ? " (can be talked to now)" : "")}"))}");
     }
 }
