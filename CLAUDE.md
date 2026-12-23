@@ -32,9 +32,10 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 | `Gameplay/DeathDelay.cs` | Delayed Death Note kills (the writer picks when the victim dies). |
 | `Gameplay/FirstPerson.cs` | First-person view: the game's 3D mode with the camera moved to the eyes. A third choice in Training's view picker and the room's Viewpoint Selection (`mod_firstperson` room property). |
 | `UI/HintsPatch.cs`, `UI/LoadingScreen.cs`, `UI/MenuBackground.cs`, `UI/OpeningMovie.cs` | Cosmetic: hint texts, loading tips and images, menu background, opening movie. |
-| `UI/ExtraCharacter.cs`, `UI/ExtraCharacterSkin.cs` | Extra avatars (Freddy, Bonnie), drawn over chibi L: the list of them, their tiles on the avatar screen, the `mod_avatar` player property, and the skeleton that follows L's animations. Each has a folder in `assets/characters` (third-party models: Freddy from a FNaF: Help Wanted pack, Bonnie by Thudner). Without its folder, a character is off. |
+| `UI/ExtraCharacter.cs`, `UI/ExtraCharacterSkin.cs` | Extra avatars (Freddy, Bonnie), drawn over chibi L: the list of them, their tiles on the avatar screen, the `mod_avatar` player property, and the skeleton that follows L's animations. Each has a folder in `assets/characters` (third-party models: Freddy from a FNaF: Help Wanted pack, Bonnie by Thudner). Without its folder, a character is off. **To add one, follow "Adding a character" in `CONTRIBUTING.md`.** |
 | `Core/VersionCheck.cs` | Shows in private rooms whether everyone has the same mod version (`mod_extrapages` player property). |
 | `assets/` | Icons (white PNGs, tinted by the game), loading images, `hints/hints.txt`. |
+| `tools/export_character.py` | Blender script: a rigged model → a character's `model.bin`. It checks the bones, weights and textures. |
 | `launcher/` | A separate app for players (Avalonia, Windows and Linux): install, update, play, uninstall. Not part of the mod build; `release.ps1` builds it. See `launcher/README.md`. Its `art/` is official art and stays uncommitted. |
 
 ## Rules
@@ -45,4 +46,4 @@ All `.cs` files are in `src/`: `Plugin.cs` at the top, then `Core/` (role and ab
 - Anything that changes the game (kills, items, deaths) must run on the host, or on the PC that owns the object. Info-only effects can run on the local PC. See the skill's networking rules (Send vs On).
 - Bump `Plugin.Version` for every release: players compare it in rooms.
 - Code style: short comments that say *why*; `shortcut:` comments mark known limits; cache scene lookups (IL2CPP `FindObjectsOfType` is slow).
-- Player-facing text (README, role descriptions, messages) is plain English for non-technical players. In-game text goes in `assets/lang/en.txt` and is read with `Lang.T("key")` (`Core/Lang.cs`), never hard-coded, so it can be translated.
+- Player-facing text (README, role descriptions, messages) is plain English for non-technical players. In-game text goes in `assets/lang/en.txt` and is read with `Lang.T("key")` (`Core/Lang.cs`), never hard-coded, so it can be translated. `es.txt` (Spanish) is complete: add or change the same line there, with the game's own Spanish terms.
