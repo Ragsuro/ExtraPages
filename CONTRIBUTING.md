@@ -95,12 +95,12 @@ The effect itself is up to you, usually in the role's file in `Roles/`. Info-onl
 **Clean up between matches:** give your feature a `ResetMatch()` and call it from the reset line in `Plugin.Refresh`. The host clears its `mod_*` room properties there with `Net.Clear`.
 
 ## Adding a character
-An extra character is a new avatar, like Freddy and Bonnie. It doesn't replace any of the game's: it gets its own tile, first in the avatar list. The game never hears about it. It still saves and sends the player's real avatar, and PCs with the mod (in Training and private rooms only) draw the extra character over the small L model, whose animations it follows.
+An extra character is a new avatar, like Freddy, Bonnie and Master Chief. It doesn't replace any of the game's: it gets its own tile, first in the avatar list. The game never hears about it. It still saves and sends the player's real avatar, and PCs with the mod (in Training and private rooms only) draw the extra character over the small L model, whose animations it follows.
 
 **First, check that you may share the model.** Its files end up in this public repository and in every release. Look for a license or the author's terms on the download page, and credit the author in the `ExtraCharacter` row of `CLAUDE.md`.
 
 1. **Set the model up in Blender:**
-   - Standing in a T-pose, arms straight out to the sides, facing -Y (the front view), feet at height 0. Freddy is 1.5 m tall, Bonnie 1.76 m with ears.
+   - Standing in a T-pose, arms straight out to the sides, facing -Y (the front view), feet at height 0. Freddy and Master Chief are 1.5 m tall, Bonnie 1.76 m with ears.
    - One armature with exactly these 19 bones, named like this: `C_Hips` > `C_Spine_0` > `C_Spine_1` > `C_Neck` > `C_Head`. From `C_Spine_1`, for each arm: `L_Clavicle` > `L_Arm` > `L_Elbow` > `L_Hand`. From `C_Hips`, for each leg: `L_Leg` > `L_Knee` > `L_Foot`. The other side is the same with `R_`. `L_` is the character's own left (+X).
    - Only where each bone starts matters: put its head on the joint. Tails and roll are ignored.
    - Keep the character's own proportions. The mod copies how far L's bones turn, not where they are, so nothing gets squashed.
@@ -108,7 +108,7 @@ An extra character is a new avatar, like Freddy and Bonnie. It doesn't replace a
    - Apply all transforms, and every modifier except the Armature one.
    - About 25,000 to 35,000 triangles in total. Each mesh can have at most 65,535 vertices.
    - One material per texture. The material's name is the texture's file name: `body` uses `body.png`. Only the color picture is used (no normal or roughness maps, no transparency), and plain Blender colors aren't: put those in a small picture too, like Bonnie's `plain.png`.
-2. **Make the folder** `assets/characters/<key>/` (the key is one lowercase word) with the texture PNGs, at most 2048 x 2048, and `face.png`: head and shoulders on a transparent background, 412 x 504. The avatar tile, meetings and lobby icons use it.
+2. **Make the folder** `assets/characters/<key>/` (the key is one lowercase word) with the texture PNGs, at most 2048 x 2048, and `face.png`: head and shoulders on a transparent background, 512 x 512 (square like the game's own, or the avatar tile stretches it). The avatar tile, meetings and lobby icons use it.
 3. **Export the model** from the repository folder (use the full path to `blender.exe` if `blender` isn't found). It writes `model.bin`, or says what to fix:
    ```
    blender -b -Y MyModel.blend -P tools/export_character.py -- <key>

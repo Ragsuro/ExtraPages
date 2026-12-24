@@ -106,7 +106,7 @@ mello.chat.night = Oí un <color=#FB4B3F>disparo</color> de <color=#FB4B3F>noche
 mello.chat.day_at = Oí un <color=#FB4B3F>disparo</color> de <color=#FB4B3F>día</color> por la zona de <color=#FB4B3F>{0}</color>.
 mello.chat.night_at = Oí un <color=#FB4B3F>disparo</color> de <color=#FB4B3F>noche</color> por la zona de <color=#FB4B3F>{0}</color>.
 # The logbook's heading above that line, like the game's "Obtain Kira Intel from NPCs.":
-mello.log.heading = Obtén <color=#FB4B3F>información de Mello</color> de los PNJ.
+mello.log.heading = Obtén <color=#B268FF>información de Mello</color> de los PNJ.
 # The line in the meeting chat's testimony list:
 mello.chat.pick = Oí un disparo.
 
@@ -162,6 +162,8 @@ freddy.name = Freddy
 freddy.desc = El cantante de Freddy Fazbear's Pizza. Este oso animatrónico se oculta en la oscuridad y se ríe a medida que se acerca.
 bonnie.name = Bonnie
 bonnie.desc = El guitarrista de Freddy Fazbear's Pizza. Este conejo animatrónico suele ser el primero en abandonar el escenario.
+chief.name = Jefe Maestro
+chief.desc = Spartan-117, un supersoldado con armadura MJOLNIR verde. Hombre de pocas palabras y la mayor esperanza de la humanidad contra el Covenant.
 
 # ---- Role hints: about half of the game's in-match pop-ups show one of these instead, for a player with that role.
 # *words* = shown in red. Add more by numbering on (hint.NaomiMisora.2...).

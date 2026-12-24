@@ -154,7 +154,14 @@ class Ability
         {
             if (i.name.Contains("Frame")) { i.enabled = false; continue; }
             i.sprite = sprite;
-            i.preserveAspect = true; // shortcut: sits a bit off-center (the game's art slot is offset on purpose); two centering attempts missed.
+            i.preserveAspect = true;
+            if (!i.name.StartsWith("Icon")) continue;
+            // The game's slot is tall and pivots at its bottom edge, and preserveAspect shrinks toward the pivot, so our wide
+            // icon sank to the bottom of the circle. The circle is 150 wide and centered on the same parent.
+            var rt = i.rectTransform;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(106, 106);
         }
     }
 

@@ -113,7 +113,7 @@ mello.chat.night = I heard a <color=#FB4B3F>gunshot</color> during the <color=#F
 mello.chat.day_at = I heard a <color=#FB4B3F>gunshot</color> during the <color=#FB4B3F>day</color> around <color=#FB4B3F>{0}</color>.
 mello.chat.night_at = I heard a <color=#FB4B3F>gunshot</color> during the <color=#FB4B3F>night</color> around <color=#FB4B3F>{0}</color>.
 # The logbook's heading above that line, like the game's "Obtain Kira Intel from NPCs.":
-mello.log.heading = Obtain <color=#FB4B3F>Mello Intel</color> from NPCs.
+mello.log.heading = Obtain <color=#B268FF>Mello Intel</color> from NPCs.
 # The line in the meeting chat's testimony list:
 mello.chat.pick = I heard a gunshot.
 
@@ -169,6 +169,8 @@ freddy.name = Freddy
 freddy.desc = The lead singer at Freddy Fazbear's Pizza. This animatronic bear keeps to the dark and laughs as he gets closer.
 bonnie.name = Bonnie
 bonnie.desc = The guitarist at Freddy Fazbear's Pizza. This animatronic bunny is often the first to leave the stage.
+chief.name = Master Chief
+chief.desc = Spartan-117, a supersoldier in green MJOLNIR armor. A man of few words, and humanity's best hope against the Covenant.
 
 # ---- Role hints: about half of the game's in-match pop-ups show one of these instead, for a player with that role.
 # *words* = shown in red. Add more by numbering on (hint.NaomiMisora.2...).

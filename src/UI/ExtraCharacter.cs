@@ -16,7 +16,7 @@ namespace ExtraPages;
 class ExtraCharacter
 {
     // To add one: a line here, its folder, and <key>.name and <key>.desc in en.txt.
-    static readonly ExtraCharacter[] all = { new(990001, "freddy"), new(990002, "bonnie") };
+    static readonly ExtraCharacter[] all = { new(990001, "freddy"), new(990002, "bonnie"), new(990003, "chief") };
 
     internal readonly int Id;     // the avatar id: only the mod knows it, it never leaves this PC
     internal readonly string Key; // the folder, and what other players' mods are told
