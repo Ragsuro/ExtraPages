@@ -1,0 +1,3 @@
+Music for the investigation while an L Command Card is active.
+Put .mp3, .ogg or .wav files here to replace it. With no music here, the game's own plays.
+With several files, a random one plays each time.

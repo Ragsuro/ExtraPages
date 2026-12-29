@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -174,8 +175,9 @@ class MainWindow : Window
         {
             // Reinstalls the same version when Versions has loaded it, so a tester on a pre-release stays on it.
             links.Children.Add(Link("Repair", async () => await Install(releases?.Find(r => r.Version == Game.InstalledVersion()))));
-            links.Children.Add(Link(confirmUninstall ? "Click again to uninstall" : "Uninstall", Uninstall));
+            links.Children.Add(Link(confirmUninstall ? "Click again to uninstall (deletes your music too)" : "Uninstall", Uninstall));
             links.Children.Add(Link("Open log", () => Game.Open(Game.LogFile)));
+            if (Directory.Exists(Game.MusicDir)) links.Children.Add(Link("Your music", () => Game.Open(Game.MusicDir))); // older versions of the mod have none
         }
         links.Children.Add(Link("Game folder", () => Game.Open(Game.Dir)));
 

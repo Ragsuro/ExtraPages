@@ -35,6 +35,8 @@ static class Game
     internal static bool Installed => Dir != null && File.Exists(ModDll);
     internal static string LogFile => Path.Combine(Dir, "BepInEx", "LogOutput.log");
 
+    internal static string MusicDir => Path.Combine(Dir, "BepInEx", "plugins", "ExtraPages", "assets", "music"); // the player's own files
+
     // Written by Install: releases built before the DLL carried its version (v0.2.0 and older) are known only by this.
     static string InstalledReleaseFile => Path.Combine(Dir, "BepInEx", "plugins", "ExtraPages", "installed-release.txt");
 
@@ -141,9 +143,12 @@ static class Game
             await using (var src = await http.GetStreamAsync(release.ZipUrl))
             await using (var dst = File.Create(tmp)) await src.CopyToAsync(dst);
             status.Report("Installing…");
-            // The mod's own folder goes first, so switching to an older version leaves none of the newer one's files.
+            // The mod's own files go first, so switching to an older version leaves none of the newer one's. The player's music stays.
             var own = Path.Combine(Dir, "BepInEx", "plugins", "ExtraPages");
-            if (Directory.Exists(own)) Directory.Delete(own, true);
+            var music = MusicDir + Path.DirectorySeparatorChar;
+            if (Directory.Exists(own))
+                foreach (var f in Directory.GetFiles(own, "*", SearchOption.AllDirectories))
+                    if (!f.StartsWith(music, StringComparison.OrdinalIgnoreCase)) File.Delete(f);
             await Task.Run(() => ZipFile.ExtractToDirectory(tmp, Dir, overwriteFiles: true));
             File.WriteAllText(InstalledReleaseFile, release.Version);
         }

@@ -57,6 +57,7 @@ The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Co
 | `assets/loading/` | Loading screen images. One is picked at random together with the game's own tips (`UI/LoadingScreen.cs`, which also holds the mod's tip lines). |
 | `assets/hints/hints.txt` | Hint lines, plus one section per mod role. |
 | `assets/letters/` | Player badges K to P (our own art), for if lobbies ever grow past 10. Not used yet. |
+| `assets/music/` | Players' own music, one folder per part of the game (`UI/CustomMusic.cs`). Each has an `about.txt`, because git and the zip drop empty folders. Don't commit music here. |
 | `assets/cutin/`, `assets/menu/`, `assets/opening/`, `assets/sounds/` | The Successor's cut-in, the menu background frames, the opening movie, Matsuda's gunshot. |
 | `tools/export_character.py` | Turns a Blender model into a character's `model.bin`. |
 | `CLAUDE.md`, `.claude/skills/dnkw-modding/` | Guide to the game's internals and how to patch them (for people and for Claude Code). `scripts/decompile.ps1` there decompiles the game into `decompiled/`, which is git-ignored. |
