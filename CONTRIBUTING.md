@@ -49,6 +49,7 @@ The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Co
 | `Gameplay/NpcTestimony.cs` | Testimonies the mod gives NPCs (Takada's paper, Mello's gunshot), from talking to the NPC to the meeting chat. |
 | `Gameplay/TeamProgress.cs` | The team progress multipliers: investigator kills, Command Cards, joint investigations. |
 | `Gameplay/Blackout.cs` | Team Kira's Blackout Command Card: the card, the dark screen, and L and Watari's locked transceiver and cameras. |
+| `Gameplay/Sprint.cs` | Left Shift to run, and the stamina bar. |
 | `Gameplay/FirstPerson.cs` | First-person view, in Training and private rooms. |
 | `UI/` | Role cards (Training and role selection), extra characters, the Skip button on death scenes, Christmas names, hints, loading screen, menu background, opening movie. |
 | `assets/characters/` | The extra characters, one folder each (see "Adding a character"). |

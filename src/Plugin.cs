@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.3.3-dev-5"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.3.3-dev-8"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -287,6 +287,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         MelloConcealCarry.ResetMatch();
         Profile.ResetMatch();
         FirstPersonViewPatch.ResetMatch();
+        Sprint.ResetMatch();
     }
 
     // After the game's animators: the meeting card buttons, Matsuda's gunshot, Kira's death scene and the Blackout card.
@@ -306,6 +307,7 @@ public class ShinigamiBehaviour : MonoBehaviour
         }
         Ability.TickAll(Me);
         Successor.Animate();
+        Sprint.Tick(Me);
     }
 
     // shortcut: plain IMGUI text for ability messages; move into the game's own banner if it looks out of place.

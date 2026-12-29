@@ -58,6 +58,8 @@ static class RoomRoleSettings
     // The Mod tab lists these in this order, with a heading above each group.
     internal static readonly Counter[] Counters =
     {
+        new() { Id = "Sprint", Section = "Everyone", Group = "everyone", Name = "sprint", Switch = true, Default = 1, Min = 0, Max = 1,
+            Bound = e => Sprint.Setting = e },
         new() { Id = "Profile", Section = "L", Group = "l", Name = "profile", Switch = true, Default = 1, Min = 0, Max = 1,
             Bound = e => Profile.Setting = e },
         new() { Id = "Blackout", Section = "Kira", Group = "kira", Name = "blackout", Switch = true, Default = 1, Min = 0, Max = 1,
