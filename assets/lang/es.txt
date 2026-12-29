@@ -25,6 +25,9 @@ settings.modes = Activado: en todas las partidas. Aleatorio: en la mitad de las 
 settings.l = Ajustes de L
 settings.l.profile.title = Perfil
 settings.l.profile.desc = Una vez por reunión, L puede analizar el perfil de un jugador para saber cómo ha jugado hasta ahora.
+settings.kira = Ajustes de Kira
+settings.kira.blackout.title = Carta Apagón
+settings.kira.blackout.desc = El equipo de Kira recibe una carta de mando extra. Mientras dura, los demás solo ven un círculo a su alrededor, y L y Watari no pueden usar el transmisor ni las cámaras.
 settings.takada = Ajustes de Takada
 settings.takada.criminals.title = Juicios a criminales
 settings.takada.criminals.desc = Cuántos criminales puede escribir Takada en su trozo en una partida.
@@ -77,6 +80,11 @@ raye.notes_passed = Las notas de Naomi Misora han pasado a otra persona.
 matsuda.shoot = Disparar
 # {0} = a player's name
 matsuda.shot = ¡Has disparado a {0}!
+
+# ---- Team Kira's Blackout card ----
+blackout.title = Apagón
+blackout.desc = Todos los que no son del equipo de Kira solo ven lo que tienen justo alrededor. L y Watari no pueden usar el transmisor ni las cámaras.
+blackout.end = El apagón ha terminado.
 
 # ---- L's Profile (meetings) ----
 profile.button = Perfil

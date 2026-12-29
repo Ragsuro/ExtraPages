@@ -185,7 +185,7 @@ static class FirstPersonViewPatch
 
     // Worked out once per frame: the scenery patches below ask for every object.
     static bool active; static int activeFrame = -1;
-    static bool Active
+    internal static bool Active
     {
         get
         {

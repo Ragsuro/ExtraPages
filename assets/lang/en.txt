@@ -32,6 +32,9 @@ settings.modes = Enabled: in every match. Random: in about half of the matches. 
 settings.l = L's Settings
 settings.l.profile.title = Profile
 settings.l.profile.desc = Once per meeting, L can profile a player to learn how they've played so far.
+settings.kira = Kira's Settings
+settings.kira.blackout.title = Blackout Card
+settings.kira.blackout.desc = Team Kira gets an extra Command Card. While it runs, everyone else only sees a circle around themselves, and L and Watari can't use the transceiver or the cameras.
 settings.takada = Takada's Settings
 settings.takada.criminals.title = Criminal Judgements
 settings.takada.criminals.desc = How many criminals Takada can write on her scrap in one match.
@@ -84,6 +87,11 @@ raye.notes_passed = Naomi Misora's notes have been passed on.
 matsuda.shoot = Shoot
 # {0} = a player's name
 matsuda.shot = You shot {0}!
+
+# ---- Team Kira's Blackout card ----
+blackout.title = Blackout
+blackout.desc = Everyone outside Team Kira only sees what's right around them. L and Watari can't use the transceiver or the cameras.
+blackout.end = The blackout is over.
 
 # ---- L's Profile (meetings) ----
 profile.button = Profile

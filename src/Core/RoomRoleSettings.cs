@@ -60,6 +60,8 @@ static class RoomRoleSettings
     {
         new() { Id = "Profile", Section = "L", Group = "l", Name = "profile", Switch = true, Default = 1, Min = 0, Max = 1,
             Bound = e => Profile.Setting = e },
+        new() { Id = "Blackout", Section = "Kira", Group = "kira", Name = "blackout", Switch = true, Default = 1, Min = 0, Max = 1,
+            Bound = e => Blackout.Setting = e },
         new() { Id = "Max criminal judgements", Section = "Kiyomi Takada", Group = "takada", Name = "criminals", Default = 5, Min = 0, Max = 8, // 8 = the game's per-day criminal cap for Kira
             Bound = e => TakadaScrap.MaxCriminals = e },
         new() { Id = "Max investigator judgements", Section = "Kiyomi Takada", Group = "takada", Name = "players", Default = 1, Min = 0, Max = 5,

@@ -13,7 +13,7 @@ namespace ExtraPages;
 [BepInPlugin("extra.pages", "Extra Pages", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Version = "0.3.2"; // bump for every release: players compare it in rooms (VersionCheck)
+    internal const string Version = "0.3.3-dev-5"; // bump for every release: players compare it in rooms (VersionCheck)
     internal static BepInEx.Logging.ManualLogSource Logger;
 
     public override void Load()
@@ -289,8 +289,8 @@ public class ShinigamiBehaviour : MonoBehaviour
         FirstPersonViewPatch.ResetMatch();
     }
 
-    // After the game's animators: the meeting card buttons, Matsuda's gunshot and Kira's death scene.
-    void LateUpdate() { MatsudaGun.LateTick(); Profile.LateTick(); ExtraCharacterSkin.FollowCopies(); ChristmasCutscenePatch.Tick(); }
+    // After the game's animators: the meeting card buttons, Matsuda's gunshot, Kira's death scene and the Blackout card.
+    void LateUpdate() { MatsudaGun.LateTick(); Profile.LateTick(); ExtraCharacterSkin.FollowCopies(); ChristmasCutscenePatch.Tick(); Blackout.LateTick(); }
 
     void Update()
     {
