@@ -12,7 +12,7 @@ A fan-made mod for **DEATH NOTE Killer Within** that adds new roles. It only wor
 
 **The first launch takes a few minutes, and the game window may stay blank. That's normal, just wait.** After that, the game starts at its usual speed.
 
-The launcher checks for new versions every time you open it: when one is out, click **Update to vX**. In its corner you'll also find **Repair** (reinstalls the mod), **Uninstall**, **Open log**, **Your music** (the folders for [your own music](#your-own-music)) and **Game folder**. Untick **Show launcher** to have it start the game on its own after 3 seconds (it still stops to show you an update).
+The launcher checks for new versions every time you open it: when one is out, click **Update to vX**. When there's a new version of the launcher itself, it shows **Update the launcher to vX**: click it and the launcher restarts as the new one. In its corner you'll also find **Repair** (reinstalls the mod), **Uninstall**, **Open log**, **Your music** (the folders for [your own music](#your-own-music)) and **Game folder**. Untick **Show launcher** to have it start the game on its own after 3 seconds (it still stops to show you an update).
 
 Windows may warn that the launcher is from an unknown publisher: click **More info** → **Run anyway**. On Linux, make the file executable first (right-click → Properties → Permissions, or `chmod +x ExtraPagesLauncher-linux`).
 
@@ -114,7 +114,7 @@ Click **Your music** in the launcher, or open `BepInEx\plugins\ExtraPages\assets
 - An empty folder keeps the game's own music. With several files, a random one plays each time, then another when it ends.
 - Only you hear it. The game's Master and Music volume sliders work on it.
 - You can add files while the game is running: they're used the next time that part starts.
-- Updating the mod keeps your music, but **Uninstall** removes it. If you use the launcher, download its newest version first: older ones delete your music when they update or repair the mod.
+- Updating the mod keeps your music, but **Uninstall** removes it. If your launcher is older than v0.3.3, download the newest one first: older ones delete your music when they update or repair the mod.
 - In public rooms the game's own music plays, like the rest of the mod.
 
 ## Something wrong?

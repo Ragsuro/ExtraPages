@@ -51,8 +51,8 @@ class MainWindow : Window
     readonly StackPanel links = new() { Orientation = Orientation.Horizontal, Spacing = 14, HorizontalAlignment = HorizontalAlignment.Right };
     readonly StackPanel linuxNote = new() { Spacing = 4, IsVisible = false };
     readonly TextBlock status = new() { Foreground = Muted, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
-    Game.Release latest;
-    System.Collections.Generic.List<Game.Release> releases; // every release, fetched when Versions first opens
+    Game.Release latest, newLauncher;
+    System.Collections.Generic.List<Game.Release> releases; // every release
     bool busy, confirmUninstall, showVersions;
     DispatcherTimer autoPlay;
 
@@ -133,14 +133,17 @@ class MainWindow : Window
 
     async Task Load()
     {
+        Game.DeleteOldLauncher();
         Game.Dir = Game.Find();
         Refresh();
         if (Game.Dir == null) return;
         Say("Checking for updates…");
         latest = await Game.Latest();
+        releases = await Game.All();
+        newLauncher = Game.NewLauncher(releases);
         Refresh();
         // "Show launcher" off: start the game after a moment, unless there's something to install first.
-        if (!Settings.ShowLauncher && Game.Installed && !UpdateReady)
+        if (!Settings.ShowLauncher && Game.Installed && !UpdateReady && newLauncher == null)
         {
             Say("Starting the game… click anywhere to stay here.");
             autoPlay = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -168,6 +171,7 @@ class MainWindow : Window
         menu.Children.Add(Item("Play", Play));
         if (!Game.Installed) menu.Children.Add(Item(latest == null ? "Install the mod" : $"Install the mod (v{latest.Version})", async () => await Install()));
         else if (UpdateReady) menu.Children.Add(Item($"Update to v{latest.Version}", async () => await Install()));
+        if (newLauncher != null) menu.Children.Add(Item($"Update the launcher to v{newLauncher.Version}", async () => await UpdateLauncher()));
         menu.Children.Add(Item("Versions", async () => await OpenVersions()));
         menu.Children.Add(Item("Quit", Close));
 
@@ -192,6 +196,7 @@ class MainWindow : Window
         }
 
         Say(!Game.Installed ? "Game found. The mod isn't installed." : $"Mod v{Game.InstalledVersion() ?? "(older build)"} · game found");
+        if (newLauncher != null) Say(status.Text + " · a new launcher version is out");
     }
 
     // The Versions page: every release, newest first; clicking one installs it.
@@ -249,6 +254,14 @@ class MainWindow : Window
             Say($"Installed v{release.Version}.");
         }
         catch (Exception e) { busy = false; Fail(e.Message); }
+    }
+
+    async Task UpdateLauncher()
+    {
+        if (busy) return;
+        busy = true;
+        try { await Game.UpdateLauncher(newLauncher, new Progress<string>(Say)); Close(); }
+        catch (Exception e) { busy = false; Fail("Couldn't update the launcher: " + e.Message); }
     }
 
     void Uninstall()

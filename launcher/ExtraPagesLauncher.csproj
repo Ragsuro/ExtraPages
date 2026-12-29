@@ -12,6 +12,9 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>none</DebugType>
+    <!-- The launcher shares the mod's version (Plugin.Version): it compares it with the releases to offer its own updates. -->
+    <InformationalVersion>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../src/Plugin.cs')), '(?s).*?const string Version = "([^"]+)".*', '$1'))</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- The .exe's icon in Explorer and the taskbar (Windows only), when art/ has it. -->
     <ApplicationIcon Condition="Exists('art/icon.ico')">art/icon.ico</ApplicationIcon>

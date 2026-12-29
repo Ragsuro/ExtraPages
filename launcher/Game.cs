@@ -5,6 +5,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -91,7 +93,8 @@ static class Game
     static bool Running() =>
         Process.GetProcesses().Any(p => { try { return p.ProcessName.StartsWith("DEATH NOTE", StringComparison.OrdinalIgnoreCase); } catch { return false; } });
 
-    internal record Release(string Version, string ZipUrl, bool Prerelease = false, DateTime Date = default);
+    internal record Release(string Version, string ZipUrl, bool Prerelease = false, DateTime Date = default,
+        string LauncherUrl = null, string LauncherDigest = null); // this system's launcher, when the release has one
 
     // The latest release on GitHub (prereleases are skipped), or null when offline or there's none.
     internal static async Task<Release> Latest()
@@ -120,8 +123,12 @@ static class Game
     {
         var zip = r.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == Asset);
         if (zip.ValueKind == JsonValueKind.Undefined) return null;
+        var launcher = r.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == LauncherAsset);
+        var has = launcher.ValueKind != JsonValueKind.Undefined;
         return new Release(r.GetProperty("tag_name").GetString().TrimStart('v'), zip.GetProperty("browser_download_url").GetString(),
-            r.GetProperty("prerelease").GetBoolean(), r.TryGetProperty("published_at", out var d) && d.TryGetDateTime(out var t) ? t : default);
+            r.GetProperty("prerelease").GetBoolean(), r.TryGetProperty("published_at", out var d) && d.TryGetDateTime(out var t) ? t : default,
+            has ? launcher.GetProperty("browser_download_url").GetString() : null,
+            has && launcher.TryGetProperty("digest", out var digest) ? digest.GetString() : null);
     }
 
     // True when the release's number is higher than the installed one ("-dev" suffixes are ignored).
@@ -154,6 +161,50 @@ static class Game
         }
         finally { File.Delete(tmp); }
     }
+
+    // ---- The launcher's own updates ----
+
+    static string LauncherAsset => OperatingSystem.IsWindows() ? "ExtraPagesLauncher.exe" : "ExtraPagesLauncher-linux";
+    static readonly string Me = Environment.ProcessPath;
+    static readonly string MyVersion = typeof(Game).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0";
+
+    // The newest release with a newer launcher, or null. Pre-releases are offered only to someone already on a pre-release launcher.
+    internal static Release NewLauncher(List<Release> releases) => releases?
+        .Where(r => r.LauncherUrl != null && (!r.Prerelease || MyVersion.Contains('-')) && Order(r.Version).CompareTo(Order(MyVersion)) > 0)
+        .MaxBy(r => Order(r.Version));
+
+    // 0.3.3-dev-9 < 0.3.3-dev-10 < 0.3.3
+    static (Version, int) Order(string v)
+    {
+        var parts = v.Split('-');
+        return (Version.TryParse(parts[0], out var number) ? number : new Version(0, 0),
+            parts.Length == 1 ? int.MaxValue : int.TryParse(parts[^1], out var build) ? build : 0);
+    }
+
+    // Swaps this program's file for the new one and starts it; the caller then closes this one. A running program can't be
+    // overwritten on Windows, but it can be renamed.
+    internal static async Task UpdateLauncher(Release release, IProgress<string> status)
+    {
+        string fresh = Me + ".new", old = Me + ".old";
+        try
+        {
+            status.Report($"Downloading launcher v{release.Version}…");
+            await using (var src = await http.GetStreamAsync(release.LauncherUrl))
+            await using (var dst = File.Create(fresh)) await src.CopyToAsync(dst);
+            await using (var file = File.OpenRead(fresh))
+                if (release.LauncherDigest != null && release.LauncherDigest != "sha256:" + Convert.ToHexStringLower(await SHA256.HashDataAsync(file)))
+                    throw new InvalidDataException("The download was damaged. Try again.");
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(fresh, File.GetUnixFileMode(Me));
+            File.Move(Me, old, true);
+            try { File.Move(fresh, Me); }
+            catch { File.Move(old, Me); throw; }
+        }
+        finally { File.Delete(fresh); }
+        Process.Start(new ProcessStartInfo(Me) { UseShellExecute = false });
+    }
+
+    // The file the last update left behind. On Windows it can still be closing: then it goes at the next start.
+    internal static void DeleteOldLauncher() { try { File.Delete(Me + ".old"); } catch { } }
 
     internal static void Uninstall()
     {

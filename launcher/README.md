@@ -19,5 +19,6 @@ Run `release.ps1` in the repo root. It builds the mod and both launchers and put
 ## How it finds things
 - **The installed version:** the mod DLL's product version, which `ExtraPages.csproj` takes from `Plugin.Version`.
 - **Updates:** the latest non-prerelease on GitHub, and its `ExtraPages.zip`. Keep that file name.
+- **Its own updates:** releases that have a newer launcher attached. It has the mod's version (`Plugin.Version`), stamped in when it's built. A pre-release launcher is also offered pre-releases, a stable one only stable releases. The player clicks to update; the new file replaces the old one and starts.
 - **Players' music:** installing, updating and repairing replace the mod's own files but keep `assets/music`. Uninstalling deletes it.
 - **Its own settings** (the "Show launcher" box, a game folder picked by hand): `%AppData%\ExtraPages` on Windows, `~/.config/ExtraPages` on Linux.

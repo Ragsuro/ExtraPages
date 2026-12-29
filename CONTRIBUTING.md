@@ -30,7 +30,7 @@ This does two things:
 ## Release
 1. Bump `Version` in `Plugin.cs`. Players compare it in rooms, so bump it for every release.
 2. Close the game and run `powershell -ExecutionPolicy Bypass -File release.ps1`. It builds the mod and the launcher (see `launcher/README.md`) and lists the files to attach.
-3. On GitHub: **Releases** → **Draft a new release**. Make a tag like `v0.2.0` and attach `dist\ExtraPages.zip`, `dist\ExtraPagesLauncher.exe` and `dist\ExtraPagesLauncher-linux`. Don't tick "Set as a pre-release": the launcher only sees full releases, and downloads `ExtraPages.zip` by that name.
+3. On GitHub: **Releases** → **Draft a new release**. Make a tag like `v0.2.0` and attach `dist\ExtraPages.zip`, `dist\ExtraPagesLauncher.exe` and `dist\ExtraPagesLauncher-linux`. Keep those file names: the launcher downloads the mod and its own updates by them, and compares the tag with its version, so the tag must match `Version`. For a test build, tick "Set as a pre-release": the launcher then lists it under **Versions** but doesn't offer it as an update to players on a stable version.
 
 ## Layout
 The C# sources (`.cs` files) are all in `src/`: `Plugin.cs` at the top, then `Core/` (frameworks and settings), `Roles/` (each role's own mechanics), `Gameplay/` (changes for everyone) and `UI/` (cards and cosmetics).
